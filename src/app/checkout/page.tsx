@@ -109,7 +109,7 @@ function CheckoutAuthContent() {
     setAuthError('');
     const normalizedEmail = email.trim().toLowerCase();
     try {
-      const eligibilityResponse = await fetch('/api/auth/client-eligibility', {
+      const eligibilityResponse = await fetch('/api/auth/client-registration-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: normalizedEmail }),

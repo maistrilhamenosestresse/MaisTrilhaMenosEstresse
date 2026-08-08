@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   DollarSign, FileText, Send, Image as ImageIcon, Video, Loader2, Trash2,
   CalendarDays, Edit2, Sparkles, CheckCircle2, FileUp, Mic, Square, Navigation, 
-  AlertCircle, X, Plus, Eye, User, ShieldCheck, Search, ChevronDown, ChevronUp, MapPin, Users, Printer, Bell, LogOut, ExternalLink, DownloadCloud, Trophy, Gift, Copy, FileSignature, CreditCard, TrendingUp, Award, LockKeyhole, Images
+  AlertCircle, X, Plus, Eye, User, ShieldCheck, Search, ChevronDown, ChevronUp, MapPin, Users, Printer, Bell, LogOut, ExternalLink, Trophy, Gift, Copy, FileSignature, CreditCard, TrendingUp, Award, LockKeyhole, Images
 } from "lucide-react";
 import { PinModal } from "@/components/PinModal";
 import CobrancasDashboard from "@/components/admin/CobrancasDashboard";
@@ -115,7 +115,6 @@ export default function AdminPage() {
   const [avaliacoesError, setAvaliacoesError] = useState('');
   const [printMode, setPrintMode] = useState<'todos' | 'van' | 'seguro'>('todos');
   const [printIssuedAt, setPrintIssuedAt] = useState('');
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   const [selectedClients, setSelectedClients] = useState<string[]>([]);
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
@@ -134,12 +133,6 @@ export default function AdminPage() {
 
 
 
-  useEffect(() => {
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    });
-  }, []);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
@@ -1115,15 +1108,6 @@ export default function AdminPage() {
               Gamificação
             </button>
 
-            <button
-              type="button"
-              onClick={() => window.location.assign('/admin/notificacoes')}
-              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold text-gray-500 transition-all hover:bg-[#E7EEF6] hover:text-[#0B2540]"
-            >
-              <Send className="h-5 w-5" />
-              Notificações do app
-            </button>
-
             <button 
               onClick={() => setMainTab('assistente')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${mainTab === 'assistente' ? 'bg-[#FFF0E6] text-[#D96224]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}
@@ -1172,34 +1156,6 @@ export default function AdminPage() {
           
           <div className="flex items-center gap-2 md:gap-4 ml-auto">
             
-            {deferredPrompt && (
-              <button 
-                onClick={async () => {
-                  deferredPrompt.prompt();
-                  const { outcome } = await deferredPrompt.userChoice;
-                  if (outcome === 'accepted') setDeferredPrompt(null);
-                }}
-                className="hidden md:flex items-center gap-1.5 bg-orange-100 text-[#F17B37] hover:bg-orange-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
-                title="Instalar Aplicativo"
-              >
-                <DownloadCloud className="h-4 w-4" /> Instalar App
-              </button>
-            )}
-
-            {deferredPrompt && (
-              <button 
-                onClick={async () => {
-                  deferredPrompt.prompt();
-                  const { outcome } = await deferredPrompt.userChoice;
-                  if (outcome === 'accepted') setDeferredPrompt(null);
-                }}
-                className="md:hidden flex items-center justify-center p-2 text-[#F17B37] bg-orange-100 rounded-lg"
-                title="Instalar Aplicativo"
-              >
-                <DownloadCloud className="h-5 w-5" />
-              </button>
-            )}
-
             <button 
               onClick={() => window.open('/agenda', '_blank')}
               className="hidden md:flex items-center gap-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
@@ -1214,15 +1170,6 @@ export default function AdminPage() {
               title="Acessar Página de Agendas Pública"
             >
               <ExternalLink className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.location.assign('/admin/notificacoes')}
-              className="hidden items-center gap-1.5 rounded-lg bg-[#E7EEF6] px-3 py-1.5 text-xs font-bold text-[#0B2540] transition-colors hover:bg-blue-100 md:flex"
-              title="Enviar notificação para o app"
-            >
-              <Send className="h-4 w-4" /> Avisar clientes
             </button>
 
             {/* NOTIFICAÇÕES */}
@@ -1591,7 +1538,6 @@ export default function AdminPage() {
                   <button onClick={() => { setMainTab('financas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'financas' ? 'bg-green-50 text-[#25D366]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><DollarSign className="h-5 w-5" /> Finanças</button>
                   <button onClick={() => { setMainTab('loja'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'loja' ? 'bg-blue-50 text-blue-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Gift className="h-5 w-5" /> Loja Virtual</button>
                   <button onClick={() => { setMainTab('gamificacao'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'gamificacao' ? 'bg-purple-50 text-purple-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Trophy className="h-5 w-5" /> Gamificação</button>
-                  <button type="button" onClick={() => window.location.assign('/admin/notificacoes')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-blue-50 hover:text-[#0B2540]"><Send className="h-5 w-5" /> Notificações do app</button>
                   <button onClick={() => { setMainTab('assistente'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'assistente' ? 'bg-amber-50 text-amber-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><TrendingUp className="h-5 w-5" /> CFO Assistente</button>
                 </div>
               </motion.div>

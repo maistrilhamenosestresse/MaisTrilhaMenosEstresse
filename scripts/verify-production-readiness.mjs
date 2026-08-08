@@ -26,9 +26,6 @@ const requiredVariables = [
   'ASAAS_API_KEY',
   'ASAAS_WEBHOOK_TOKEN',
   'INFINITEPAY_HANDLE',
-  'WEB_PUSH_VAPID_SUBJECT',
-  'WEB_PUSH_VAPID_PUBLIC_KEY',
-  'WEB_PUSH_VAPID_PRIVATE_KEY',
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
   'AWS_S3_BUCKET_NAME',
@@ -52,7 +49,7 @@ if (!(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLI
 
 if (!allowSandbox) checkProductionUrls();
 
-const secretNames = ['ASAAS_WEBHOOK_TOKEN', 'CRON_SECRET', 'RATE_LIMIT_SECRET', 'REGISTRATION_SIGNING_SECRET', 'WEB_PUSH_VAPID_PRIVATE_KEY', 'GOOGLE_PHOTOS_TOKEN_ENCRYPTION_KEY'];
+const secretNames = ['ASAAS_WEBHOOK_TOKEN', 'CRON_SECRET', 'RATE_LIMIT_SECRET', 'REGISTRATION_SIGNING_SECRET', 'GOOGLE_PHOTOS_TOKEN_ENCRYPTION_KEY'];
 const configuredSecrets = [];
 for (const name of secretNames) {
   const value = process.env[name]?.trim();
@@ -83,7 +80,6 @@ await checkSupabase();
 await checkAws();
 await checkAsaas();
 checkInfinitePay();
-checkWebPush();
 finish();
 
 async function checkSupabase() {
@@ -112,7 +108,7 @@ async function checkSupabase() {
       'points_transactions', 'content_documents', 'asaas_webhook_events',
       'asaas_payments', 'audit_logs', 'backup_runs', 'dependent_registration_invites',
       'backup_restore_tests', 'api_rate_limits', 'pedidos_loja',
-      'infinitepay_checkouts', 'push_subscriptions', 'push_campaigns',
+      'infinitepay_checkouts',
       'client_contracts', 'contract_signing_invites', 'loyalty_program_config',
       'loyalty_award_decisions', 'loyalty_balance_snapshots',
     ];
@@ -125,7 +121,7 @@ async function checkSupabase() {
       'credit_wallet_from_provider',
       'award_points_from_asaas', 'increment_agenda_views',
       'get_loyalty_financial_summary', 'loyalty_points_for_amount',
-      'quote_app_trail_points', 'record_loyalty_balance_snapshot',
+      'record_loyalty_balance_snapshot',
     ];
     for (const table of tables) {
       if (!paths.has(`/${table}`)) failures.push(`tabela Supabase ausente: ${table}`);
@@ -342,25 +338,6 @@ function checkInfinitePay() {
   } catch (error) {
     failures.push(`InfinitePay mal configurada: ${safeMessage(error)}`);
   }
-}
-
-function checkWebPush() {
-  const publicKey = process.env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim() || '';
-  const privateKey = process.env.WEB_PUSH_VAPID_PRIVATE_KEY?.trim() || '';
-  const subject = process.env.WEB_PUSH_VAPID_SUBJECT?.trim() || '';
-  if (!/^[A-Za-z0-9_-]{80,100}$/.test(publicKey)) {
-    failures.push('WEB_PUSH_VAPID_PUBLIC_KEY inválida');
-    return;
-  }
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(privateKey)) {
-    failures.push('WEB_PUSH_VAPID_PRIVATE_KEY inválida');
-    return;
-  }
-  if (!/^mailto:[^@\s]+@[^@\s]+\.[^@\s]+$/.test(subject) && !/^https:\/\//.test(subject)) {
-    failures.push('WEB_PUSH_VAPID_SUBJECT inválido');
-    return;
-  }
-  successes.push('Web Push: chaves VAPID e estrutura de inscrições configuradas');
 }
 
 function checkProductionUrls() {

@@ -2,7 +2,6 @@ import 'server-only';
 
 import { getAsaasInstallmentPayments } from '@/lib/asaas';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
-import { REQUIRED_PAID_TRAILS } from '@/lib/member-access';
 import { sendPurchaseEmail } from '@/lib/email';
 import { sendWhatsAppText } from '@/lib/whatsapp';
 
@@ -365,11 +364,6 @@ async function completeTrailPayment(
       p_points: Math.floor(paidValue),
       p_description: 'Compra de trilha pelo app',
     });
-  }
-  const { count } = await supabase.from('reservas').select('id', { count: 'exact', head: true })
-    .eq('client_id', principal.clients.id).eq('status_pagamento', 'pago');
-  if ((count || 0) >= REQUIRED_PAID_TRAILS && !principal.clients.membro_vip) {
-    await supabase.from('clients').update({ membro_vip: true }).eq('id', principal.clients.id);
   }
   await supabase.from('notificacoes').insert({
     tipo: 'venda_trilha', titulo: 'Pagamento confirmado', reserva_id: reservationIds[0],

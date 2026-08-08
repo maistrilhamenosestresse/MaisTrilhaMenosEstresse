@@ -44,13 +44,13 @@ export default function PoliticaDeCookiesPage() {
             icon={ShieldCheck}
             title="Necessários"
             status="Sempre ativos"
-            text="Viabilizam login, proteção da sessão, segurança, carrinho, preferência de cookies, atualização do PWA e funcionamento offline solicitado pelo usuário."
+            text="Viabilizam login, proteção da sessão, segurança, carrinho e preferência de cookies."
           />
           <PolicyCard
             icon={BarChart3}
             title="Medição e desempenho"
             status="Somente com aceite"
-            text="O Google Analytics ajuda a entender visitas às páginas públicas. Não é carregado antes do consentimento e não mede admin, aplicativo, checkout, cadastro ou contratos."
+            text="O Google Analytics ajuda a entender visitas às páginas públicas. Não é carregado antes do consentimento e não mede admin, checkout, cadastro ou contratos."
           />
           <PolicyCard
             icon={Radio}
@@ -72,9 +72,7 @@ export default function PoliticaDeCookiesPage() {
             A autenticação do Supabase utiliza dados de sessão necessários para manter o usuário
             conectado com segurança. O site também conserva a escolha de privacidade por até 180
             dias. O carrinho guarda apenas dados da atividade; nomes, CPF e telefone de dependentes
-            não são mantidos depois do fechamento da página. No aplicativo, cópias mínimas de perfil,
-            trilhas e mapas podem ser salvas para uso offline, sem documentos, dados de saúde ou
-            endereço.
+            não são mantidos depois do fechamento da página.
           </TextSection>
 
           <TextSection title="3. Google Analytics">
@@ -138,9 +136,6 @@ export default function PoliticaDeCookiesPage() {
               <tbody className="divide-y divide-white/10 text-slate-300">
                 <InventoryRow name="mt_cookie_consent" provider="Mais Trilha" category="Necessário" purpose="Preferências e comprovante local" duration="Até 180 dias" />
                 <InventoryRow name="sb-… / sessão" provider="Supabase" category="Necessário" purpose="Login, sessão e segurança" duration="Sessão/renovação técnica" />
-                <InventoryRow name="mt-pwa-version" provider="Mais Trilha" category="Necessário" purpose="Atualização segura do PWA" duration="Até substituição da versão" />
-                <InventoryRow name="mt-offline:v3" provider="Mais Trilha" category="Necessário solicitado" purpose="Dados mínimos para uso offline" duration="Até sair/limpar dados" />
-                <InventoryRow name="IndexedDB de mapas" provider="Mais Trilha" category="Necessário solicitado" purpose="Mapas e rotas baixados pelo usuário" duration="Até exclusão pelo usuário" />
                 <InventoryRow name="_ga / _ga_*" provider="Google Analytics" category="Opcional" purpose="Medição das páginas públicas" duration="Até 180 dias" />
               </tbody>
             </table>

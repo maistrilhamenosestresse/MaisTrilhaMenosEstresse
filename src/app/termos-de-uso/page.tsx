@@ -24,7 +24,7 @@ const TERMS_SECTIONS = [
   {
     title: "1. Identificação, objeto e aceitação",
     paragraphs: [
-      "Estes Termos regulam o acesso ao site, ao aplicativo web e aos serviços oferecidos pela Mais Trilha Menos Estresse, identificada também na oferta e nos comprovantes da contratação. Ao criar cadastro, comprar, assinar documentos ou utilizar a plataforma, o usuário declara ter recebido oportunidade de leitura prévia e concorda com as condições aplicáveis.",
+      "Estes Termos regulam o acesso ao site e aos serviços oferecidos pela Mais Trilha Menos Estresse, identificada também na oferta e nos comprovantes da contratação. Ao criar cadastro, comprar, assinar documentos ou utilizar a plataforma, o usuário declara ter recebido oportunidade de leitura prévia e concorda com as condições aplicáveis.",
       "Integram a contratação a oferta específica da atividade, o comprovante de pagamento, as orientações de segurança, os contratos assinados, a Política de Privacidade e as informações apresentadas antes da confirmação da compra. Nenhuma disposição limita direito obrigatório previsto na legislação brasileira.",
     ],
   },
@@ -53,7 +53,7 @@ const TERMS_SECTIONS = [
     title: "5. Pontos, descontos e cashback",
     paragraphs: [
       "Pontos são benefícios promocionais destinados exclusivamente a descontos nas condições exibidas no checkout; não constituem moeda, depósito, investimento nem saldo sacável. A conversão, os limites e a validade devem ser informados antes do uso.",
-      "Cashback é benefício distinto, registrado na carteira do aplicativo e sujeito às regras da campanha ou transação que o originou. Cancelamento, estorno, fraude, duplicidade ou alteração de uma venda poderá gerar reversão proporcional dos benefícios correspondentes, com registro no extrato.",
+      "Cashback é benefício distinto, registrado no sistema e sujeito às regras da campanha ou transação que o originou. Cancelamento, estorno, fraude, duplicidade ou alteração de uma venda poderá gerar reversão proporcional dos benefícios correspondentes, com registro no extrato.",
     ],
   },
   {
@@ -113,9 +113,9 @@ const TERMS_SECTIONS = [
     ],
   },
   {
-    title: "14. Cookies, preferências e funcionamento offline",
+    title: "14. Cookies e preferências",
     paragraphs: [
-      "Cookies e tecnologias equivalentes estritamente necessários podem ser usados para autenticação, segurança, carrinho, preferências, atualização do aplicativo web e recursos offline. O armazenamento local é limitado às informações necessárias para essas finalidades e não substitui os registros oficiais do servidor.",
+      "Cookies e tecnologias equivalentes estritamente necessários podem ser usados para autenticação, segurança, carrinho e preferências. O armazenamento local é limitado às informações necessárias para essas finalidades e não substitui os registros oficiais do servidor.",
       "Medição de audiência e desempenho é opcional e somente será ativada após consentimento positivo. A implementação utiliza Google Consent Mode v2 no modo básico, mantém recursos de publicidade negados e respeita sinais Global Privacy Control. O usuário pode recusar sem perder acesso ao serviço e rever ou retirar a escolha a qualquer momento pelo botão Privacidade. Categorias, fornecedores, prazos e controles estão detalhados na Política de Cookies.",
     ],
   },
@@ -149,7 +149,7 @@ export default function TermosDeUso() {
                 Termos de Uso, Privacidade e Cancelamento
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-100/75 sm:text-base">
-                Regras aplicáveis ao site, aplicativo, compras, atividades, dados pessoais,
+                Regras aplicáveis ao site, compras, atividades, dados pessoais,
                 documentos e benefícios da Mais Trilha Menos Estresse.
               </p>
             </div>

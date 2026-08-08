@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Trash2, User, ChevronUp, ChevronDown, Copy, Award, MapPin, FileText, Edit2, X, ShieldCheck, Loader2, Send, Printer, FileSignature, ExternalLink } from "lucide-react";
+import { Search, Trash2, User, ChevronUp, ChevronDown, Copy, MapPin, FileText, Edit2, X, ShieldCheck, Loader2, Send, Printer, FileSignature, ExternalLink } from "lucide-react";
 
 interface AdminClientsTabProps {
   clients: any[];
@@ -212,40 +212,6 @@ export function AdminClientsTab({
                           <div className="bg-red-50 p-3 rounded-xl border border-red-100">
                             <p className="text-red-800 text-xs font-bold uppercase mb-1">Saúde &amp; Observações</p>
                             <p className="text-sm font-medium text-red-900 whitespace-pre-wrap">{client.health_notes || "Nenhuma anotação."}</p>
-                          </div>
-
-                          {/* Área de Membros VIP */}
-                          <div className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${client.membro_vip ? 'bg-amber-50 border-amber-200' : 'bg-gray-50 border-gray-200'}`}>
-                            <div className="flex items-center gap-2">
-                              <Award className={`h-5 w-5 ${client.membro_vip ? 'text-amber-500' : 'text-gray-400'}`} />
-                              <div>
-                                <p className={`text-sm font-black ${client.membro_vip ? 'text-amber-800' : 'text-gray-600'}`}>
-                                  Área de Membros VIP
-                                </p>
-                                <p className="text-xs text-gray-500">
-                                  {client.membro_vip ? '✅ Acesso autorizado manualmente' : 'Sem acesso (requer 3+ trilhas ou autorização)'}
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              onClick={async (e) => {
-                                e.stopPropagation();
-                                const novoStatus = !client.membro_vip;
-                                const res = await fetch('/api/admin/membros', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({ clientId: client.id, membro_vip: novoStatus })
-                                });
-                                if (res.ok) {
-                                  setClients(prev => prev.map(c => c.id === client.id ? { ...c, membro_vip: novoStatus } : c));
-                                } else {
-                                  alert('Erro ao atualizar status de membro.');
-                                }
-                              }}
-                              className={`relative w-12 h-6 rounded-full transition-colors duration-200 focus:outline-none ${client.membro_vip ? 'bg-amber-500' : 'bg-gray-300'}`}
-                            >
-                              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${client.membro_vip ? 'translate-x-6' : 'translate-x-0'}`} />
-                            </button>
                           </div>
 
                           <div className="flex items-center gap-2 pt-2 flex-wrap">

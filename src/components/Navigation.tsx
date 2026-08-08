@@ -49,7 +49,7 @@ export function Navigation() {
   const cartQuantity = mounted ? getTotalQuantity() : 0;
 
   // Hide the navigation on admin or specific pages if needed.
-  if (pathname?.startsWith('/admin') || pathname?.startsWith('/app') || pathname === '/album/dashboard' || pathname?.startsWith('/cadastro') || pathname?.startsWith('/cupom') || pathname?.startsWith('/termo') || pathname?.startsWith('/contratos')) return null;
+  if (pathname?.startsWith('/admin') || pathname === '/album/dashboard' || pathname?.startsWith('/cadastro') || pathname?.startsWith('/cupom') || pathname?.startsWith('/termo') || pathname?.startsWith('/contratos')) return null;
 
   return (
     <>

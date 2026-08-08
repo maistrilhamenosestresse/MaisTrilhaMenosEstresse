@@ -4,7 +4,7 @@ import "./globals.css";
 import VisualEditorBridge from "@/components/VisualEditorBridge";
 import { Navigation } from "@/components/Navigation";
 import { Toaster } from "sonner";
-import PwaRuntime from "@/components/PwaRuntime";
+import LegacyPwaCleanup from "@/components/LegacyPwaCleanup";
 import CookieConsentManager from "@/components/privacy/CookieConsentManager";
 
 const geistSans = Geist({
@@ -61,13 +61,7 @@ export const metadata: Metadata = {
     shortcut: logoUrl,
     apple: logoUrl,
   },
-  manifest: '/manifest.webmanifest',
   applicationName: 'Mais Trilha Menos Estresse',
-  appleWebApp: {
-    capable: true,
-    title: 'Mais Trilha',
-    statusBarStyle: 'black-translucent',
-  },
 };
 
 export const viewport = {
@@ -110,7 +104,7 @@ export default function RootLayout({
 
         <Navigation />
         {children}
-        <PwaRuntime />
+        <LegacyPwaCleanup />
         <CookieConsentManager gaId={process.env.NEXT_PUBLIC_GA_ID || ""} />
         <VisualEditorBridge />
         <Toaster theme="dark" position="bottom-right" />

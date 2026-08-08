@@ -22,7 +22,6 @@ const POLICY_VERSION = "2026.07.29-2";
 const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 const ANALYTICS_BLOCKED_ROUTES = [
   "/admin",
-  "/app",
   "/checkout",
   "/cadastro",
   "/contratos",
@@ -341,7 +340,7 @@ export default function CookieConsentManager({ gaId }: { gaId: string }) {
                   Você controla seus dados
                 </h2>
                 <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">
-                  Recursos essenciais mantêm login, segurança e funcionamento offline. Medição de
+                  Recursos essenciais mantêm login, segurança, carrinho e preferências. Medição de
                   audiência fica bloqueada até uma escolha positiva. Não usamos publicidade
                   personalizada nem vendemos dados.
                 </p>
@@ -470,8 +469,7 @@ export default function CookieConsentManager({ gaId }: { gaId: string }) {
                       Estritamente necessários
                     </h3>
                     <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                      Sessão, segurança, carrinho, atualização do PWA, mapas baixados e sua própria
-                      escolha de privacidade.
+                      Sessão, segurança, carrinho e sua própria escolha de privacidade.
                     </p>
                   </div>
                   <span className="rounded-full bg-emerald-700 px-3 py-1 text-[10px] font-black uppercase text-white">
@@ -489,7 +487,7 @@ export default function CookieConsentManager({ gaId }: { gaId: string }) {
                     Medição de audiência
                   </span>
                   <span className="mt-1 block text-xs leading-relaxed text-slate-600">
-                    Google Analytics nas páginas públicas. Não mede admin, aplicativo, cadastro,
+                    Google Analytics nas páginas públicas. Não mede admin, cadastro,
                     contratos, login ou checkout. Prazo configurado: até 180 dias.
                   </span>
                 </span>

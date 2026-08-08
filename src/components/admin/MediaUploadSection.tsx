@@ -124,7 +124,7 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
 
       <div className="p-6 space-y-4">
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-          <p className="text-xs text-blue-700">Faça o upload do arquivo JSON de coordenadas gerado pelo GPS do Guia para desenhar a trilha exata na Área de Membros.</p>
+          <p className="text-xs text-blue-700">Faça o upload do arquivo JSON de coordenadas gerado pelo GPS do guia para manter o percurso oficial registrado na trilha.</p>
         </div>
 
         <input 
