@@ -39,9 +39,7 @@ export async function POST(request: Request) {
     Key: key,
     ContentType: contentType,
     ContentLength: size,
-    CacheControl: 'public, max-age=31536000, immutable',
     ServerSideEncryption: 'AES256',
-    Metadata: { uploadedBy: uploader.identity.slice(0, 200) },
   });
   const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
   const region = process.env.AWS_REGION || 'us-east-1';
@@ -51,6 +49,10 @@ export async function POST(request: Request) {
     key,
     type: isImage ? 'image' : 'video',
     size,
+    requiredHeaders: {
+      'Content-Type': contentType,
+      'x-amz-server-side-encryption': 'AES256',
+    },
   });
 }
 

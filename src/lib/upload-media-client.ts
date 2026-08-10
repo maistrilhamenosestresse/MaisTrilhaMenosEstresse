@@ -21,12 +21,24 @@ export async function uploadMediaToAws(file: File | Blob, originalName: string) 
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Falha ao preparar upload para AWS');
-  const upload = await fetch(result.signedUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': contentType },
-    body: file,
-  });
-  if (!upload.ok) throw new Error('Falha ao enviar mídia para AWS');
+  let upload: Response;
+  try {
+    upload = await fetch(result.signedUrl, {
+      method: 'PUT',
+      headers: result.requiredHeaders || { 'Content-Type': contentType },
+      body: file,
+    });
+  } catch {
+    throw new Error(
+      'A AWS bloqueou a conexão do navegador. Verifique o CORS do bucket e tente novamente.',
+    );
+  }
+  if (!upload.ok) {
+    const errorBody = await upload.text().catch(() => '');
+    const awsCode = errorBody.match(/<Code>([^<]+)<\/Code>/)?.[1];
+    const detail = awsCode ? ` (${awsCode})` : ` (HTTP ${upload.status})`;
+    throw new Error(`Falha ao enviar mídia para AWS${detail}`);
+  }
   return result as { url: string; key: string; type: 'image' | 'video'; size: number };
 }
 
