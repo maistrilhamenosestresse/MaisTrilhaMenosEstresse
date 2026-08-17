@@ -5,6 +5,7 @@ import { BUCKET_NAME, rekognitionClient, s3Client } from "@/lib/aws";
 import { requireAdminUser } from "@/lib/server/auth";
 import { assertSameOrigin } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { parseAlbumFaceIds } from "@/lib/album-media";
 
 export async function DELETE(
   request: Request,
@@ -36,7 +37,7 @@ export async function DELETE(
   }
 
   const cleanupWarnings: string[] = [];
-  const faceIds = String(photo.aws_face_id || "").split(",").map((id) => id.trim()).filter(Boolean);
+  const faceIds = parseAlbumFaceIds(photo.aws_face_id);
   if (faceIds.length) {
     try {
       await rekognitionClient.send(new DeleteFacesCommand({

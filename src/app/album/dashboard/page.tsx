@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/utils/supabase/client";
-import { Loader2, Camera, LogOut, Download, Filter, CheckCircle2, AlertCircle, Play, X, House, Images, Square, CheckSquare, CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
+import { Loader2, Camera, LogOut, Download, Filter, CheckCircle2, AlertCircle, Play, X, House, Images, Square, CheckSquare, CalendarDays, ChevronDown, ChevronUp, Film, ShieldCheck } from "lucide-react";
 import { SlideshowViewer } from "@/components/album/SlideshowViewer";
 import { HorizontalMediaCarousel } from "@/components/album/HorizontalMediaCarousel";
 import Webcam from "react-webcam";
@@ -13,13 +13,14 @@ type AlbumStats = {
   total: number;
   publicMedia: number;
   searchablePhotos: number;
+  searchableVideos: number;
   landscapes: number;
   groups: number;
   privatePortraits: number;
   videos: number;
 };
 
-const EMPTY_STATS: AlbumStats = { total: 0, publicMedia: 0, searchablePhotos: 0, landscapes: 0, groups: 0, privatePortraits: 0, videos: 0 };
+const EMPTY_STATS: AlbumStats = { total: 0, publicMedia: 0, searchablePhotos: 0, searchableVideos: 0, landscapes: 0, groups: 0, privatePortraits: 0, videos: 0 };
 const INITIAL_MEDIA_COUNT = 16;
 
 export default function AlbumDashboard() {
@@ -37,6 +38,7 @@ export default function AlbumDashboard() {
   const [downloadingPhotoId, setDownloadingPhotoId] = useState<string | null>(null);
   const [albumStats, setAlbumStats] = useState<AlbumStats>(EMPTY_STATS);
   const [visibleMediaCount, setVisibleMediaCount] = useState(INITIAL_MEDIA_COUNT);
+  const [mediaFilter, setMediaFilter] = useState<"photos" | "videos">("photos");
   
   // Scanner state
   const [showScanner, setShowScanner] = useState(false);
@@ -52,7 +54,11 @@ export default function AlbumDashboard() {
   const [slideshowIndex, setSlideshowIndex] = useState<number | null>(null);
 
   const activeTour = tours.find((tour) => tour.id === selectedTour) || null;
-  const visiblePhotos = photos.slice(0, visibleMediaCount);
+  const imageMedia = photos.filter((item) => item.type === "image");
+  const videoMedia = photos.filter((item) => item.type === "video");
+  const activeMedia = mediaFilter === "photos" ? imageMedia : videoMedia;
+  const visiblePhotos = activeMedia.slice(0, visibleMediaCount);
+  const faceSearchAvailable = albumStats.searchablePhotos + albumStats.searchableVideos > 0;
 
   useEffect(() => {
     fetchTours();
@@ -98,16 +104,19 @@ export default function AlbumDashboard() {
     setPageError("");
     setAlbumStats(EMPTY_STATS);
     setVisibleMediaCount(INITIAL_MEDIA_COUNT);
+    setMediaFilter("photos");
     try {
       const res = await fetch(`/api/album/${agendaId}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Não foi possível abrir o álbum');
-      setPhotos((data.photos || []).map((photo: any, index: number) => ({
+      const loadedMedia = (data.photos || []).map((photo: any, index: number) => ({
         id: String(photo.id || `media-${index}`),
         aws_url: String(photo.aws_url || ""),
         download_url: String(photo.download_url || photo.aws_url || ""),
-        type: photo.type === "video" ? "video" : "image",
-      })));
+        type: (photo.type === "video" ? "video" : "image") as "image" | "video",
+      }));
+      setPhotos(loadedMedia);
+      setMediaFilter(loadedMedia.some((item: { type: string }) => item.type === "image") ? "photos" : "videos");
       setAlbumStats({ ...EMPTY_STATS, ...(data.stats || {}) });
     } catch (e) {
       console.error(e);
@@ -143,18 +152,22 @@ export default function AlbumDashboard() {
       if (!res.ok) throw new Error(data.error || 'Não foi possível analisar a selfie');
       
       if (data.matches && data.matches.length > 0) {
-        setPhotos(data.matches.map((match: string | { id?: string; url?: string; download_url?: string; type?: string }, index: number) => ({
+        const matches = data.matches.map((match: string | { id?: string; url?: string; download_url?: string; type?: string }, index: number) => ({
           id: typeof match === "string" ? `face-result-${index}` : String(match.id || `face-result-${index}`),
           aws_url: typeof match === "string" ? match : String(match.url || ""),
           download_url: typeof match === "string" ? match : String(match.download_url || match.url || ""),
-          type: typeof match !== "string" && match.type === "video" ? "video" : "image",
-        })));
+          type: (typeof match !== "string" && match.type === "video" ? "video" : "image") as "image" | "video",
+        }));
+        const photoMatches = matches.filter((item: { type: string }) => item.type === "image").length;
+        const videoMatches = matches.length - photoMatches;
+        setPhotos(matches);
+        setMediaFilter(photoMatches ? "photos" : "videos");
         setIsFaceSearchMode(true);
         setVisibleMediaCount(INITIAL_MEDIA_COUNT);
         setSelectionMode(false);
         setSelectedPhotoIds(new Set());
         const bestSimilarity = typeof data.matches[0] === "object" ? Number(data.matches[0]?.similarity || 0) : 0;
-        setScanResult({ success: true, message: `Encontramos ${data.matches.length} foto(s)${bestSimilarity ? ` · melhor correspondência ${bestSimilarity.toFixed(0)}%` : ""}.` });
+        setScanResult({ success: true, message: `Encontramos ${photoMatches} foto(s) e ${videoMatches} vídeo(s)${bestSimilarity ? ` · correspondência ${bestSimilarity.toFixed(0)}%` : ""}.` });
         setTimeout(() => setShowScanner(false), 2000);
       } else {
         setScanResult({ success: false, message: 'Nenhum rosto encontrado nesta trilha.' });
@@ -243,9 +256,9 @@ export default function AlbumDashboard() {
   };
 
   const selectAll = () => {
-    setSelectedPhotoIds((current) => current.size === photos.length
+    setSelectedPhotoIds((current) => current.size === activeMedia.length
       ? new Set()
-      : new Set(photos.map((photo) => photo.id)));
+      : new Set(activeMedia.map((photo) => photo.id)));
   };
 
   const openScanner = () => {
@@ -345,29 +358,43 @@ export default function AlbumDashboard() {
               <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold text-white/65">
                 <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3 text-orange-300" /> {formatAlbumDate(activeTour.date)}</span>
                 <span>{albumStats.publicMedia} gerais</span>
-                {albumStats.searchablePhotos > 0 ? <span className="flex items-center gap-1 text-orange-200"><Camera className="h-3 w-3" /> busca por selfie</span> : null}
+                {faceSearchAvailable ? <span className="flex items-center gap-1 text-orange-200"><Camera className="h-3 w-3" /> busca privada por selfie</span> : null}
               </div>
             </div>
-            <button onClick={() => setSlideshowIndex(0)} disabled={!photos.length} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#071829] shadow-lg disabled:opacity-40" aria-label="Assistir apresentação">
+            <button onClick={() => setSlideshowIndex(0)} disabled={!activeMedia.length} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#071829] shadow-lg disabled:opacity-40" aria-label="Assistir apresentação">
               <Play className="h-4 w-4 fill-current" />
             </button>
           </motion.section>
         )}
 
+        {!isFaceSearchMode && activeTour ? (
+          <section className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10243A]"><ShieldCheck className="h-5 w-5" /></span>
+              <div><h3 className="text-sm font-black">Sua privacidade vem primeiro</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">Antes da selfie, mostramos somente paisagens e grupos com 6 ou mais pessoas. Fotos e vídeos individuais ou de grupos menores aparecem apenas quando seu rosto é encontrado.</p></div>
+            </div>
+            {faceSearchAvailable ? <button type="button" onClick={openScanner} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D96224] px-4 text-xs font-black text-white"><Camera className="h-4 w-4" /> Encontrar minhas mídias</button> : null}
+          </section>
+        ) : null}
+
         <div className="sticky top-[4.5rem] z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/5 bg-white/95 p-3 shadow-[0_10px_30px_rgba(16,36,58,0.08)] backdrop-blur-xl">
           <div className="min-w-0 pl-1">
-            <h3 className="truncate text-sm font-black">{isFaceSearchMode ? 'Suas fotos' : 'Galeria geral'}</h3>
-            <p className="text-[9px] font-bold text-slate-400">{selectionMode ? `${selectedPhotoIds.size} selecionada(s)` : `${photos.length} mídia(s)`}</p>
+            <h3 className="truncate text-sm font-black">{isFaceSearchMode ? 'Seus resultados' : 'Galeria da trilha'}</h3>
+            <p className="text-[9px] font-bold text-slate-400">{selectionMode ? `${selectedPhotoIds.size} selecionada(s)` : `${activeMedia.length} ${mediaFilter === "photos" ? "foto(s)" : "vídeo(s)"}`}</p>
+          </div>
+          <div className="flex rounded-xl bg-slate-100 p-1">
+            <button type="button" onClick={() => { setMediaFilter("photos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "photos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Images className="h-3.5 w-3.5" /> Fotos <span className="text-slate-400">{imageMedia.length}</span></button>
+            <button type="button" onClick={() => { setMediaFilter("videos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "videos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Film className="h-3.5 w-3.5" /> Vídeos <span className="text-slate-400">{videoMedia.length}</span></button>
           </div>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             {isFaceSearchMode ? (
               <button onClick={() => handleSelectTour(selectedTour!)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black"><Filter className="h-3.5 w-3.5" /> Ver todas</button>
-            ) : photos.length ? (
+            ) : activeMedia.length ? (
               <button onClick={() => { setSelectionMode((current) => !current); setSelectedPhotoIds(new Set()); }} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-[10px] font-black ${selectionMode ? 'border-[#D96224] bg-orange-50 text-[#B94D18]' : 'border-slate-200 bg-white'}`} aria-label="Selecionar fotos">{selectionMode ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />} Selecionar</button>
             ) : null}
-            {!isFaceSearchMode ? <button onClick={openScanner} disabled={!selectedTour || albumStats.searchablePhotos === 0} title={albumStats.searchablePhotos === 0 ? 'Este álbum ainda não possui retratos indexados' : undefined} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#D96224] px-3 text-[10px] font-black text-white disabled:cursor-not-allowed disabled:opacity-40"><Camera className="h-3.5 w-3.5" /> Minhas fotos</button> : null}
-            {selectionMode ? <button onClick={selectAll} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black">{selectedPhotoIds.size === photos.length ? 'Limpar' : 'Todas'}</button> : null}
-            {photos.length && !isFaceSearchMode ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar galeria'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
+            {!isFaceSearchMode ? <button onClick={openScanner} disabled={!selectedTour || !faceSearchAvailable} title={!faceSearchAvailable ? 'Este álbum ainda não possui rostos indexados' : undefined} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#D96224] px-3 text-[10px] font-black text-white disabled:cursor-not-allowed disabled:opacity-40"><Camera className="h-3.5 w-3.5" /> Minha selfie</button> : null}
+            {selectionMode ? <button onClick={selectAll} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black">{selectedPhotoIds.size === activeMedia.length ? 'Limpar' : 'Todas'}</button> : null}
+            {activeMedia.length > 0 && !isFaceSearchMode ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar álbum'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
           </div>
         </div>
 
@@ -377,20 +404,20 @@ export default function AlbumDashboard() {
             <Loader2 className="w-8 h-8 animate-spin mb-4 text-[#F17B37]" />
             <p className="font-bold">Carregando memórias...</p>
           </div>
-        ) : photos.length === 0 ? (
+        ) : activeMedia.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center rounded-[1.75rem] border border-black/5 bg-white px-6 text-center text-slate-500 shadow-sm">
             <Camera className="mb-4 h-10 w-10 text-[#D96224]" />
             <p className="text-lg font-black text-[#10243A]">
-              {albumStats.searchablePhotos > 0 ? 'Seus retratos estão protegidos' : tours.length ? 'Nenhuma mídia encontrada' : 'Nenhum álbum liberado ainda'}
+              {faceSearchAvailable && !isFaceSearchMode ? 'Suas mídias pessoais estão protegidas' : mediaFilter === "videos" ? 'Nenhum vídeo disponível' : tours.length ? 'Nenhuma foto disponível' : 'Nenhum álbum liberado ainda'}
             </p>
             <p className="mt-1 max-w-md text-sm leading-relaxed">
-              {albumStats.searchablePhotos > 0
-                ? 'As fotos individuais não ficam expostas para todos. Tire uma selfie para encontrar somente as fotos em que você aparece.'
+              {faceSearchAvailable && !isFaceSearchMode
+                ? 'Use uma selfie para encontrar com privacidade as fotos e os vídeos em que você aparece.'
                 : tours.length
                   ? 'Aguarde a equipe enviar as fotos e os vídeos desta trilha.'
                   : 'Quando a equipe publicar as mídias de uma trilha que você comprou, o álbum aparecerá aqui automaticamente.'}
             </p>
-            {albumStats.searchablePhotos > 0 ? <button type="button" onClick={openScanner} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D96224] px-5 text-sm font-black text-white"><Camera className="h-4 w-4" /> Encontrar minhas fotos</button> : null}
+            {faceSearchAvailable && !isFaceSearchMode ? <button type="button" onClick={openScanner} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D96224] px-5 text-sm font-black text-white"><Camera className="h-4 w-4" /> Encontrar minhas mídias</button> : null}
           </div>
         ) : selectionMode ? (
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
@@ -408,11 +435,11 @@ export default function AlbumDashboard() {
             downloadingId={downloadingPhotoId}
           />
         )}
-        {!loadingPhotos && photos.length > INITIAL_MEDIA_COUNT ? (
+        {!loadingPhotos && activeMedia.length > INITIAL_MEDIA_COUNT ? (
           <div className="mt-5 flex justify-center">
-            {visibleMediaCount < photos.length ? (
-              <button type="button" onClick={() => setVisibleMediaCount((current) => Math.min(current + INITIAL_MEDIA_COUNT, photos.length))} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A] shadow-sm">
-                <ChevronDown className="h-4 w-4" /> Carregar mais {Math.min(INITIAL_MEDIA_COUNT, photos.length - visibleMediaCount)}
+            {visibleMediaCount < activeMedia.length ? (
+              <button type="button" onClick={() => setVisibleMediaCount((current) => Math.min(current + INITIAL_MEDIA_COUNT, activeMedia.length))} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A] shadow-sm">
+                <ChevronDown className="h-4 w-4" /> Carregar mais {Math.min(INITIAL_MEDIA_COUNT, activeMedia.length - visibleMediaCount)}
               </button>
             ) : (
               <button type="button" onClick={() => { setVisibleMediaCount(INITIAL_MEDIA_COUNT); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A]">
@@ -511,7 +538,7 @@ export default function AlbumDashboard() {
       {/* Slideshow Fullscreen */}
       {slideshowIndex !== null && (
         <SlideshowViewer 
-          photos={photos.map(p => ({ url: p.aws_url, type: p.type }))}
+          photos={activeMedia.map(p => ({ url: p.aws_url, type: p.type }))}
           initialIndex={slideshowIndex} 
           onClose={() => setSlideshowIndex(null)} 
           title={activeTour?.album_title || activeTour?.title || "Álbum da trilha"}

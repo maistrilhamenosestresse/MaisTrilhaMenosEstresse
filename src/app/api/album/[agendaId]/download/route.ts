@@ -4,6 +4,7 @@ import { s3Client, BUCKET_NAME } from "@/lib/aws";
 import { requireAgendaCustomer } from "@/lib/server/auth";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { classifyAlbumMedia } from "@/lib/album-media";
 
 export const dynamic = "force-dynamic";
 
@@ -47,10 +48,7 @@ async function createAlbumArchive(agendaId: string, photoIds?: string[]) {
   const { data, error } = await query;
   if (error) return Response.json({ error: "Não foi possível carregar o álbum" }, { status: 500 });
 
-  const downloadableMedia = (data || []).filter((photo) => {
-    if (!photo.aws_face_id) return true;
-    return photo.aws_face_id.split(",").filter((id: string) => id.trim()).length >= 3;
-  });
+  const downloadableMedia = (data || []).filter((photo) => classifyAlbumMedia(photo).isPublic);
   if (!downloadableMedia.length) {
     return Response.json({ error: "O álbum ainda não possui fotos disponíveis para este download" }, { status: 404 });
   }

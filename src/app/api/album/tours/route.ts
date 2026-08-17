@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { isAdminUser, requireAuthenticatedUser, resolveAuthenticatedClient } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { classifyAlbumMedia } from "@/lib/album-media";
 
 type AlbumCounts = {
   total: number;
   publicMedia: number;
   searchablePhotos: number;
+  searchableVideos: number;
   landscapes: number;
   groups: number;
   privatePortraits: number;
@@ -72,24 +74,22 @@ export async function GET() {
     for (const row of albumRows || []) {
       const agendaId = String(row.agenda_id);
       const counts = countsByAgenda.get(agendaId) || emptyCounts();
-      const video = isVideoMedia(row.aws_key, row.aws_url);
-      const faces = faceCount(row.aws_face_id);
+      const classification = classifyAlbumMedia(row);
       counts.total += 1;
-      if (video) {
+      if (classification.type === "video") {
         counts.videos += 1;
-        counts.publicMedia += 1;
-      } else if (faces === 0) {
-        counts.landscapes += 1;
-        counts.publicMedia += 1;
-      } else {
+        if (classification.searchable) counts.searchableVideos += 1;
+      } else if (classification.searchable) {
         counts.searchablePhotos += 1;
-        if (faces >= 3) {
-          counts.groups += 1;
-          counts.publicMedia += 1;
-        } else {
-          counts.privatePortraits += 1;
-        }
       }
+      if (classification.privacyClass === "landscape") {
+        counts.landscapes += 1;
+      } else if (classification.privacyClass === "large-group") {
+        counts.groups += 1;
+      } else {
+        counts.privatePortraits += 1;
+      }
+      if (classification.isPublic) counts.publicMedia += 1;
       countsByAgenda.set(agendaId, counts);
     }
 
@@ -111,11 +111,12 @@ export async function GET() {
         media_count: counts.total,
         public_media_count: counts.publicMedia,
         searchable_photo_count: counts.searchablePhotos,
+        searchable_video_count: counts.searchableVideos,
         landscape_count: counts.landscapes,
         group_count: counts.groups,
         private_portrait_count: counts.privatePortraits,
         video_count: counts.videos,
-        face_search_available: counts.searchablePhotos > 0,
+        face_search_available: counts.searchablePhotos + counts.searchableVideos > 0,
       }];
     });
 
@@ -127,15 +128,7 @@ export async function GET() {
 }
 
 function emptyCounts(): AlbumCounts {
-  return { total: 0, publicMedia: 0, searchablePhotos: 0, landscapes: 0, groups: 0, privatePortraits: 0, videos: 0 };
-}
-
-function faceCount(value: unknown) {
-  return String(value || "").split(",").filter((id) => id.trim()).length;
-}
-
-function isVideoMedia(key: unknown, url: unknown) {
-  return /\.(mp4|mov|m4v)(?:\?|$)/i.test(String(key || url || ""));
+  return { total: 0, publicMedia: 0, searchablePhotos: 0, searchableVideos: 0, landscapes: 0, groups: 0, privatePortraits: 0, videos: 0 };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

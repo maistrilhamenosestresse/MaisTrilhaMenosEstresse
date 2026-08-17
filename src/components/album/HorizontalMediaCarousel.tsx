@@ -34,7 +34,7 @@ export function HorizontalMediaCarousel({ items, tone = "dark", onExpand, onDown
   return (
     <section className={`overflow-hidden rounded-[1.5rem] border ${dark ? "border-white/10 bg-[#07131f]" : "border-black/5 bg-white shadow-[0_16px_45px_rgba(16,36,58,0.08)]"}`}>
       <div
-        className={`relative aspect-[4/3] max-h-[68vh] w-full touch-pan-y overflow-hidden outline-none focus-visible:ring-4 focus-visible:ring-[#F17B37]/40 sm:aspect-[16/10] ${dark ? "bg-black" : "bg-[#E9E6DF]"}`}
+        className={`relative h-[58dvh] min-h-[22rem] max-h-[48rem] w-full touch-pan-y overflow-hidden outline-none focus-visible:ring-4 focus-visible:ring-[#F17B37]/40 sm:h-[68vh] ${dark ? "bg-black" : "bg-[#E9E6DF]"}`}
         role="region"
         aria-label="Visualizador do álbum"
         tabIndex={0}

@@ -106,7 +106,7 @@ export function SlideshowViewer({ photos, initialIndex, onClose, title = "Álbum
         </div>
 
         {/* Media Container */}
-        <div className="group relative flex h-full w-full items-center justify-center overflow-hidden px-0 pb-24 pt-16 sm:p-20">
+        <div className="group relative flex h-full w-full items-center justify-center overflow-hidden px-2 pb-24 pt-20 sm:px-20 sm:pb-24 sm:pt-20">
           <button 
             onClick={handlePrev}
             aria-label="Foto anterior"
@@ -137,13 +137,13 @@ export function SlideshowViewer({ photos, initialIndex, onClose, title = "Álbum
                   controls 
                   autoPlay
                   playsInline
-                  className="max-w-full max-h-full object-contain drop-shadow-2xl"
+                  className="h-auto w-auto max-h-[calc(100dvh-11rem)] max-w-[calc(100vw-1rem)] object-contain drop-shadow-2xl sm:max-w-[calc(100vw-10rem)]"
                 />
               ) : (
                 <img 
                   src={currentPhoto.url} 
                   alt="Trilha" 
-                  className="max-w-full max-h-full object-contain drop-shadow-2xl select-none"
+                  className="h-auto w-auto max-h-[calc(100dvh-11rem)] max-w-[calc(100vw-1rem)] select-none object-contain drop-shadow-2xl sm:max-w-[calc(100vw-10rem)]"
                   draggable={false}
                 />
               )}

@@ -63,7 +63,7 @@ export async function POST(req: Request) {
         },
       },
       ExternalImageId: objectKey.replace(/[^a-zA-Z0-9_.\-:]/g, '_').substring(0, 255), // sanitização exigida pela AWS
-      MaxFaces: 10,
+      MaxFaces: 30,
       QualityFilter: "AUTO",
       DetectionAttributes: ["DEFAULT"],
     });

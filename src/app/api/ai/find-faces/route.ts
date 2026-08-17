@@ -4,6 +4,7 @@ import { DetectFacesCommand, SearchFacesByImageCommand } from "@aws-sdk/client-r
 import { requireAgendaCustomer } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
+import { albumMediaType, parseAlbumFaceIds } from "@/lib/album-media";
 
 export async function POST(req: Request) {
   try {
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
 
     const matchedFotos = (fotos || []).flatMap(foto => {
       if (!foto.aws_face_id) return [];
-      const faceIdsInPhoto = foto.aws_face_id.split(',').map((id: string) => id.trim()).filter(Boolean);
+      const faceIdsInPhoto = parseAlbumFaceIds(foto.aws_face_id);
       const similarities = faceIdsInPhoto
         .map((id: string) => similarityByFaceId.get(id))
         .filter((value: number | undefined): value is number => typeof value === "number");
@@ -125,7 +126,7 @@ export async function POST(req: Request) {
         } catch {
           // Mantém a URL persistida como fallback.
         }
-        return { id: foto.id, url, download_url: downloadUrl, similarity: Math.round(foto.similarity * 10) / 10 };
+        return { id: foto.id, url, download_url: downloadUrl, type: albumMediaType(foto.aws_key, foto.aws_url), similarity: Math.round(foto.similarity * 10) / 10 };
       })
     );
 

@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
+import { analyzeVideoFaces } from "@/lib/video-face-analysis-client";
 
 type AlbumSummary = {
   agendaId: string;
@@ -50,6 +51,8 @@ type AlbumMedia = {
   type: "image" | "video";
   faceCount: number;
   label: string;
+  analysisStatus?: "analyzed" | "unprocessed";
+  privacyClass?: "landscape" | "large-group" | "protected" | "processing";
 };
 
 type Draft = Pick<AlbumSummary, "title" | "description" | "photographer" | "published">;
@@ -80,6 +83,7 @@ export default function AdminAlbumsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [analyzingVideoId, setAnalyzingVideoId] = useState("");
   const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [preview, setPreview] = useState<AlbumMedia | null>(null);
   const [mobileStep, setMobileStep] = useState<MobileStep>("details");
@@ -327,6 +331,20 @@ export default function AdminAlbumsPage() {
         });
         const indexResult = await indexResponse.json().catch(() => ({}));
         if (!indexResponse.ok) throw new Error(indexResult.error || `Falha ao processar ${file.name}`);
+        if (file.type.startsWith("video/") && indexResult.dbId) {
+          setUploadStep(`Analisando pessoas no vídeo ${file.name}`);
+          await analyzeVideoFaces({
+            agendaId: selectedId,
+            mediaId: String(indexResult.dbId),
+            source: file,
+            onProgress: (current, total) => {
+              const fileBase = index / files.length;
+              const filePart = (current / total) / files.length;
+              setUploadProgress(Math.round((fileBase + filePart) * 100));
+              setUploadStep(`Analisando ${current} de ${total} trechos de ${file.name}`);
+            },
+          });
+        }
         setUploadProgress(Math.round(((index + 1) / files.length) * 100));
       }
 
@@ -339,6 +357,26 @@ export default function AdminAlbumsPage() {
       setMessage({ kind: "error", text: error instanceof Error ? error.message : "Falha no envio" });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const analyzeExistingVideo = async (item: AlbumMedia) => {
+    if (!selectedId || item.type !== "video" || analyzingVideoId) return;
+    setAnalyzingVideoId(item.id);
+    setMessage(null);
+    try {
+      await analyzeVideoFaces({
+        agendaId: selectedId,
+        mediaId: item.id,
+        source: item.url,
+        onProgress: (current, total) => setUploadStep(`Analisando trecho ${current} de ${total}`),
+      });
+      setMessage({ kind: "success", text: "Vídeo analisado. A privacidade do álbum foi atualizada." });
+      await loadAlbumDetails(selectedId);
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Falha ao analisar o vídeo" });
+    } finally {
+      setAnalyzingVideoId("");
     }
   };
 
@@ -646,9 +684,15 @@ export default function AdminAlbumsPage() {
                             {selected ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
                           </button>
                           <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/85 to-transparent p-3 pt-10">
-                            <span className="min-w-0"><span className="block truncate text-[11px] font-black text-white">{item.label}</span><span className="text-[9px] text-white/65">{item.type === "image" ? `${item.faceCount} rosto(s)` : "Vídeo"}</span></span>
+                            <span className="min-w-0"><span className="block truncate text-[11px] font-black text-white">{item.label}</span><span className="text-[9px] text-white/65">{item.type === "image" ? `${item.faceCount} rosto(s)` : item.analysisStatus === "analyzed" ? `Vídeo analisado · até ${item.faceCount} rosto(s)` : "Vídeo aguardando análise"}</span></span>
                             <span className="flex shrink-0 gap-1"><button type="button" onClick={() => setPreview(item)} className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-white backdrop-blur-md" aria-label={`Visualizar ${item.label}`}><Eye className="h-4 w-4" /></button><button type="button" onClick={() => void removeMedia(item)} className="grid h-8 w-8 place-items-center rounded-full bg-red-500/90 text-white" aria-label={`Excluir ${item.label}`}><Trash2 className="h-4 w-4" /></button></span>
                           </div>
+                          {item.type === "video" && item.analysisStatus !== "analyzed" ? (
+                            <button type="button" onClick={() => void analyzeExistingVideo(item)} disabled={Boolean(analyzingVideoId)} className="absolute right-2 top-2 z-20 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#D96224] px-3 text-[9px] font-black text-white shadow-lg disabled:opacity-60">
+                              {analyzingVideoId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                              {analyzingVideoId === item.id ? "Analisando" : "Analisar vídeo"}
+                            </button>
+                          ) : null}
                         </motion.article>
                       );
                     })}

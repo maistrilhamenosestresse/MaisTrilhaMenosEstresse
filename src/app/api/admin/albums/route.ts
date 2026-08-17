@@ -5,6 +5,7 @@ import { BUCKET_NAME, s3Client } from "@/lib/aws";
 import { requireAdminUser } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
+import { classifyAlbumMedia } from "@/lib/album-media";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
   for (const photo of photos) {
     const id = String(photo.agenda_id);
     mediaCount.set(id, (mediaCount.get(id) || 0) + 1);
-    if (isVideoMedia(photo.aws_key, photo.aws_url)) {
+    if (classifyAlbumMedia(photo).type === "video") {
       videoCount.set(id, (videoCount.get(id) || 0) + 1);
     } else {
       imageCount.set(id, (imageCount.get(id) || 0) + 1);
@@ -94,8 +95,10 @@ export async function GET(request: Request) {
   const media = await Promise.all(selectedMedia.map(async (photo, index) => ({
     id: photo.id,
     url: await signedMediaUrl(photo.aws_key, photo.aws_url),
-    type: isVideoMedia(photo.aws_key, photo.aws_url) ? "video" : "image",
-    faceCount: String(photo.aws_face_id || "").split(",").filter(Boolean).length,
+    type: classifyAlbumMedia(photo).type,
+    faceCount: classifyAlbumMedia(photo).faceCount,
+    analysisStatus: classifyAlbumMedia(photo).analyzed ? "analyzed" : "unprocessed",
+    privacyClass: classifyAlbumMedia(photo).privacyClass,
     label: `${isVideoMedia(photo.aws_key, photo.aws_url) ? "Vídeo" : "Foto"} ${String(index + 1).padStart(3, "0")}`,
   })));
 

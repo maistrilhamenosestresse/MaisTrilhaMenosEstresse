@@ -4,6 +4,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { requireAgendaCustomer } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { classifyAlbumMedia } from "@/lib/album-media";
 
 export async function GET(
   req: Request,
@@ -30,38 +31,35 @@ export async function GET(
       total: 0,
       publicMedia: 0,
       searchablePhotos: 0,
+      searchableVideos: 0,
       landscapes: 0,
       groups: 0,
       privatePortraits: 0,
       videos: 0,
     };
     const publicPhotos = (data || []).filter((photo) => {
-      const video = isVideoMedia(photo.aws_key, photo.aws_url);
-      const faces = String(photo.aws_face_id || '').split(',').filter((id: string) => id.trim()).length;
+      const classification = classifyAlbumMedia(photo);
       stats.total += 1;
-      if (video) {
+      if (classification.type === "video") {
         stats.videos += 1;
-        stats.publicMedia += 1;
-        return true;
+        if (classification.searchable) stats.searchableVideos += 1;
+      } else if (classification.searchable) {
+        stats.searchablePhotos += 1;
       }
-      if (faces === 0) {
+      if (classification.privacyClass === "landscape") {
         stats.landscapes += 1;
-        stats.publicMedia += 1;
-        return true;
-      }
-      stats.searchablePhotos += 1;
-      if (faces >= 3) {
+      } else if (classification.privacyClass === "large-group") {
         stats.groups += 1;
-        stats.publicMedia += 1;
-        return true;
+      } else {
+        stats.privatePortraits += 1;
       }
-      stats.privatePortraits += 1;
-      return false;
+      if (classification.isPublic) stats.publicMedia += 1;
+      return classification.isPublic;
     });
 
     const photosWithSignedUrls = await Promise.all(
       publicPhotos.map(async (foto) => {
-        const mediaType = isVideoMedia(foto.aws_key, foto.aws_url) ? 'video' : 'image';
+        const mediaType = classifyAlbumMedia(foto).type;
         if (!foto.aws_key) return { id: foto.id, aws_url: foto.aws_url, download_url: foto.aws_url, type: mediaType };
         
         try {
@@ -83,14 +81,10 @@ export async function GET(
     return NextResponse.json({
       photos: photosWithSignedUrls,
       stats,
-      faceSearchAvailable: stats.searchablePhotos > 0,
+      faceSearchAvailable: stats.searchablePhotos + stats.searchableVideos > 0,
     });
   } catch (error: any) {
     console.error("Erro ao buscar fotos:", error);
     return NextResponse.json({ error: 'Não foi possível carregar o álbum agora' }, { status: 500 });
   }
-}
-
-function isVideoMedia(key: unknown, url: unknown) {
-  return /\.(mp4|mov|m4v)(?:\?|$)/i.test(String(key || url || ""));
 }

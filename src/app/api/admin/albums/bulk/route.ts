@@ -5,6 +5,7 @@ import { BUCKET_NAME, rekognitionClient, s3Client } from "@/lib/aws";
 import { requireAdminUser } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
+import { parseAlbumFaceIds } from "@/lib/album-media";
 
 type BulkDeleteInput = { agendaId?: string; mediaIds?: string[] };
 
@@ -41,7 +42,7 @@ export async function DELETE(request: Request) {
   }
 
   const cleanupWarnings: string[] = [];
-  const faceIds = rows.flatMap((row) => String(row.aws_face_id || "").split(",").map((id) => id.trim()).filter(Boolean));
+  const faceIds = rows.flatMap((row) => parseAlbumFaceIds(row.aws_face_id));
   for (const ids of chunk(faceIds, 4096)) {
     try {
       await rekognitionClient.send(new DeleteFacesCommand({
