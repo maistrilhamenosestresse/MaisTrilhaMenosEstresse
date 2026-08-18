@@ -4,9 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/utils/supabase/client";
-import { Loader2, Camera, LogOut, Download, Filter, CheckCircle2, AlertCircle, Play, X, House, Images, Square, CheckSquare, CalendarDays, ChevronDown, ChevronUp, Film, ShieldCheck } from "lucide-react";
+import { Loader2, Camera, LogOut, Download, Filter, CheckCircle2, AlertCircle, Play, X, House, Images, Square, CheckSquare, CalendarDays, ChevronDown, ChevronUp, Film, ShieldCheck, ArrowLeft } from "lucide-react";
 import { SlideshowViewer } from "@/components/album/SlideshowViewer";
-import { HorizontalMediaCarousel } from "@/components/album/HorizontalMediaCarousel";
 import Webcam from "react-webcam";
 
 type AlbumStats = {
@@ -83,9 +82,6 @@ export default function AlbumDashboard() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Não foi possível carregar seus álbuns');
       setTours(data.tours || []);
-      if (data.tours?.length > 0) {
-        handleSelectTour(data.tours[0].id);
-      }
     } catch (e) {
       console.error(e);
       setPageError(e instanceof Error ? e.message : 'Não foi possível carregar seus álbuns');
@@ -268,26 +264,32 @@ export default function AlbumDashboard() {
     setShowScanner(true);
   };
 
+  const closeAlbum = () => {
+    setSelectedTour(null);
+    setPhotos([]);
+    setAlbumStats(EMPTY_STATS);
+    setIsFaceSearchMode(false);
+    setSelectionMode(false);
+    setSelectedPhotoIds(new Set());
+    setVisibleMediaCount(INITIAL_MEDIA_COUNT);
+    setPageError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   if (loadingTours) {
     return <div className="flex min-h-screen items-center justify-center bg-[#F4F2ED]"><Loader2 className="h-9 w-9 animate-spin text-[#D96224]" /></div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F2ED] font-sans text-[#10243A]">
-      {/* Background Glow */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-white to-transparent" />
+    <div className="min-h-screen bg-white font-sans text-[#10243A]">
 
       {/* Navbar */}
-      <header className="sticky top-0 z-50 flex items-center justify-between gap-2 border-b border-black/5 bg-[#F4F2ED]/95 px-4 py-3 backdrop-blur-xl sm:px-6">
+      <header className="sticky top-0 z-50 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-xl sm:px-6">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-[#10243A] p-[2px]">
-            <div className="flex h-full w-full items-center justify-center rounded-full">
-              <Camera className="h-4 w-4 text-white" />
-            </div>
-          </div>
+          <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#10243A] shadow-sm"><Images className="h-5 w-5 text-white" /></div>
           <div className="min-w-0">
-            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#D96224]">Mais Trilha</p>
-            <h1 className="max-w-[48vw] truncate text-sm font-black tracking-tight sm:max-w-sm sm:text-base">Álbuns da trilha</h1>
+            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#D96224]">Mais Trilha Menos Estresse</p>
+            <h1 className="max-w-[48vw] truncate text-sm font-black tracking-tight sm:max-w-sm sm:text-base">Fotos e vídeos</h1>
           </div>
         </div>
 
@@ -310,91 +312,79 @@ export default function AlbumDashboard() {
           </div>
         )}
         
-        {tours.length > 0 && (
-          <section className="mb-5">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#D96224]">Escolha a trilha</p>
-              <span className="text-[9px] font-bold text-slate-400">Deslize para ver mais →</span>
+        {!selectedTour ? (
+          <section>
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-bold text-[#D96224]">Sua galeria</p>
+                <h2 className="mt-1 text-3xl font-black tracking-tight text-[#10243A] sm:text-4xl">Seus álbuns</h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-500">Abra uma trilha para visualizar fotos e vídeos, encontrar seu rosto e baixar suas lembranças.</p>
+              </div>
+              <span className="w-fit rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-500">{tours.length} {tours.length === 1 ? "álbum" : "álbuns"}</span>
             </div>
-            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
-              {tours.map((tour) => {
-                const active = tour.id === selectedTour;
-                return (
-                  <button
-                    key={tour.id}
-                    type="button"
-                    onClick={() => void handleSelectTour(tour.id)}
-                    className={`relative h-[5rem] w-[76vw] max-w-[19rem] shrink-0 snap-start overflow-hidden rounded-2xl border bg-white p-3 text-left shadow-sm transition ${active ? "border-[#D96224] ring-2 ring-orange-100" : "border-black/5 hover:border-slate-200"}`}
-                  >
-                    {tour.cover_url ? <img src={tour.cover_url} alt="" className="absolute inset-y-2 left-2 h-[calc(100%-1rem)] w-16 rounded-xl object-cover" /> : null}
-                    <span className="absolute inset-y-0 left-[4.75rem] right-0 bg-white" />
-                    <span className="relative ml-[4.5rem] block min-w-0">
-                      <span className="block truncate text-sm font-black text-[#10243A]">{tour.album_title || tour.title}</span>
-                      <span className="mt-1 flex items-center gap-2 text-[9px] font-bold text-slate-400">
-                        <span>{formatAlbumDate(tour.date)}</span>
-                        <span>•</span>
-                        <span>{tour.public_media_count} mídias</span>
-                        {tour.face_search_available ? <Camera className="h-3 w-3 text-[#D96224]" /> : null}
-                      </span>
+
+            {tours.length ? (
+              <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+                {tours.map((tour) => (
+                  <button key={tour.id} type="button" onClick={() => void handleSelectTour(tour.id)} className="group min-w-0 text-left">
+                    <span className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100 shadow-sm ring-1 ring-black/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-xl group-focus-visible:ring-4 group-focus-visible:ring-orange-200">
+                      {tour.cover_url ? <img src={tour.cover_url} alt={`Capa de ${tour.album_title || tour.title}`} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <span className="grid h-full w-full place-items-center bg-gradient-to-br from-[#10243A] to-[#234766]"><Images className="h-10 w-10 text-white/70" /></span>}
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                      <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md"><Images className="h-3 w-3" /> {tour.media_count || 0} itens</span>
+                      {tour.face_search_available ? <span className="absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-[#D96224] shadow-sm" title="Reconhecimento facial disponível"><Camera className="h-4 w-4" /></span> : null}
                     </span>
+                    <span className="mt-3 block truncate text-sm font-black text-[#10243A] sm:text-base">{tour.album_title || tour.title}</span>
+                    <span className="mt-1 block text-xs font-medium text-slate-500">{formatAlbumDate(tour.date)}</span>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid min-h-72 place-items-center rounded-3xl border border-dashed border-slate-200 bg-slate-50 px-6 text-center"><div><Images className="mx-auto h-11 w-11 text-slate-300" /><h3 className="mt-4 text-lg font-black">Nenhum álbum liberado</h3><p className="mt-1 max-w-md text-sm text-slate-500">Quando a equipe publicar as mídias de uma trilha que você comprou, o álbum aparecerá aqui.</p></div></div>
+            )}
           </section>
-        )}
+        ) : (
+          <>
 
         {activeTour && (
-          <motion.section
-            key={activeTour.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="relative mb-4 flex min-h-44 items-end gap-3 overflow-hidden rounded-[1.75rem] bg-[#10243A] p-5 text-white shadow-[0_18px_50px_rgba(16,36,58,0.18)] sm:min-h-64 sm:p-7"
-          >
-            {activeTour.cover_url ? <img src={activeTour.cover_url} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
-            <span className="absolute inset-0 bg-gradient-to-t from-[#071829] via-[#071829]/60 to-transparent" />
-            <div className="relative min-w-0 flex-1">
-              <h2 className="text-2xl font-black leading-tight tracking-tight sm:text-4xl">{activeTour.album_title || activeTour.title}</h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-bold text-white/65">
-                <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3 text-orange-300" /> {formatAlbumDate(activeTour.date)}</span>
-                <span>{albumStats.publicMedia} gerais</span>
-                {faceSearchAvailable ? <span className="flex items-center gap-1 text-orange-200"><Camera className="h-3 w-3" /> busca privada por selfie</span> : null}
+          <motion.section key={activeTour.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mb-5">
+            <button type="button" onClick={closeAlbum} className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-full px-1 pr-3 text-xs font-bold text-slate-600 transition hover:bg-slate-100"><span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100"><ArrowLeft className="h-4 w-4" /></span> Todos os álbuns</button>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-slate-500"><CalendarDays className="h-4 w-4 text-[#D96224]" /> {formatAlbumDate(activeTour.date)}</p>
+                <h2 className="mt-2 text-3xl font-black leading-tight tracking-tight text-[#10243A] sm:text-5xl">{activeTour.album_title || activeTour.title}</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">{activeTour.album_description || "Fotos e vídeos desta aventura."}</p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {faceSearchAvailable ? <button type="button" onClick={openScanner} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D96224] px-4 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5"><Camera className="h-4 w-4" /> Encontrar meu rosto</button> : null}
+                <button type="button" onClick={() => setSlideshowIndex(0)} disabled={!activeMedia.length} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#10243A] px-4 text-xs font-black text-white disabled:opacity-40"><Play className="h-4 w-4 fill-current" /> Apresentação</button>
               </div>
             </div>
-            <button onClick={() => setSlideshowIndex(0)} disabled={!activeMedia.length} className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[#071829] shadow-lg disabled:opacity-40" aria-label="Assistir apresentação">
-              <Play className="h-4 w-4 fill-current" />
-            </button>
           </motion.section>
         )}
 
         {!isFaceSearchMode && activeTour ? (
-          <section className="mb-4 flex flex-col gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <section className="mb-4 flex gap-3 rounded-2xl border border-blue-100 bg-blue-50/55 p-4">
             <div className="flex min-w-0 gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#10243A]"><ShieldCheck className="h-5 w-5" /></span>
-              <div><h3 className="text-sm font-black">Sua privacidade vem primeiro</h3><p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">Antes da selfie, mostramos somente paisagens e grupos com 6 ou mais pessoas. Fotos e vídeos individuais ou de grupos menores aparecem apenas quando seu rosto é encontrado.</p></div>
+              <div><h3 className="text-sm font-black">Galeria protegida</h3><p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">Paisagens e grupos com 6 ou mais pessoas ficam visíveis. Mídias pessoais aparecem somente depois que você usar o reconhecimento facial.</p></div>
             </div>
-            {faceSearchAvailable ? <button type="button" onClick={openScanner} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D96224] px-4 text-xs font-black text-white"><Camera className="h-4 w-4" /> Encontrar minhas mídias</button> : null}
           </section>
         ) : null}
 
-        <div className="sticky top-[4.5rem] z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/5 bg-white/95 p-3 shadow-[0_10px_30px_rgba(16,36,58,0.08)] backdrop-blur-xl">
-          <div className="min-w-0 pl-1">
-            <h3 className="truncate text-sm font-black">{isFaceSearchMode ? 'Seus resultados' : 'Galeria da trilha'}</h3>
-            <p className="text-[9px] font-bold text-slate-400">{selectionMode ? `${selectedPhotoIds.size} selecionada(s)` : `${activeMedia.length} ${mediaFilter === "photos" ? "foto(s)" : "vídeo(s)"}`}</p>
-          </div>
+        <div className="sticky top-[4.5rem] z-30 mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-[0_10px_30px_rgba(16,36,58,0.08)] backdrop-blur-xl">
           <div className="flex rounded-xl bg-slate-100 p-1">
             <button type="button" onClick={() => { setMediaFilter("photos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "photos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Images className="h-3.5 w-3.5" /> Fotos <span className="text-slate-400">{imageMedia.length}</span></button>
             <button type="button" onClick={() => { setMediaFilter("videos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "videos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Film className="h-3.5 w-3.5" /> Vídeos <span className="text-slate-400">{videoMedia.length}</span></button>
           </div>
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <div className="flex min-w-0 flex-1 justify-end gap-2 overflow-x-auto [scrollbar-width:none]">
             {isFaceSearchMode ? (
-              <button onClick={() => handleSelectTour(selectedTour!)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black"><Filter className="h-3.5 w-3.5" /> Ver todas</button>
+              <button onClick={() => handleSelectTour(selectedTour!)} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black"><Filter className="h-3.5 w-3.5" /> Álbum completo</button>
             ) : activeMedia.length ? (
-              <button onClick={() => { setSelectionMode((current) => !current); setSelectedPhotoIds(new Set()); }} className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-[10px] font-black ${selectionMode ? 'border-[#D96224] bg-orange-50 text-[#B94D18]' : 'border-slate-200 bg-white'}`} aria-label="Selecionar fotos">{selectionMode ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />} Selecionar</button>
+              <button onClick={() => { setSelectionMode((current) => !current); setSelectedPhotoIds(new Set()); }} className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-[10px] font-black ${selectionMode ? 'border-[#D96224] bg-orange-50 text-[#B94D18]' : 'border-slate-200 bg-white'}`} aria-label="Selecionar mídias">{selectionMode ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />} Selecionar</button>
             ) : null}
-            {!isFaceSearchMode ? <button onClick={openScanner} disabled={!selectedTour || !faceSearchAvailable} title={!faceSearchAvailable ? 'Este álbum ainda não possui rostos indexados' : undefined} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#D96224] px-3 text-[10px] font-black text-white disabled:cursor-not-allowed disabled:opacity-40"><Camera className="h-3.5 w-3.5" /> Minha selfie</button> : null}
-            {selectionMode ? <button onClick={selectAll} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black">{selectedPhotoIds.size === activeMedia.length ? 'Limpar' : 'Todas'}</button> : null}
-            {activeMedia.length > 0 && !isFaceSearchMode ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar álbum'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
+            {!isFaceSearchMode && faceSearchAvailable ? <button onClick={openScanner} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#D96224] px-3 text-[10px] font-black text-white"><Camera className="h-3.5 w-3.5" /> Reconhecer rosto</button> : null}
+            {selectionMode ? <button onClick={selectAll} className="h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black">{selectedPhotoIds.size === activeMedia.length ? 'Limpar' : 'Todas'}</button> : null}
+            {activeMedia.length > 0 && !isFaceSearchMode ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar álbum'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
           </div>
         </div>
 
@@ -419,21 +409,26 @@ export default function AlbumDashboard() {
             </p>
             {faceSearchAvailable && !isFaceSearchMode ? <button type="button" onClick={openScanner} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#D96224] px-5 text-sm font-black text-white"><Camera className="h-4 w-4" /> Encontrar minhas mídias</button> : null}
           </div>
-        ) : selectionMode ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4 xl:grid-cols-5">
             {visiblePhotos.map((photo, idx) => {
               const selected = selectedPhotoIds.has(photo.id);
-              return <button key={photo.id} type="button" onClick={() => toggleSelection(photo.id)} className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-slate-100 ${selected ? "border-[#D96224] ring-2 ring-orange-200" : "border-white"}`}>{photo.type === "video" ? <video src={photo.aws_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={photo.aws_url} alt={`Foto ${idx + 1}`} loading="lazy" className="h-full w-full object-cover" />}<span className={`absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full ${selected ? "bg-[#D96224] text-white" : "border-2 border-white bg-black/35 text-transparent"}`}><CheckCircle2 className="h-4 w-4" /></span></button>;
+              return (
+                <article key={photo.id} className={`group relative aspect-square overflow-hidden rounded-xl bg-slate-100 ring-offset-2 transition ${selected ? "ring-4 ring-[#D96224]" : "ring-1 ring-black/5"}`}>
+                  <button type="button" onClick={() => selectionMode ? toggleSelection(photo.id) : setSlideshowIndex(idx)} className="absolute inset-0 h-full w-full" aria-label={selectionMode ? `${selected ? "Desmarcar" : "Selecionar"} mídia ${idx + 1}` : `Visualizar ${photo.type === "video" ? "vídeo" : "foto"} ${idx + 1}`}>
+                    {photo.type === "video" ? <video src={photo.aws_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={photo.aws_url} alt={`Foto ${idx + 1}`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />}
+                    <span className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 opacity-60 transition group-hover:opacity-100" />
+                    {photo.type === "video" ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm"><Play className="h-5 w-5 fill-current" /></span></span> : null}
+                  </button>
+                  {selectionMode ? <span className={`pointer-events-none absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full border-2 border-white shadow-md ${selected ? "bg-[#D96224] text-white" : "bg-black/30 text-transparent"}`}><CheckCircle2 className="h-4 w-4" /></span> : null}
+                  <button type="button" onClick={() => void downloadPhoto(photo, idx)} className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#10243A] opacity-100 shadow-md backdrop-blur-md transition sm:opacity-0 sm:group-hover:opacity-100" aria-label={`Baixar ${photo.type === "video" ? "vídeo" : "foto"} ${idx + 1}`}>
+                    {downloadingPhotoId === photo.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  </button>
+                  <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-1 text-[9px] font-bold text-white backdrop-blur-sm">{photo.type === "video" ? "Vídeo" : "Foto"}</span>
+                </article>
+              );
             })}
           </div>
-        ) : (
-          <HorizontalMediaCarousel
-            items={visiblePhotos.map((photo, index) => ({ id: photo.id, url: photo.aws_url, type: photo.type, label: photo.type === "video" ? `Vídeo ${index + 1}` : `Foto ${index + 1}` }))}
-            tone="light"
-            onExpand={(_item, index) => setSlideshowIndex(index)}
-            onDownload={(item, index) => void downloadPhoto(visiblePhotos[index] || { id: item.id, aws_url: item.url, type: item.type }, index)}
-            downloadingId={downloadingPhotoId}
-          />
         )}
         {!loadingPhotos && activeMedia.length > INITIAL_MEDIA_COUNT ? (
           <div className="mt-5 flex justify-center">
@@ -448,6 +443,8 @@ export default function AlbumDashboard() {
             )}
           </div>
         ) : null}
+          </>
+        )}
       </main>
 
       {/* Face Scanner Modal */}
@@ -466,7 +463,7 @@ export default function AlbumDashboard() {
               </button>
 
               <div className="border-b border-black/5 bg-white px-5 py-4 text-center">
-                <h3 className="text-lg font-black">Encontre suas fotos</h3>
+                <h3 className="text-lg font-black">Encontre suas fotos e vídeos</h3>
                 <p className="mt-1 text-[11px] font-medium text-slate-500">Rosto de frente · boa luz · sem óculos escuros</p>
               </div>
 
@@ -520,7 +517,7 @@ export default function AlbumDashboard() {
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D96224] px-4 text-sm font-black text-white disabled:opacity-50"
                 >
                   {scanning ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
-                  {scanning ? "Procurando suas fotos" : scanResult ? "Tentar novamente" : "Tirar selfie e buscar"}
+                  {scanning ? "Procurando suas mídias" : scanResult ? "Tentar novamente" : "Tirar selfie e buscar"}
                 </button>
                 <input ref={selfieInputRef} type="file" accept="image/*" capture="user" onChange={handleSelfieFile} className="hidden" />
                 {!scanResult?.success ? (
