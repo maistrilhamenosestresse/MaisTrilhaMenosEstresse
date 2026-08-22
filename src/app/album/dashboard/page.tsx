@@ -2,11 +2,21 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/utils/supabase/client";
 import { Loader2, Camera, LogOut, Download, Filter, CheckCircle2, AlertCircle, Play, X, House, Images, Square, CheckSquare, CalendarDays, ChevronDown, ChevronUp, Film, ShieldCheck, ArrowLeft } from "lucide-react";
-import { SlideshowViewer } from "@/components/album/SlideshowViewer";
-import Webcam from "react-webcam";
+import type { FaceCameraHandle } from "@/components/album/FaceCamera";
+
+const FaceCamera = dynamic(() => import("@/components/album/FaceCamera").then((module) => module.FaceCamera), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#071829]" />,
+});
+const SlideshowViewer = dynamic(
+  () => import("@/components/album/SlideshowViewer").then((module) => module.SlideshowViewer),
+  { ssr: false },
+);
 
 type AlbumStats = {
   total: number;
@@ -21,12 +31,15 @@ type AlbumStats = {
 
 const EMPTY_STATS: AlbumStats = { total: 0, publicMedia: 0, searchablePhotos: 0, searchableVideos: 0, landscapes: 0, groups: 0, privatePortraits: 0, videos: 0 };
 const INITIAL_MEDIA_COUNT = 16;
+type MediaFilter = "photos" | "videos";
+type AlbumMedia = { id: string; aws_url: string; download_url?: string; type: "image" | "video" };
+type MediaCounts = Record<MediaFilter, number>;
 
 export default function AlbumDashboard() {
   const router = useRouter();
   const [tours, setTours] = useState<any[]>([]);
   const [selectedTour, setSelectedTour] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<{ id: string; aws_url: string; download_url?: string; type: "image" | "video" }[]>([]);
+  const [photos, setPhotos] = useState<AlbumMedia[]>([]);
   const [loadingTours, setLoadingTours] = useState(true);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [downloadingAlbum, setDownloadingAlbum] = useState(false);
@@ -37,7 +50,11 @@ export default function AlbumDashboard() {
   const [downloadingPhotoId, setDownloadingPhotoId] = useState<string | null>(null);
   const [albumStats, setAlbumStats] = useState<AlbumStats>(EMPTY_STATS);
   const [visibleMediaCount, setVisibleMediaCount] = useState(INITIAL_MEDIA_COUNT);
-  const [mediaFilter, setMediaFilter] = useState<"photos" | "videos">("photos");
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("photos");
+  const [mediaCounts, setMediaCounts] = useState<MediaCounts>({ photos: 0, videos: 0 });
+  const [nextOffsets, setNextOffsets] = useState<MediaCounts>({ photos: 0, videos: 0 });
+  const [hasMoreMedia, setHasMoreMedia] = useState<Record<MediaFilter, boolean>>({ photos: false, videos: false });
+  const [loadingMore, setLoadingMore] = useState(false);
   
   // Scanner state
   const [showScanner, setShowScanner] = useState(false);
@@ -46,7 +63,7 @@ export default function AlbumDashboard() {
   const [scanResult, setScanResult] = useState<{success: boolean; message: string} | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState("");
-  const webcamRef = useRef<Webcam>(null);
+  const webcamRef = useRef<FaceCameraHandle | null>(null);
   const selfieInputRef = useRef<HTMLInputElement>(null);
 
   // Slideshow
@@ -56,7 +73,7 @@ export default function AlbumDashboard() {
   const imageMedia = photos.filter((item) => item.type === "image");
   const videoMedia = photos.filter((item) => item.type === "video");
   const activeMedia = mediaFilter === "photos" ? imageMedia : videoMedia;
-  const visiblePhotos = activeMedia.slice(0, visibleMediaCount);
+  const visiblePhotos = isFaceSearchMode ? activeMedia.slice(0, visibleMediaCount) : activeMedia;
   const faceSearchAvailable = albumStats.searchablePhotos + albumStats.searchableVideos > 0;
 
   useEffect(() => {
@@ -90,6 +107,32 @@ export default function AlbumDashboard() {
     }
   };
 
+  const loadAlbumPage = async (agendaId: string, filter: MediaFilter, append: boolean) => {
+    const offset = append ? nextOffsets[filter] : 0;
+    const response = await fetch(`/api/album/${agendaId}?media=${filter}&offset=${offset}&limit=${INITIAL_MEDIA_COUNT}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Não foi possível abrir o álbum');
+
+    const loadedMedia: AlbumMedia[] = (data.photos || []).map((photo: any, index: number) => ({
+      id: String(photo.id || `media-${filter}-${offset + index}`),
+      aws_url: String(photo.aws_url || ""),
+      download_url: String(photo.download_url || photo.aws_url || ""),
+      type: (photo.type === "video" ? "video" : "image") as "image" | "video",
+    }));
+
+    setPhotos((current) => {
+      const mediaType = filter === "photos" ? "image" : "video";
+      const retained = append ? current : current.filter((item) => item.type !== mediaType);
+      const knownIds = new Set(retained.map((item) => item.id));
+      return [...retained, ...loadedMedia.filter((item) => !knownIds.has(item.id))];
+    });
+    setAlbumStats({ ...EMPTY_STATS, ...(data.stats || {}) });
+    setMediaCounts({ photos: Number(data.mediaCounts?.photos || 0), videos: Number(data.mediaCounts?.videos || 0) });
+    setNextOffsets((current) => ({ ...current, [filter]: Number(data.pagination?.nextOffset || 0) }));
+    setHasMoreMedia((current) => ({ ...current, [filter]: Boolean(data.pagination?.hasMore) }));
+    return { loadedMedia, mediaCounts: data.mediaCounts || { photos: 0, videos: 0 } };
+  };
+
   const handleSelectTour = async (agendaId: string) => {
     setSelectedTour(agendaId);
     setLoadingPhotos(true);
@@ -99,27 +142,58 @@ export default function AlbumDashboard() {
     setScanResult(null);
     setPageError("");
     setAlbumStats(EMPTY_STATS);
+    setMediaCounts({ photos: 0, videos: 0 });
+    setNextOffsets({ photos: 0, videos: 0 });
+    setHasMoreMedia({ photos: false, videos: false });
     setVisibleMediaCount(INITIAL_MEDIA_COUNT);
     setMediaFilter("photos");
     try {
-      const res = await fetch(`/api/album/${agendaId}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Não foi possível abrir o álbum');
-      const loadedMedia = (data.photos || []).map((photo: any, index: number) => ({
-        id: String(photo.id || `media-${index}`),
-        aws_url: String(photo.aws_url || ""),
-        download_url: String(photo.download_url || photo.aws_url || ""),
-        type: (photo.type === "video" ? "video" : "image") as "image" | "video",
-      }));
-      setPhotos(loadedMedia);
-      setMediaFilter(loadedMedia.some((item: { type: string }) => item.type === "image") ? "photos" : "videos");
-      setAlbumStats({ ...EMPTY_STATS, ...(data.stats || {}) });
+      setPhotos([]);
+      const firstPage = await loadAlbumPage(agendaId, "photos", false);
+      if (!firstPage.loadedMedia.length && Number(firstPage.mediaCounts.videos || 0) > 0) {
+        setMediaFilter("videos");
+        await loadAlbumPage(agendaId, "videos", false);
+      }
     } catch (e) {
       console.error(e);
       setPhotos([]);
       setPageError(e instanceof Error ? e.message : 'Não foi possível abrir o álbum');
     } finally {
       setLoadingPhotos(false);
+    }
+  };
+
+  const switchMediaFilter = async (filter: MediaFilter) => {
+    setMediaFilter(filter);
+    setVisibleMediaCount(INITIAL_MEDIA_COUNT);
+    setSelectionMode(false);
+    setSelectedPhotoIds(new Set());
+    const expectedType = filter === "photos" ? "image" : "video";
+    if (!isFaceSearchMode && selectedTour && !photos.some((item) => item.type === expectedType) && mediaCounts[filter] > 0) {
+      setLoadingPhotos(true);
+      try {
+        await loadAlbumPage(selectedTour, filter, false);
+      } catch (error) {
+        setPageError(error instanceof Error ? error.message : "Não foi possível carregar as mídias");
+      } finally {
+        setLoadingPhotos(false);
+      }
+    }
+  };
+
+  const loadMoreMedia = async () => {
+    if (!selectedTour || loadingMore) return;
+    if (isFaceSearchMode) {
+      setVisibleMediaCount((current) => Math.min(current + INITIAL_MEDIA_COUNT, activeMedia.length));
+      return;
+    }
+    setLoadingMore(true);
+    try {
+      await loadAlbumPage(selectedTour, mediaFilter, true);
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "Não foi possível carregar mais mídias");
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -268,6 +342,9 @@ export default function AlbumDashboard() {
     setSelectedTour(null);
     setPhotos([]);
     setAlbumStats(EMPTY_STATS);
+    setMediaCounts({ photos: 0, videos: 0 });
+    setNextOffsets({ photos: 0, videos: 0 });
+    setHasMoreMedia({ photos: false, videos: false });
     setIsFaceSearchMode(false);
     setSelectionMode(false);
     setSelectedPhotoIds(new Set());
@@ -373,8 +450,8 @@ export default function AlbumDashboard() {
 
         <div className="sticky top-[4.5rem] z-30 mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2.5 shadow-[0_10px_30px_rgba(16,36,58,0.08)] backdrop-blur-xl">
           <div className="flex rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={() => { setMediaFilter("photos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "photos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Images className="h-3.5 w-3.5" /> Fotos <span className="text-slate-400">{imageMedia.length}</span></button>
-            <button type="button" onClick={() => { setMediaFilter("videos"); setVisibleMediaCount(INITIAL_MEDIA_COUNT); setSelectionMode(false); setSelectedPhotoIds(new Set()); }} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "videos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Film className="h-3.5 w-3.5" /> Vídeos <span className="text-slate-400">{videoMedia.length}</span></button>
+            <button type="button" onClick={() => void switchMediaFilter("photos")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "photos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Images className="h-3.5 w-3.5" /> Fotos <span className="text-slate-400">{isFaceSearchMode ? imageMedia.length : mediaCounts.photos}</span></button>
+            <button type="button" onClick={() => void switchMediaFilter("videos")} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10px] font-black transition ${mediaFilter === "videos" ? "bg-white text-[#10243A] shadow-sm" : "text-slate-500"}`}><Film className="h-3.5 w-3.5" /> Vídeos <span className="text-slate-400">{isFaceSearchMode ? videoMedia.length : mediaCounts.videos}</span></button>
           </div>
           <div className="flex min-w-0 flex-1 justify-end gap-2 overflow-x-auto [scrollbar-width:none]">
             {isFaceSearchMode ? (
@@ -416,7 +493,7 @@ export default function AlbumDashboard() {
               return (
                 <article key={photo.id} className={`group relative aspect-square overflow-hidden rounded-xl bg-slate-100 ring-offset-2 transition ${selected ? "ring-4 ring-[#D96224]" : "ring-1 ring-black/5"}`}>
                   <button type="button" onClick={() => selectionMode ? toggleSelection(photo.id) : setSlideshowIndex(idx)} className="absolute inset-0 h-full w-full" aria-label={selectionMode ? `${selected ? "Desmarcar" : "Selecionar"} mídia ${idx + 1}` : `Visualizar ${photo.type === "video" ? "vídeo" : "foto"} ${idx + 1}`}>
-                    {photo.type === "video" ? <video src={photo.aws_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={photo.aws_url} alt={`Foto ${idx + 1}`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />}
+                    {photo.type === "video" ? <video src={photo.aws_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <Image src={photo.aws_url} alt={`Foto ${idx + 1}`} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" quality={72} className="object-cover transition duration-300 group-hover:scale-[1.02]" />}
                     <span className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10 opacity-60 transition group-hover:opacity-100" />
                     {photo.type === "video" ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm"><Play className="h-5 w-5 fill-current" /></span></span> : null}
                   </button>
@@ -430,11 +507,11 @@ export default function AlbumDashboard() {
             })}
           </div>
         )}
-        {!loadingPhotos && activeMedia.length > INITIAL_MEDIA_COUNT ? (
+        {!loadingPhotos && (hasMoreMedia[mediaFilter] || (isFaceSearchMode && activeMedia.length > INITIAL_MEDIA_COUNT)) ? (
           <div className="mt-5 flex justify-center">
-            {visibleMediaCount < activeMedia.length ? (
-              <button type="button" onClick={() => setVisibleMediaCount((current) => Math.min(current + INITIAL_MEDIA_COUNT, activeMedia.length))} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A] shadow-sm">
-                <ChevronDown className="h-4 w-4" /> Carregar mais {Math.min(INITIAL_MEDIA_COUNT, activeMedia.length - visibleMediaCount)}
+            {!isFaceSearchMode || visibleMediaCount < activeMedia.length ? (
+              <button type="button" onClick={() => void loadMoreMedia()} disabled={loadingMore} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A] shadow-sm disabled:opacity-60">
+                {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronDown className="h-4 w-4" />} {loadingMore ? "Carregando" : "Carregar mais"}
               </button>
             ) : (
               <button type="button" onClick={() => { setVisibleMediaCount(INITIAL_MEDIA_COUNT); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-xs font-black text-[#10243A]">
@@ -468,15 +545,10 @@ export default function AlbumDashboard() {
               </div>
 
               <div className="relative mx-auto aspect-[4/5] max-h-[54vh] w-full overflow-hidden bg-black">
-                <Webcam
-                  audio={false}
-                  ref={webcamRef}
-                  screenshotFormat="image/jpeg"
-                  screenshotQuality={0.92}
-                  videoConstraints={{ facingMode: "user", width: 960, height: 1200 }}
-                  onUserMedia={() => { setCameraReady(true); setCameraError(""); }}
-                  onUserMediaError={() => { setCameraReady(false); setCameraError("Não foi possível abrir a câmera neste navegador."); }}
-                  className="h-full w-full object-cover"
+                <FaceCamera
+                  cameraRef={webcamRef}
+                  onReady={() => { setCameraReady(true); setCameraError(""); }}
+                  onError={() => { setCameraReady(false); setCameraError("Não foi possível abrir a câmera neste navegador."); }}
                 />
 
                 {!cameraReady && !scanning ? (

@@ -75,11 +75,20 @@ async function processRecord(record) {
 
     let displayKey = originalKey;
     let displayType = originalType;
-    if (!isVideo && !["image/jpeg", "image/png"].includes(originalType)) {
-      const derivative = await googleDownload(`${freshItem.base_url}=w16383-h16383`, accessToken);
-      displayType = derivative.headers.get("content-type")?.split(";")[0] || "image/jpeg";
-      displayKey = `${objectPrefix}/exibicao/${freshItem.id}.jpg`;
-      await putStream(displayKey, displayType, derivative.body, derivative.headers.get("content-length"));
+    if (!isVideo) {
+      // A galeria usa uma cópia otimizada; o original permanece intacto para download.
+      // Isso evita transferir fotos de vários megabytes em cada miniatura do álbum.
+      try {
+        const derivative = await googleDownload(`${freshItem.base_url}=w1600-h1600`, accessToken);
+        displayType = derivative.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+        displayKey = `${objectPrefix}/exibicao/${freshItem.id}.jpg`;
+        await putStream(displayKey, displayType, derivative.body, derivative.headers.get("content-length"));
+      } catch (error) {
+        console.warn("Não foi possível criar a cópia otimizada; usando o original", {
+          itemId,
+          message: String(error?.message || error),
+        });
+      }
     }
 
     const faceIds = isVideo ? [] : await indexFaces(job.agenda_id, displayKey, displayType);
