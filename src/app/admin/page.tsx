@@ -528,14 +528,27 @@ export default function AdminPage() {
     try {
       const originalClient = clients.find(c => c.id === editingClient.id);
       const isEmailChanged = originalClient && originalClient.email !== editingClient.email;
-      
-      await supabase.from('clients').update({
-        full_name: editingClient.full_name, email: editingClient.email,
-        cpf: editingClient.cpf, rg: editingClient.rg,
-        phone: editingClient.phone, health_notes: editingClient.health_notes
-      }).eq('id', editingClient.id);
-      
-      setClients(clients.map(c => c.id === editingClient.id ? editingClient : c));
+      const response = await fetch(`/api/admin/clients/${editingClient.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: editingClient.full_name,
+          email: editingClient.email,
+          cpf: editingClient.cpf,
+          rg: editingClient.rg,
+          birth_date: editingClient.birth_date,
+          phone: editingClient.phone,
+          emergency_contact_name: editingClient.emergency_contact_name,
+          emergency_contact_phone: editingClient.emergency_contact_phone,
+          health_notes: editingClient.health_notes,
+          photo_url: editingClient.photo_url,
+          image_authorization: editingClient.image_authorization === true,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Não foi possível atualizar o cliente.');
+      const updatedClient = result.client;
+      setClients(clients.map(c => c.id === editingClient.id ? updatedClient : c));
       
       let message = "Cliente atualizado!";
       
@@ -543,7 +556,7 @@ export default function AdminPage() {
         const res = await fetch("/api/send-client-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client: editingClient }),
+          body: JSON.stringify({ client: updatedClient }),
         });
         if (res.ok) message += " O contrato foi reenviado para o novo e-mail.";
         else message += " Mas ocorreu um erro ao reenviar o contrato.";
@@ -551,7 +564,7 @@ export default function AdminPage() {
       
       setEditingClient(null);
       alert(message);
-    } catch (err: any) { alert("Erro ao editar cliente."); }
+    } catch (err: any) { alert(err?.message || "Erro ao editar cliente."); }
   };
 
   // --- Funções de Reservas e Finanças ---
@@ -2031,7 +2044,7 @@ export default function AdminPage() {
       {/* MODAL DE EDIÇÃO DE CLIENTE */}
       {editingClient && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-          <form onSubmit={handleSaveEditedClient} className="bg-white rounded-2xl w-full max-w-lg p-6 shadow-2xl relative animate-in zoom-in-95 duration-300">
+          <form onSubmit={handleSaveEditedClient} className="bg-white rounded-2xl w-full max-w-3xl p-5 sm:p-6 shadow-2xl relative animate-in zoom-in-95 duration-300">
             <button 
               type="button"
               onClick={() => setEditingClient(null)}
@@ -2040,10 +2053,13 @@ export default function AdminPage() {
               <X className="h-5 w-5" />
             </button>
             <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-              <Edit2 className="h-5 w-5 text-blue-500" /> Editar Cliente
+              <Edit2 className="h-5 w-5 text-blue-500" /> Editar todos os dados do cliente
             </h2>
             
-            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-5 max-h-[68vh] overflow-y-auto pr-2 custom-scrollbar">
+              <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs font-medium text-blue-800">
+                Dados pessoais, contato, saúde e autorização de imagem. Pontos, experiência e saldo são protegidos e devem ser ajustados nas áreas de Gamificação e Finanças para manter o histórico.
+              </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Nome Completo</label>
                 <input 
@@ -2053,7 +2069,7 @@ export default function AdminPage() {
                   className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" 
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">CPF</label>
                   <input 
@@ -2073,7 +2089,7 @@ export default function AdminPage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-1">E-mail</label>
                   <input 
@@ -2093,13 +2109,72 @@ export default function AdminPage() {
                   />
                 </div>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Data de nascimento</label>
+                  <input
+                    type="date" required
+                    value={editingClient.birth_date || ''}
+                    onChange={e => setEditingClient({...editingClient, birth_date: e.target.value})}
+                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Contato de emergência</label>
+                  <input
+                    type="text" required
+                    value={editingClient.emergency_contact_name || ''}
+                    onChange={e => setEditingClient({...editingClient, emergency_contact_name: e.target.value})}
+                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Telefone de emergência</label>
+                <input
+                  type="text" required
+                  value={editingClient.emergency_contact_phone || ''}
+                  onChange={e => setEditingClient({...editingClient, emergency_contact_phone: e.target.value})}
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Saúde / Observações</label>
                 <textarea 
-                  value={editingClient.health_notes}
+                  value={editingClient.health_notes || ''}
                   onChange={e => setEditingClient({...editingClient, health_notes: e.target.value})}
                   className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none h-32 resize-none" 
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Foto de perfil no AWS</label>
+                <input
+                  type="url"
+                  value={editingClient.photo_url || ''}
+                  onChange={e => setEditingClient({...editingClient, photo_url: e.target.value})}
+                  placeholder="https://...amazonaws.com/..."
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                />
+                <p className="mt-1 text-[11px] text-gray-500">Apague o endereço para remover a foto atual.</p>
+              </div>
+              <label className="flex items-start gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editingClient.image_authorization === true}
+                  onChange={e => setEditingClient({...editingClient, image_authorization: e.target.checked})}
+                  className="mt-0.5 h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span><strong className="block text-sm text-gray-800">Autoriza uso de imagem</strong><span className="text-xs text-gray-500">Registra a escolha atual do cliente no cadastro.</span></span>
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                <div><span className="block text-[10px] font-black uppercase text-gray-400">Pontos</span><strong className="text-sm text-gray-800">{Number(editingClient.pontos || 0).toLocaleString('pt-BR')}</strong></div>
+                <div><span className="block text-[10px] font-black uppercase text-gray-400">Experiência</span><strong className="text-sm text-gray-800">{Number(editingClient.experiencia || 0).toLocaleString('pt-BR')}</strong></div>
+                <div><span className="block text-[10px] font-black uppercase text-gray-400">Saldo</span><strong className="text-sm text-gray-800">{formatCurrency(Number(editingClient.cashback_saldo || 0))}</strong></div>
+                <div><span className="block text-[10px] font-black uppercase text-gray-400">VIP</span><strong className="text-sm text-gray-800">{editingClient.membro_vip ? 'Sim' : 'Não'}</strong></div>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className={`rounded-full px-3 py-1.5 font-bold ${editingClient.accepted_terms_at ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{editingClient.accepted_terms_at ? 'Termos aceitos' : 'Termos pendentes'}</span>
+                {editingClient.signature_url ? <a href={editingClient.signature_url} target="_blank" rel="noreferrer" className="rounded-full bg-blue-50 px-3 py-1.5 font-bold text-blue-700 hover:bg-blue-100">Ver assinatura registrada</a> : <span className="rounded-full bg-amber-50 px-3 py-1.5 font-bold text-amber-700">Sem assinatura</span>}
               </div>
             </div>
 

@@ -217,7 +217,7 @@ export function AdminClientsTab({
                           <div className="flex items-center gap-2 pt-2 flex-wrap">
                             <button onClick={() => loadClientTrails(client.id)} className="flex-1 bg-green-50 border border-green-200 text-green-700 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-green-100 transition shadow-sm" title="Ver Histórico de Trilhas"><MapPin className="h-4 w-4"/> Trilhas</button>
                             <a href={`/admin/contratos?clientId=${client.id}`} className="flex-1 bg-orange-50 border border-orange-200 text-orange-700 py-2.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-orange-100 transition shadow-sm"><FileText className="h-4 w-4"/> Contratos atuais</a>
-                            <button onClick={() => setEditingClient(client)} className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition" title="Editar"><Edit2 className="h-4 w-4"/></button>
+                            <button onClick={async () => { if (await requirePin(`Editar todos os dados de ${client.full_name}`)) setEditingClient({ ...client }); }} className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition" title="Editar todos os dados"><Edit2 className="h-4 w-4"/></button>
                             <button onClick={() => handleDeleteClient(client.id)} className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition" title="Excluir"><Trash2 className="h-4 w-4"/></button>
                           </div>
                           
