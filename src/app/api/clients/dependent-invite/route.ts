@@ -61,14 +61,31 @@ export async function POST(request: Request) {
 
   const supabase = createSupabaseAdmin();
   const { data: invite } = await supabase.from('dependent_registration_invites')
-    .select('id, client_id, expires_at, used_at, clients!dependent_registration_invites_client_id_fkey(cpf)')
+    .select('id, client_id, expires_at, used_at, clients!dependent_registration_invites_client_id_fkey(id, cpf, full_name, email, birth_date, phone, accepted_terms_at, signature_url)')
     .eq('token_hash', hashToken(token)).maybeSingle();
-  if (!invite || invite.used_at || new Date(invite.expires_at) <= new Date()) {
+  if (!invite || new Date(invite.expires_at) <= new Date()) {
     return NextResponse.json({ error: 'Convite inválido ou expirado' }, { status: 410 });
   }
   const invitedClient = invite.clients as any;
   if (String(invitedClient?.cpf || '').replace(/\D/g, '') !== cpf) {
     return NextResponse.json({ error: 'CPF não corresponde ao convite' }, { status: 403 });
+  }
+  if (invite.used_at) {
+    const completed = invitedClient?.id
+      && invitedClient?.full_name
+      && invitedClient?.email
+      && invitedClient?.birth_date
+      && invitedClient?.phone
+      && invitedClient?.accepted_terms_at
+      && invitedClient?.signature_url;
+    if (!completed) {
+      return NextResponse.json({ error: 'Este convite já foi utilizado' }, { status: 410 });
+    }
+    return NextResponse.json({
+      success: true,
+      alreadyCompleted: true,
+      client: { id: invitedClient.id },
+    });
   }
   const { data: emailOwner } = await supabase.from('clients').select('id').ilike('email', email).neq('id', invite.client_id).limit(1).maybeSingle();
   if (emailOwner) return NextResponse.json({ error: 'E-mail já usado em outro cadastro' }, { status: 409 });

@@ -18,6 +18,11 @@ import {
 } from "@/components/contracts/ResponsiveSignaturePad";
 import { getContractDefinition } from "@/lib/contracts";
 import { validateRegistrationInput } from "@/lib/registration-validation";
+import {
+  completeDependentRegistration,
+  dataUrlToBlob,
+  uploadRegistrationImage,
+} from "@/lib/client/registration-image-upload";
 
 const REGISTRATION_CONTRACTS = [
   getContractDefinition("responsibility"),
@@ -97,6 +102,8 @@ function CadastroContent() {
   }, [agendaId]);
 
   const sigCanvas = useRef<ResponsiveSignaturePadHandle | null>(null);
+  const uploadedPhotoRef = useRef<{ source: File; url: string } | null>(null);
+  const uploadedSignatureRef = useRef<{ dataUrl: string; url: string } | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
   const [signatureData, setSignatureData] = useState<string | null>(null);
@@ -135,6 +142,7 @@ function CadastroContent() {
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      uploadedPhotoRef.current = null;
       setFormData({ ...formData, photo: file });
       setPhotoPreview(URL.createObjectURL(file));
     }
@@ -211,66 +219,62 @@ function CadastroContent() {
 
       // 1. Upload Photo to AWS S3
       if (formData.photo) {
-        const compressOptions = {
-          maxSizeMB: 0.15,
-          maxWidthOrHeight: 800,
-          useWebWorker: true,
-          fileType: "image/webp"
-        };
-        
-        let uploadBlob: Blob;
-        try {
-          uploadBlob = await imageCompression(formData.photo, compressOptions);
-        } catch {
-          uploadBlob = formData.photo;
-        }
-        let detectedPhotoType = await detectImageMime(uploadBlob);
-        if (!detectedPhotoType && uploadBlob !== formData.photo) {
-          uploadBlob = formData.photo;
-          detectedPhotoType = await detectImageMime(uploadBlob);
-        }
-        if (!detectedPhotoType) {
-          throw new Error("A foto selecionada não está em um formato reconhecido. Escolha uma foto JPG, PNG, WebP ou HEIC.");
-        }
-        const fileName = `client_${Math.random().toString(36).substring(2)}_${Date.now()}.${IMAGE_EXTENSIONS[detectedPhotoType]}`;
+        if (uploadedPhotoRef.current?.source === formData.photo) {
+          photoUrl = uploadedPhotoRef.current.url;
+        } else {
+          const compressOptions = {
+            maxSizeMB: 0.15,
+            maxWidthOrHeight: 800,
+            useWebWorker: true,
+            fileType: "image/webp"
+          };
 
-        const photoFormData = new FormData();
-        photoFormData.append('folder', 'cadastro-docs');
-        photoFormData.append('file', new File([uploadBlob], fileName, { type: detectedPhotoType }));
+          let uploadBlob: Blob;
+          try {
+            uploadBlob = await imageCompression(formData.photo, compressOptions);
+          } catch {
+            uploadBlob = formData.photo;
+          }
+          let detectedPhotoType = await detectImageMime(uploadBlob);
+          if (!detectedPhotoType && uploadBlob !== formData.photo) {
+            uploadBlob = formData.photo;
+            detectedPhotoType = await detectImageMime(uploadBlob);
+          }
+          if (!detectedPhotoType) {
+            throw new Error("A foto selecionada não está em um formato reconhecido. Escolha uma foto JPG, PNG, WebP ou HEIC.");
+          }
+          const fileName = `client_${Math.random().toString(36).substring(2)}_${Date.now()}.${IMAGE_EXTENSIONS[detectedPhotoType]}`;
 
-        const res = await fetch('/api/upload/image', {
-          method: 'POST',
-          body: photoFormData,
-        });
-        const dataRes = await res.json();
-        
-        if (!res.ok) throw new Error(dataRes.error || "Falha no upload da foto para AWS S3.");
-        photoUrl = dataRes.publicUrl;
+          const photoUpload = await uploadRegistrationImage({
+            blob: new Blob([uploadBlob], { type: detectedPhotoType }),
+            fileName,
+            folder: "cadastro-docs",
+          });
+          photoUrl = photoUpload.publicUrl;
+          uploadedPhotoRef.current = { source: formData.photo, url: photoUrl };
+        }
       }
 
       // 1.5 Upload Signature to AWS S3
       if (signatureData) {
-        const resSigBlob = await fetch(signatureData);
-        const blob = await resSigBlob.blob();
-        const detectedSignatureType = await detectImageMime(blob);
-        if (detectedSignatureType !== "image/png") {
-          throw new Error("Não foi possível preparar a assinatura. Limpe e assine novamente.");
+        if (uploadedSignatureRef.current?.dataUrl === signatureData) {
+          signatureUrl = uploadedSignatureRef.current.url;
+        } else {
+          const blob = dataUrlToBlob(signatureData);
+          const detectedSignatureType = await detectImageMime(blob);
+          if (detectedSignatureType !== "image/png") {
+            throw new Error("Não foi possível preparar a assinatura. Limpe e assine novamente.");
+          }
+
+          const signatureName = `signature_${Math.random().toString(36).substring(2)}_${Date.now()}.png`;
+          const signatureUpload = await uploadRegistrationImage({
+            blob,
+            fileName: signatureName,
+            folder: "registration-signatures",
+          });
+          signatureUrl = signatureUpload.publicUrl;
+          uploadedSignatureRef.current = { dataUrl: signatureData, url: signatureUrl };
         }
-        
-        const signatureName = `signature_${Math.random().toString(36).substring(2)}_${Date.now()}.png`;
-
-        const signatureFormData = new FormData();
-        signatureFormData.append('folder', 'registration-signatures');
-        signatureFormData.append('file', new File([blob], signatureName, { type: 'image/png' }));
-
-        const res = await fetch('/api/upload/image', {
-          method: 'POST',
-          body: signatureFormData,
-        });
-        const dataRes = await res.json();
-        
-        if (!res.ok) throw new Error(dataRes.error || "Falha no upload da assinatura para AWS S3.");
-        signatureUrl = dataRes.publicUrl;
       }
 
       // Concatena as observações de saúde
@@ -293,12 +297,20 @@ function CadastroContent() {
         accepted_terms: acceptedTerms,
       };
 
-      const registrationResponse = await fetch(inviteToken ? '/api/clients/dependent-invite' : '/api/clients/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(inviteToken ? { ...payload, token: inviteToken } : payload),
-      });
-      const registration = await registrationResponse.json();
+      let registrationResponse: Response;
+      let registration: Record<string, any>;
+      if (inviteToken) {
+        const completion = await completeDependentRegistration({ ...payload, token: inviteToken });
+        registrationResponse = completion.response;
+        registration = completion.result;
+      } else {
+        registrationResponse = await fetch('/api/clients/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        registration = await registrationResponse.json();
+      }
       if (!registrationResponse.ok) {
         if (registration.existing) {
           setDuplicateBlockMessage(registration.error);
@@ -311,15 +323,17 @@ function CadastroContent() {
       const savedClient = registration.client;
 
       // 4. Send Email Notification
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'new_registration',
-          clientId: savedClient.id,
-          notificationToken: registration.notificationToken,
-        })
-      }).catch(err => console.error("Erro ignorado de email", err));
+      if (savedClient?.id && registration.notificationToken) {
+        await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'new_registration',
+            clientId: savedClient.id,
+            notificationToken: registration.notificationToken,
+          })
+        }).catch(err => console.error("Erro ignorado de email", err));
+      }
 
       // 5. A reserva só é criada depois do login no checkout.
       if (items.length > 0 || (agendaId && agenda)) {
