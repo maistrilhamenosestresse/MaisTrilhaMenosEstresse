@@ -1,14 +1,14 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, MessageCircle, X, CheckCircle, ChevronLeft, ChevronRight, Loader2, MapPin } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Navigation } from "@/components/Navigation";
 import { supabase } from "@/lib/supabase";
 
 export default function AvaliacoesPage() {
-  const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [hoveredRating, setHoveredRating] = useState(0);
@@ -16,7 +16,7 @@ export default function AvaliacoesPage() {
   const [trailName, setTrailName] = useState("");
   const [comment, setComment] = useState("");
   
-  const [agendas, setAgendas] = useState<any[]>([]);
+  const [, setAgendas] = useState<any[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<any[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 6;

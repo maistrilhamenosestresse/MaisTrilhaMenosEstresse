@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
@@ -6,7 +8,10 @@ const { Client } = pg;
 await loadEnv(path.join(process.cwd(), '.env.local'));
 
 const connectionString = required('DATABASE_URL');
-const requestedMigration = process.argv[2] || 'supabase/migrations/202607160001_security_and_finance_foundation.sql';
+const requestedMigration = process.argv[2];
+if (!requestedMigration) {
+  throw new Error('Informe a migration explicitamente. Exemplo: npm run db:migrate -- supabase/migrations/AAAA.sql');
+}
 const migrationPath = path.isAbsolute(requestedMigration)
   ? requestedMigration
   : path.join(process.cwd(), requestedMigration);

@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,8 +46,6 @@ interface AdminClientsTabProps {
 }
 
 export function AdminClientsTab({
-  clients,
-  setClients,
   clientesTab,
   setClientesTab,
   clientSortMode,
@@ -56,7 +56,6 @@ export function AdminClientsTab({
   setExpandedClientId,
   selectedClients,
   setSelectedClients,
-  editingClient,
   setEditingClient,
   expandedTrilhas,
   setExpandedTrilhas,
@@ -65,7 +64,6 @@ export function AdminClientsTab({
   requirePin,
   handleBulkDelete,
   handleDeleteClient,
-  handleSaveEditedClient,
   filteredClients,
   isBirthday,
   agendas,

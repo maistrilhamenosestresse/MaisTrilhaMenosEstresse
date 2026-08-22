@@ -1,7 +1,9 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import "server-only";
 
 import { checkInfinitePayPayment } from "@/lib/server/infinitepay";
-import { processConfirmedProviderPayment } from "@/lib/server/asaas-payment-processing";
+import { processConfirmedProviderPayment } from "@/lib/server/provider-payment-processing";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;

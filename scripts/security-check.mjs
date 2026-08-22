@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -25,17 +27,16 @@ const localMedia = [...publicFiles, ...srcFiles].filter((file) => /\.(?:jpe?g|pn
 if (localMedia.length) failures.push(`${localMedia.length} mídias binárias ainda estão em src/ ou public/`);
 
 for (const requiredPath of [
-  'src/app/api/webhooks/asaas/route.ts',
   'src/app/api/webhooks/infinitepay/route.ts',
+  'src/app/api/checkout/route.ts',
   'src/app/api/checkout-infinitepay/status/route.ts',
-  'src/app/api/cron/asaas-reconcile/route.ts',
   'src/app/api/cron/backup/route.ts',
   'src/lib/server/infinitepay.ts',
   'src/lib/server/infinitepay-payment-processing.ts',
+  'src/lib/server/provider-payment-processing.ts',
   'src/proxy.ts',
   'supabase/migrations/202607160001_security_and_finance_foundation.sql',
-  'supabase/migrations/202607180002_asaas_only_and_backup_hardening.sql',
-  'supabase/migrations/202607180003_hybrid_infinitepay_asaas.sql',
+  'supabase/migrations/202608220001_infinitepay_only_runtime.sql',
   'supabase/migrations/202607290002_loyalty_balance_and_contract_backup.sql',
   'supabase/migrations/202608050002_google_photos_import.sql',
   'supabase/migrations/202608050003_google_photos_token_cleanup.sql',
@@ -54,6 +55,13 @@ for (const forbiddenPath of [
   'src/app/api/auth/[...nextauth]/route.ts',
   'src/app/api/upload/presigned-url/route.ts',
   'src/app/gerenciador/WebIDEClient.tsx',
+  'src/lib/asaas.ts',
+  'src/lib/server/asaas-checkout.ts',
+  'src/lib/server/asaas-payment-processing.ts',
+  'src/app/api/webhooks/asaas/route.ts',
+  'src/app/api/cron/asaas-reconcile/route.ts',
+  'src/app/api/admin/asaas/route.ts',
+  'src/app/api/checkout-asaas/route.ts',
 ]) {
   try {
     await readFile(path.join(root, forbiddenPath));

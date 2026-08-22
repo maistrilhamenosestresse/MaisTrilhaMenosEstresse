@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { NextResponse } from 'next/server';
 import { sendWhatsAppText, sendWhatsAppImage } from '@/lib/whatsapp';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';

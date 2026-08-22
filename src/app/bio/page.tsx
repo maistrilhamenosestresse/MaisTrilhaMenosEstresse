@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -140,7 +142,7 @@ export default function BioPage() {
           </Link>
 
           {/* Album */}
-          <Link href="/bio/album.html" className="group flex items-center bg-white/5 border border-white/10 hover:bg-white/10 p-1 rounded-2xl transition-all hover:scale-[1.02] active:scale-95 relative overflow-hidden">
+          <Link href="/album" className="group flex items-center bg-white/5 border border-white/10 hover:bg-white/10 p-1 rounded-2xl transition-all hover:scale-[1.02] active:scale-95 relative overflow-hidden">
             <div className="absolute top-2 right-2 bg-[#FFD700] text-black text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Novo</div>
             <div className="bg-[#0F1722] p-3 rounded-xl mr-3 group-hover:bg-[#F17B37] transition-colors">
               <ImageIcon className="w-5 h-5 text-white" />

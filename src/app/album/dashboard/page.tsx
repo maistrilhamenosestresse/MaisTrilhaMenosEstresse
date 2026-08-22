@@ -1,6 +1,8 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -63,6 +65,8 @@ export default function AlbumDashboard() {
   const [scanResult, setScanResult] = useState<{success: boolean; message: string} | null>(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [biometricConsent, setBiometricConsent] = useState(false);
+  const [faceAccessToken, setFaceAccessToken] = useState("");
   const webcamRef = useRef<FaceCameraHandle | null>(null);
   const selfieInputRef = useRef<HTMLInputElement>(null);
 
@@ -77,10 +81,6 @@ export default function AlbumDashboard() {
   const faceSearchAvailable = albumStats.searchablePhotos + albumStats.searchableVideos > 0;
 
   useEffect(() => {
-    fetchTours();
-  }, []);
-
-  useEffect(() => {
     if (!scanning) {
       setScanStep(0);
       return;
@@ -89,7 +89,7 @@ export default function AlbumDashboard() {
     return () => window.clearInterval(timer);
   }, [scanning]);
 
-  const fetchTours = async () => {
+  const fetchTours = useCallback(async () => {
     try {
       const res = await fetch('/api/album/tours');
       if (res.status === 401 || res.status === 403 || res.status === 404) {
@@ -105,7 +105,11 @@ export default function AlbumDashboard() {
     } finally {
       setLoadingTours(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    void fetchTours();
+  }, [fetchTours]);
 
   const loadAlbumPage = async (agendaId: string, filter: MediaFilter, append: boolean) => {
     const offset = append ? nextOffsets[filter] : 0;
@@ -140,6 +144,7 @@ export default function AlbumDashboard() {
     setSelectionMode(false);
     setSelectedPhotoIds(new Set());
     setScanResult(null);
+    setFaceAccessToken("");
     setPageError("");
     setAlbumStats(EMPTY_STATS);
     setMediaCounts({ photos: 0, videos: 0 });
@@ -210,13 +215,18 @@ export default function AlbumDashboard() {
 
   const searchFaceImage = async (imageSrc: string) => {
     if (!selectedTour) return;
+    if (!biometricConsent) {
+      setScanResult({ success: false, message: "Confirme a autorização para usar o reconhecimento facial." });
+      return;
+    }
     setScanning(true);
     setScanResult(null);
+    setFaceAccessToken("");
     try {
       const res = await fetch('/api/ai/find-faces', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agendaId: selectedTour, imageBase64: imageSrc })
+        body: JSON.stringify({ agendaId: selectedTour, imageBase64: imageSrc, biometricConsent: true })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Não foi possível analisar a selfie');
@@ -231,6 +241,7 @@ export default function AlbumDashboard() {
         const photoMatches = matches.filter((item: { type: string }) => item.type === "image").length;
         const videoMatches = matches.length - photoMatches;
         setPhotos(matches);
+        setFaceAccessToken(String(data.accessToken || ""));
         setMediaFilter(photoMatches ? "photos" : "videos");
         setIsFaceSearchMode(true);
         setVisibleMediaCount(INITIAL_MEDIA_COUNT);
@@ -275,10 +286,18 @@ export default function AlbumDashboard() {
     if (!selectedTour || downloadingAlbum) return;
     setDownloadingAlbum(true);
     try {
-      const response = await fetch(`/api/album/${selectedTour}/download`, photoIds?.length ? {
+      const requestedIds = photoIds?.length
+        ? photoIds
+        : isFaceSearchMode
+          ? activeMedia.map((photo) => photo.id)
+          : undefined;
+      const response = await fetch(`/api/album/${selectedTour}/download`, requestedIds?.length ? {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photoIds }),
+        body: JSON.stringify({
+          photoIds: requestedIds,
+          faceAccessToken: isFaceSearchMode ? faceAccessToken : undefined,
+        }),
       } : { cache: 'no-store' });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
@@ -335,6 +354,7 @@ export default function AlbumDashboard() {
     setScanResult(null);
     setCameraReady(false);
     setCameraError("");
+    setBiometricConsent(false);
     setShowScanner(true);
   };
 
@@ -456,12 +476,13 @@ export default function AlbumDashboard() {
           <div className="flex min-w-0 flex-1 justify-end gap-2 overflow-x-auto [scrollbar-width:none]">
             {isFaceSearchMode ? (
               <button onClick={() => handleSelectTour(selectedTour!)} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black"><Filter className="h-3.5 w-3.5" /> Álbum completo</button>
-            ) : activeMedia.length ? (
+            ) : null}
+            {activeMedia.length ? (
               <button onClick={() => { setSelectionMode((current) => !current); setSelectedPhotoIds(new Set()); }} className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-[10px] font-black ${selectionMode ? 'border-[#D96224] bg-orange-50 text-[#B94D18]' : 'border-slate-200 bg-white'}`} aria-label="Selecionar mídias">{selectionMode ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />} Selecionar</button>
             ) : null}
             {!isFaceSearchMode && faceSearchAvailable ? <button onClick={openScanner} className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#D96224] px-3 text-[10px] font-black text-white"><Camera className="h-3.5 w-3.5" /> Reconhecer rosto</button> : null}
             {selectionMode ? <button onClick={selectAll} className="h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-[10px] font-black">{selectedPhotoIds.size === activeMedia.length ? 'Limpar' : 'Todas'}</button> : null}
-            {activeMedia.length > 0 && !isFaceSearchMode ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar álbum'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
+            {activeMedia.length > 0 ? <button onClick={() => void handleBulkDownload(selectionMode ? Array.from(selectedPhotoIds) : undefined)} disabled={downloadingAlbum || (selectionMode && !selectedPhotoIds.size)} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-3 text-[10px] font-black text-white disabled:opacity-50" aria-label={selectionMode ? 'Baixar seleção' : 'Baixar álbum'}>{downloadingAlbum ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar</button> : null}
           </div>
         </div>
 
@@ -577,6 +598,18 @@ export default function AlbumDashboard() {
               </div>
 
               <div className="p-4">
+                <label className="mb-3 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left">
+                  <input
+                    type="checkbox"
+                    checked={biometricConsent}
+                    onChange={(event) => setBiometricConsent(event.target.checked)}
+                    disabled={scanning}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#D96224]"
+                  />
+                  <span className="text-[10px] font-semibold leading-relaxed text-slate-600">
+                    Autorizo a análise temporária desta selfie pela AWS Rekognition para localizar minhas mídias neste álbum. A selfie não é incluída no álbum nem usada para publicidade.
+                  </span>
+                </label>
                 {scanning ? (
                   <div className="mb-3">
                     <p className="text-center text-xs font-black text-[#10243A]">{["Validando selfie", "Comparando rostos", "Organizando resultados"][scanStep]}</p>
@@ -585,7 +618,7 @@ export default function AlbumDashboard() {
                 ) : null}
                 <button
                   onClick={() => scanResult && !scanResult.success ? setScanResult(null) : void captureAndSearch()}
-                  disabled={scanning || Boolean(scanResult?.success) || !cameraReady}
+                  disabled={scanning || Boolean(scanResult?.success) || !cameraReady || !biometricConsent}
                   className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#D96224] px-4 text-sm font-black text-white disabled:opacity-50"
                 >
                   {scanning ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
@@ -593,7 +626,7 @@ export default function AlbumDashboard() {
                 </button>
                 <input ref={selfieInputRef} type="file" accept="image/*" capture="user" onChange={handleSelfieFile} className="hidden" />
                 {!scanResult?.success ? (
-                  <button type="button" disabled={scanning} onClick={() => selfieInputRef.current?.click()} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-[#10243A] disabled:opacity-50">
+                  <button type="button" disabled={scanning || !biometricConsent} onClick={() => selfieInputRef.current?.click()} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-[#10243A] disabled:opacity-50">
                     <Camera className="h-4 w-4" /> Abrir câmera do celular
                   </button>
                 ) : null}

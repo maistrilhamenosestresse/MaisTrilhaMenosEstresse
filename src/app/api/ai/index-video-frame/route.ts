@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { CreateCollectionCommand, IndexFacesCommand } from "@aws-sdk/client-rekognition";
 import { NextResponse } from "next/server";
 import { rekognitionClient } from "@/lib/aws";

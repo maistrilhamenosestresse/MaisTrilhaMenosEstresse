@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import Script from "next/script";
@@ -10,7 +12,6 @@ import {
   Globe2,
   LockKeyhole,
   Radio,
-  Settings2,
   ShieldCheck,
   X,
 } from "lucide-react";

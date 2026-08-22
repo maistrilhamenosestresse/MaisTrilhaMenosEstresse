@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 export const ADVENTURE_LEVELS = [
   { name: "Primeiros Passos", minExperience: 0, shortName: "Início" },
   { name: "Caminhante", minExperience: 500, shortName: "Caminhante" },

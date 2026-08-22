@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 /**
  * @file page.tsx
  * @description Página principal (Landing Page) da Mais Trilha Menos Estresse.
@@ -6,12 +8,11 @@
  */
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { motion, useScroll, useTransform, useSpring, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { ChevronDown, ArrowRight, TreePine, Map, Users, Heart, X, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown, ArrowRight, Map, Users, Heart, X, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Navigation } from "@/components/Navigation";
 
 /**
  * @function LandingPage
@@ -91,13 +92,7 @@ export default function LandingPage() {
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
 
-  const heroOpacity = useTransform(smoothProgress, [0, 0.2], [1, 0]);
-  const heroScale = useTransform(smoothProgress, [0, 0.2], [1, 1.1]);
-  const heroY = useTransform(smoothProgress, [0, 0.2], [0, 100]);
-
-  // Gallery Parallax
-  const y1 = useTransform(smoothProgress, [0, 1], [0, -100]);
-  const y2 = useTransform(smoothProgress, [0, 1], [0, -250]);
+  // Parallax discreto aplicado somente na seção em que é visível.
   const y3 = useTransform(smoothProgress, [0, 1], [0, -150]);
 
   // Slideshow Fundadoras
@@ -114,7 +109,7 @@ export default function LandingPage() {
       setCurrentSlide((prev) => (prev + 1) % slideImages.length);
     }, 4000); // 4 seconds per slide
     return () => clearInterval(timer);
-  }, []);
+  }, [slideImages.length]);
 
   return (
     <div className="bg-[#0F1722] text-white min-h-screen overflow-x-hidden font-sans selection:bg-[#F17B37] selection:text-white">

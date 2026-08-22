@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -80,7 +82,7 @@ export default function BolaoPage() {
         setPlacarRival("");
         loadApostas();
       }
-    } catch (error) {
+    } catch {
       setMessage({ text: "Erro ao conectar com o servidor.", type: "error" });
     } finally {
       setLoading(false);

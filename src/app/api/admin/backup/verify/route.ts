@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/server/auth";
 import { verifyLatestServerBackup } from "@/lib/server/backup-verify";

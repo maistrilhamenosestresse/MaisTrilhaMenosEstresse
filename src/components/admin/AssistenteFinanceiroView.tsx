@@ -1,7 +1,9 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import React, { useState } from 'react';
-import { TrendingUp, DollarSign, Sparkles, Percent, Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { TrendingUp, Sparkles, Percent, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface Reserva {
   agenda_id: string;
@@ -28,9 +30,10 @@ interface Props {
 }
 
 export default function AssistenteFinanceiroView({ agenda, reservas, custos }: Props) {
-  // Configurações do Asaas e precificação
-  const [taxaPercentual, setTaxaPercentual] = useState<number>(3.99); // Ex: Cartão de Crédito
-  const [taxaFixa, setTaxaFixa] = useState<number>(0.39); // Ex: Taxa fixa por transação
+  // O simulador usa taxas informadas pelo administrador. Ele não consulta nem
+  // altera o provedor de pagamento e serve somente para planejamento de preço.
+  const [taxaPercentual, setTaxaPercentual] = useState<number>(3.99);
+  const [taxaFixa, setTaxaFixa] = useState<number>(0.39);
   const [repassarTaxa, setRepassarTaxa] = useState<boolean>(false);
   const [metamargem, setMetamargem] = useState<number>(30); // Margem de lucro desejada %
 
@@ -105,7 +108,7 @@ export default function AssistenteFinanceiroView({ agenda, reservas, custos }: P
       {/* CONFIGURAÇÕES DE TAXAS */}
       <div className="bg-gray-50 rounded-2xl p-5 mb-8 border border-gray-100">
         <h4 className="font-bold text-gray-800 mb-4 flex items-center gap-2">
-          <Percent className="w-4 h-4"/> Configurações de Taxas (Asaas) e Margem
+          <Percent className="w-4 h-4"/> Taxas estimadas e margem
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
@@ -272,7 +275,7 @@ export default function AssistenteFinanceiroView({ agenda, reservas, custos }: P
                     {formatCurrency(calcularPrecoParaReceita(agenda.price))}
                   </p>
                   <p className="text-xs text-gray-500 leading-tight">
-                    Preço líquido ({formatCurrency(agenda.price)}): Pix e cartão pela InfinitePay; boleto pelo Asaas.
+                    Preço líquido ({formatCurrency(agenda.price)}): Pix ou cartão pela InfinitePay.
                   </p>
                 </div>
                 <div className="mt-4 pt-4 border-t border-gray-50 flex items-center justify-between">

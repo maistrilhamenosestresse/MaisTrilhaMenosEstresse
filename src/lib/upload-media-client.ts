@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 export async function uploadMediaToAws(file: File | Blob, originalName: string) {
   const contentType = file.type || inferContentType(originalName);
   if (contentType.startsWith('image/')) {

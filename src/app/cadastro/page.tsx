@@ -1,14 +1,15 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { Camera, User, FileText, Calendar, Phone, HeartPulse, AlertTriangle, CheckCircle2, Loader2, ChevronRight, ShieldCheck, PenTool, Eraser } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Suspense } from "react";
 import { useCartStore } from "@/store/cartStore";
-import { Users } from "lucide-react";
 import imageCompression from 'browser-image-compression';
 import { ContractContent } from "@/components/contracts/ContractContent";
 import {
@@ -58,6 +59,7 @@ async function detectImageMime(blob: Blob) {
 }
 
 function CadastroContent() {
+  const router = useRouter();
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -340,7 +342,7 @@ function CadastroContent() {
           });
         }
         
-        window.location.href = '/checkout';
+        router.push('/checkout');
         return;
       }
 
@@ -372,7 +374,7 @@ function CadastroContent() {
             {duplicateBlockMessage}
           </p>
           <button 
-            onClick={() => window.location.href = '/'}
+            onClick={() => router.push('/')}
             className="w-full bg-[#F17B37] text-white py-3 rounded-xl font-bold hover:bg-[#d9682b] transition"
           >
             Voltar para o Início
@@ -401,7 +403,7 @@ function CadastroContent() {
           </p>
           <button 
             onClick={() => {
-              window.location.href = contractOnboarding ? "/contratos" : `/agenda/${agendaId || ""}`;
+              router.push(contractOnboarding ? "/contratos" : `/agenda/${agendaId || ""}`);
             }}
             className="w-full bg-[#F17B37] text-white py-3 rounded-xl font-bold hover:bg-[#d9682b] transition"
           >

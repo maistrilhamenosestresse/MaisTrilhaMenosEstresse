@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,7 +24,7 @@ const methods = [
   { value: "INFINITEPAY", label: "Pix ou cartão (InfinitePay)" },
   { value: "PIX", label: "Pix legado/manual" },
   { value: "CREDIT_CARD", label: "Cartão legado/manual" },
-  { value: "BOLETO", label: "Boleto (Asaas)" },
+  { value: "BOLETO", label: "Boleto histórico/manual" },
   { value: "DINHEIRO", label: "Dinheiro" },
   { value: "TRANSFERENCIA", label: "Transferência bancária" },
   { value: "CORTESIA", label: "Cortesia" },
@@ -122,7 +124,7 @@ export function ReservationPaymentEditor({
               <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
               <p className="text-xs leading-relaxed">
                 Esta reserva possui cobrança em um provedor externo. A edição abaixo corrige o registro interno,
-                mas não cancela nem estorna a cobrança na InfinitePay ou no Asaas.
+                mas não cancela nem estorna a cobrança existente na InfinitePay.
               </p>
             </div>
           )}

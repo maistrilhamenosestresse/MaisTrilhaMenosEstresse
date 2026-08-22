@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 

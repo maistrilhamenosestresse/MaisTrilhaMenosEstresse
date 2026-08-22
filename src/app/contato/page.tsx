@@ -1,8 +1,10 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { motion } from "framer-motion";
 import { Navigation } from "@/components/Navigation";
-import { MessageCircle, MapPin, Mail } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 export default function ContatoPage() {
   return (

@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { useState, useRef } from "react";
 import { X, UploadCloud, Map, Loader2, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";

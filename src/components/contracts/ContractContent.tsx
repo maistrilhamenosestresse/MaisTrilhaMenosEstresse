@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import type { ContractDefinition } from "@/lib/contracts";
 
 type ContractContentProps = {

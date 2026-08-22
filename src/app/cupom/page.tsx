@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -5,10 +7,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Ticket, Copy, CheckCircle2, ShieldAlert, Sparkles, Loader2, User, Flame, Lock, CloudFog } from "lucide-react";
 import confetti from "canvas-confetti";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 
 type RevealState = "IDLE" | "LOADING" | "SUCCESS" | "EXHAUSTED" | "ERROR";
 
 export default function CupomVIPPage() {
+  const router = useRouter();
   const [revealState, setRevealState] = useState<RevealState>("IDLE");
   const [couponCode, setCouponCode] = useState<string>("");
   const [copied, setCopied] = useState(false);
@@ -87,7 +91,7 @@ export default function CupomVIPPage() {
       setCopied(true);
       // Redireciona o usuário para a agenda 1.5 segundos após copiar o cupom
       setTimeout(() => {
-        window.location.href = '/agenda';
+        router.push('/agenda');
       }, 1500);
     }
   };
@@ -196,7 +200,7 @@ export default function CupomVIPPage() {
                 </button>
 
                 <button 
-                  onClick={() => window.location.href = '/agenda'}
+                  onClick={() => router.push('/agenda')}
                   disabled={isFetching}
                   className="w-full bg-white/5 hover:bg-white/10 text-gray-300 font-bold py-3 rounded-xl transition-all text-sm disabled:opacity-50"
                 >
@@ -278,7 +282,7 @@ export default function CupomVIPPage() {
                   </span>
                 </div>
                 <button 
-                  onClick={() => window.location.href = '/'}
+                  onClick={() => router.push('/')}
                   className="w-full mt-8 bg-white/5 hover:bg-white/10 text-white font-bold py-4 rounded-xl transition-all"
                 >
                   Voltar para o Início

@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 /**
  * Integração com Evolution API
  * Motor de comunicação via WhatsApp

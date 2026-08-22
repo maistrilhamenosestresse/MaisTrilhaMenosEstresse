@@ -1,10 +1,12 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { Navigation } from "@/components/Navigation";
-import { Heart, Users, Map, Leaf, ChevronDown } from "lucide-react";
+import { Heart, Users, Map, Leaf } from "lucide-react";
 
 export default function SobrePage() {
   const [activeTab, setActiveTab] = useState<'historia' | 'equipe'>('historia');

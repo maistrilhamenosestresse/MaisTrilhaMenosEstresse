@@ -1,21 +1,12 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import VisualEditorBridge from "@/components/VisualEditorBridge";
 import { Navigation } from "@/components/Navigation";
 import { Toaster } from "sonner";
 import LegacyPwaCleanup from "@/components/LegacyPwaCleanup";
 import CookieConsentManager from "@/components/privacy/CookieConsentManager";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 const logoUrl = process.env.NEXT_PUBLIC_LOGO_URL || 'https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/legacy-media/images/logo.png';
 const organizationJsonLd = {
@@ -79,11 +70,11 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased md:snap-y md:snap-proximity`}
+      className="h-full antialiased md:snap-y md:snap-proximity"
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col max-w-full overflow-x-hidden">
         
-        {/* Isca para o Warsaw (Diebold Nixdorf) - Evita Hydration Mismatch */}
+        {/* Âncora de compatibilidade usada por módulos bancários instalados no navegador. */}
         <div id="_tela" style={{ display: 'none' }}></div>
         
         {/* JSON-LD Schema.org para o Google Search (Associação da Marca e Sitelinks) */}

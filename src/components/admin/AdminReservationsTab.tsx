@@ -1,8 +1,10 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useMemo } from "react";
-import { CheckCircle2, ChevronDown, DownloadCloud, Eye, MapPin, Printer, Search, Trash2, X, Plus, Edit2, Copy, DollarSign, Image as ImageIcon, AlertCircle, User, Users, FileUp } from "lucide-react";
+import { useMemo } from "react";
+import { CheckCircle2, DownloadCloud, Printer, Search, Trash2, Plus, Edit2, Copy, AlertCircle, User, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 // Utilizaremos props para injetar o estado gerenciado no componente pai (page.tsx)
@@ -86,14 +88,12 @@ export function AdminReservationsTab({
     ).slice(0, 50);
   }, [clients, novaReservaClientSearch]);
 
-  const selectedClient = clients.find(c => c.id === novaReservaClientId);
-
   const handleDeleteReserva = async (id: string) => {
     if (!(await requirePin('Excluir Reserva'))) return;
     try {
       await supabase.from('reservas').delete().eq('id', id);
       setReservas(prev => prev.filter(r => r.id !== id));
-    } catch (err: any) {
+    } catch {
       alert("Erro ao excluir reserva.");
     }
   };

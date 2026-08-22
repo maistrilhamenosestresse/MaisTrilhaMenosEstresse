@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -63,7 +65,7 @@ export function SlideshowViewer({ photos, initialIndex, onClose, title = "Álbum
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(blobUrl);
-    } catch (e) {
+    } catch {
       // Se der CORS no blob (as vezes o presigned S3 requer cors na fetch), fallback:
       window.open(url, "_blank");
     }

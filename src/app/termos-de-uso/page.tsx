@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { motion } from "framer-motion";
@@ -45,7 +47,7 @@ const TERMS_SECTIONS = [
   {
     title: "4. Pagamentos, parcelamento e comprovantes",
     paragraphs: [
-      "Pix e cartão poderão ser processados pela InfinitePay; boletos e cobranças compatíveis poderão ser processados pelo Asaas. O checkout deverá exibir o valor total, eventuais juros, quantidade e valor das parcelas antes da confirmação.",
+      "Pix e cartão são processados pela InfinitePay. O checkout deverá exibir o valor total e, quando houver parcelamento do cartão, as condições apresentadas pelo provedor antes da confirmação.",
       "A Mais Trilha Menos Estresse não armazena o número completo do cartão. Instituições de pagamento tratam os dados necessários sob suas próprias políticas e obrigações regulatórias. O usuário deverá conservar comprovantes e comunicar divergências pelos canais oficiais.",
     ],
   },

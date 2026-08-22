@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
 import { getCurrentContractVersion, type ContractType } from "@/lib/contracts";

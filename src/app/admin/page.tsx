@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 
@@ -9,10 +11,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   DollarSign, FileText, Send, Image as ImageIcon, Video, Loader2, Trash2,
   CalendarDays, Edit2, Sparkles, CheckCircle2, FileUp, Mic, Square, Navigation, 
-  AlertCircle, X, Plus, Eye, User, ShieldCheck, Search, ChevronDown, ChevronUp, MapPin, Users, Printer, Bell, LogOut, ExternalLink, Trophy, Gift, Copy, FileSignature, CreditCard, TrendingUp, Award, LockKeyhole, Images
+  X, Plus, ShieldCheck, Users, Bell, LogOut, ExternalLink, Trophy, Gift, CreditCard, TrendingUp, Images
 } from "lucide-react";
 import { PinModal } from "@/components/PinModal";
-import CobrancasDashboard from "@/components/admin/CobrancasDashboard";
 import LojaDashboard from "@/components/admin/LojaDashboard";
 import GamificacaoDashboard from "@/components/admin/GamificacaoDashboard";
 import AssistenteFinanceiroView from "@/components/admin/AssistenteFinanceiroView";
@@ -21,11 +22,10 @@ import { ReservationPaymentEditor } from "@/components/admin/ReservationPaymentE
 import { AdminReservationsTab } from "@/components/admin/AdminReservationsTab";
 import { AdminClientsTab } from "@/components/admin/AdminClientsTab";
 import { supabase } from "@/lib/supabase";
-import { BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, ResponsiveContainer, CartesianGrid, Cell } from 'recharts';
-import { calculateNetProfit } from "@/lib/fees";
 import imageCompression from 'browser-image-compression';
 import { uploadMediaToAws } from '@/lib/upload-media-client';
 import { isArchivedTrailDate } from "@/lib/trails";
+import { useRouter } from "next/navigation";
 
 type AgendaForm = {
   title: string; location: string; date: string; price: string;
@@ -60,14 +60,15 @@ const agendaMutationPayload = (agenda: any) => ({
 });
 
 const formatPaymentMethod = (method?: string) => {
-  if (method === 'CREDIT_CARD') return 'Cartão (Asaas)';
-  if (method === 'BOLETO') return 'Boleto (Asaas)';
-  if (method === 'PIX') return 'Pix (Asaas)';
-  if (method === 'ASAAS') return 'Asaas';
+  if (method === 'CREDIT_CARD') return 'Cartão';
+  if (method === 'BOLETO') return 'Boleto histórico/manual';
+  if (method === 'PIX') return 'Pix manual';
+  if (method === 'ASAAS') return 'Provedor histórico';
   return method || 'Não informado';
 };
 
 export default function AdminPage() {
+  const router = useRouter();
   const { register, handleSubmit, reset, watch, setValue, getValues } = useForm<AgendaForm>({
     shouldUnregister: false
   });
@@ -78,13 +79,8 @@ export default function AdminPage() {
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<string[]>(['PIX', 'CREDIT_CARD']);
   
   const getReservaNetProfit = (reserva: any, agenda: any) => {
-    if (!agenda || !agenda.price) return 0;
-    if (!agenda.taxa_gratis) {
-      return Number(agenda.price);
-    } else {
-      const method = reserva.metodo_pagamento || 'PIX';
-      return calculateNetProfit(Number(agenda.price), method, 1);
-    }
+    const received = Number(reserva?.valor_pago || 0);
+    return received > 0 ? received : Number(agenda?.price || 0);
   };
 
   const [expandedTrilhas, setExpandedTrilhas] = useState<string | null>(null);
@@ -148,7 +144,7 @@ export default function AdminPage() {
   const [custos, setCustos] = useState<any[]>([]);
   const [isFetchingDetails, setIsFetchingDetails] = useState(false);
   const [detailsError, setDetailsError] = useState('');
-  const [financasTab, setFinancasTab] = useState<'asaas' | 'receitas' | 'despesas' | 'relatorios'>('asaas');
+  const [financasTab, setFinancasTab] = useState<'receitas' | 'despesas' | 'relatorios'>('receitas');
   const [expandedReportId, setExpandedReportId] = useState<string | null>(null);
   const [allReservas, setAllReservas] = useState<any[]>([]);
   const [allCustos, setAllCustos] = useState<any[]>([]);
@@ -283,7 +279,7 @@ export default function AdminPage() {
       });
       const data = await response.json();
       setCfoAdvice(data.result || "Nenhuma análise gerada.");
-    } catch (e) {
+    } catch {
       setCfoAdvice("Não foi possível gerar a análise no momento.");
     }
     setIsFetchingCFO(false);
@@ -430,7 +426,7 @@ export default function AdminPage() {
   const handleNotificationClick = async (notif: any) => {
     if (!notif.reserva_id) return;
     try {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('reservas')
         .select('*, clients!reservas_client_id_fkey(*), agendas(*)')
         .eq('id', notif.reserva_id)
@@ -495,12 +491,8 @@ export default function AdminPage() {
       if (clientSortMode === 'az') return normalizeString(a.full_name).localeCompare(normalizeString(b.full_name));
       if (clientSortMode === 'za') return normalizeString(b.full_name).localeCompare(normalizeString(a.full_name));
       if (clientSortMode === 'antigos') return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      return new Date(b.created_at).getTime() - new Date(b.created_at).getTime();
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-
-  const toggleClientExpand = (id: string) => {
-    setExpandedClientId(expandedClientId === id ? null : id);
-  };
 
   const handleBulkDelete = async () => {
     if (!(await requirePin(`Excluir ${selectedClients.length} Clientes`))) return;
@@ -511,7 +503,7 @@ export default function AdminPage() {
       setClients(clients.filter(c => !selectedClients.includes(c.id)));
       setSelectedClients([]);
       alert(`${selectedClients.length} clientes excluídos com sucesso!`);
-    } catch (err: any) { alert("Erro ao excluir clientes em massa."); }
+    } catch { alert("Erro ao excluir clientes em massa."); }
   };
 
   const handleDeleteClient = async (id: string) => {
@@ -520,7 +512,7 @@ export default function AdminPage() {
     try {
       await supabase.from('clients').delete().eq('id', id);
       setClients(clients.filter(c => c.id !== id));
-    } catch (err: any) { alert("Erro ao excluir cliente."); }
+    } catch { alert("Erro ao excluir cliente."); }
   };
 
   const handleSaveEditedClient = async (e: React.FormEvent) => {
@@ -640,7 +632,7 @@ export default function AdminPage() {
     try {
       await supabase.from('trilha_custos').delete().eq('id', id);
       setCustos(custos.filter(c => c.id !== id));
-    } catch (err: any) { alert("Erro ao excluir custo."); }
+    } catch { alert("Erro ao excluir custo."); }
   };
 
   const handleAddReserva = async (e: React.FormEvent) => {
@@ -672,20 +664,6 @@ export default function AdminPage() {
     } catch (err: any) { alert("Erro ao adicionar passageiro: " + err.message); }
   };
 
-  const handleDeleteReserva = async (id: string) => {
-    if (!(await requirePin('Excluir Reserva'))) return;
-    if (!window.confirm("Remover este passageiro da trilha?")) return;
-    try {
-      await supabase.from('reservas').delete().eq('id', id);
-      setReservas(reservas.filter(r => r.id !== id));
-    } catch (err: any) { alert("Erro ao remover passageiro."); }
-  };
-
-  const handleEditReservationPayment = async (reservation: any) => {
-    if (!(await requirePin(`Editar pagamento de ${reservation.clients?.full_name || 'reserva'}`))) return;
-    setEditingReservationPayment(reservation);
-  };
-
   const handleReservationPaymentSaved = (updated: any) => {
     setReservas((current) => current.map((reservation) =>
       reservation.id === updated.id ? { ...reservation, ...updated } : reservation
@@ -697,8 +675,6 @@ export default function AdminPage() {
 
   const selectedAgendaData = agendas.find(a => a.id === selectedAgendaId);
   const totalRevenue = reservas.filter(r => r.status_pagamento === 'pago').reduce((acc, curr) => acc + Number(curr.valor_pago || 0), 0);
-  const paidReservations = reservas.filter(r => r.status_pagamento === 'pago');
-  const paidReservationsWithoutValue = paidReservations.filter(r => Number(r.valor_pago || 0) <= 0);
   const totalCosts = custos.reduce((acc, curr) => acc + Number(curr.valor_custo), 0);
 
   // --- Funções de Trilhas e IA (Mantidas intactos) ---
@@ -798,7 +774,7 @@ export default function AdminPage() {
       if (!SpeechRecognition) { alert("Navegador não suporta voz."); return; }
 
       if ((window as any).currentRecognition) {
-        try { (window as any).currentRecognition.stop(); } catch(e) {}
+        try { (window as any).currentRecognition.stop(); } catch {}
       }
 
       const recognition = new SpeechRecognition();
@@ -836,7 +812,7 @@ export default function AdminPage() {
 
   const stopRecording = () => {
     if ((window as any).currentRecognition) {
-      try { (window as any).currentRecognition.stop(); } catch(e) {}
+      try { (window as any).currentRecognition.stop(); } catch {}
     }
     setRecordingType(null); if (timerRef.current) clearInterval(timerRef.current);
   };
@@ -1074,7 +1050,7 @@ export default function AdminPage() {
 
           <button
             type="button"
-            onClick={() => window.location.assign('/admin/albuns')}
+            onClick={() => router.push('/admin/albuns')}
             className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"
           >
             <Images className="h-5 w-5" />
@@ -1102,7 +1078,7 @@ export default function AdminPage() {
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${mainTab === 'financas' ? 'bg-[#E7EEF6] text-[#0B2540]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}
             >
               <DollarSign className="h-5 w-5" />
-              Finanças & Asaas
+              Finanças
             </button>
 
             <button 
@@ -1545,7 +1521,7 @@ export default function AdminPage() {
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-2">
                   <button onClick={() => { setMainTab('trilhas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'trilhas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CalendarDays className="h-5 w-5" /> Trilhas</button>
-                  <button type="button" onClick={() => window.location.assign('/admin/albuns')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"><Images className="h-5 w-5" /> Álbuns e fotos</button>
+                  <button type="button" onClick={() => router.push('/admin/albuns')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"><Images className="h-5 w-5" /> Álbuns e fotos</button>
                   <button onClick={() => { setMainTab('clientes'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'clientes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><FileText className="h-5 w-5" /> Clientes</button>
                   <button onClick={() => { setMainTab('reservas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'reservas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CheckCircle2 className="h-5 w-5" /> Reservas</button>
                   <button onClick={() => { setMainTab('financas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'financas' ? 'bg-green-50 text-[#25D366]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><DollarSign className="h-5 w-5" /> Finanças</button>
@@ -1646,7 +1622,7 @@ export default function AdminPage() {
                       <label className="block text-sm font-bold mb-1">Valor líquido desejado</label>
                       <input {...register("price", { required: true })} inputMode="decimal" className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="150,00" />
                       <p className="mt-1 text-[10px] leading-tight text-gray-500">
-                        Este é o valor líquido da venda. Pix e cartão serão processados pela InfinitePay; boleto será processado pelo Asaas.
+                        Este é o valor líquido da venda. As cobranças on-line são processadas pela InfinitePay.
                       </p>
                     </div>
                     <div><label className="block text-sm font-bold mb-1">Vagas</label><input type="number" {...register("max_capacity", { required: true })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="15" /></div>
@@ -1672,9 +1648,8 @@ export default function AdminPage() {
                     </label>
                     <div className="flex flex-wrap gap-4">
                       {[
-                        { key: 'PIX', methods: ['PIX'], label: 'Pix (Asaas)' },
-                        { key: 'CREDIT_CARD', methods: ['CREDIT_CARD'], label: 'Cartão (Asaas)' },
-                        { key: 'BOLETO', methods: ['BOLETO'], label: 'Boleto (Asaas)' },
+                        { key: 'PIX', methods: ['PIX'], label: 'Pix (InfinitePay)' },
+                        { key: 'CREDIT_CARD', methods: ['CREDIT_CARD'], label: 'Cartão (InfinitePay)' },
                       ].map(option => (
                         <label key={option.key} className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2 rounded-xl border border-gray-200 hover:border-orange-300 transition-colors">
                           <input 

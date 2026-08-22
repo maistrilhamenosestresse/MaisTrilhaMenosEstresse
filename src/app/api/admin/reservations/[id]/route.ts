@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/server/auth';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
@@ -117,7 +119,7 @@ export async function PUT(
         metodo_pagamento: method,
       },
       reason: reason || null,
-      asaasPaymentId: current.nsu_transacao || null,
+      providerPaymentId: current.nsu_transacao || null,
       points: pointReconciliation,
     },
   });

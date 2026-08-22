@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { NextResponse } from "next/server";
 import { rekognitionClient } from "@/lib/aws";
 import { DetectFacesCommand, SearchFacesByImageCommand } from "@aws-sdk/client-rekognition";
@@ -5,17 +7,21 @@ import { requireAgendaCustomer } from "@/lib/server/auth";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { albumMediaType, parseAlbumFaceIds } from "@/lib/album-media";
+import { createAlbumFaceAccessToken } from "@/lib/server/album-access-token";
 
 export async function POST(req: Request) {
   try {
     const originError = assertSameOrigin(req);
     if (originError) return originError;
-    const parsed = await readJsonBody<{ agendaId?: string; imageBase64?: string }>(req, 12_100_000);
+    const parsed = await readJsonBody<{ agendaId?: string; imageBase64?: string; biometricConsent?: boolean }>(req, 12_100_000);
     if (parsed.response) return parsed.response;
-    const { agendaId, imageBase64 } = parsed.data;
+    const { agendaId, imageBase64, biometricConsent } = parsed.data;
 
     if (!agendaId || !imageBase64) {
       return NextResponse.json({ error: "Missing agendaId or imageBase64" }, { status: 400 });
+    }
+    if (biometricConsent !== true) {
+      return NextResponse.json({ error: "Confirme a autorização antes de usar o reconhecimento facial." }, { status: 422 });
     }
 
     const auth = await requireAgendaCustomer(agendaId);
@@ -102,7 +108,7 @@ export async function POST(req: Request) {
         .filter((value: number | undefined): value is number => typeof value === "number");
       if (!similarities.length) return [];
       return [{ ...foto, similarity: Math.max(...similarities) }];
-    }).sort((a, b) => b.similarity - a.similarity);
+    }).sort((a, b) => b.similarity - a.similarity).slice(0, 100);
 
     const { s3Client, BUCKET_NAME } = await import("@/lib/aws");
     const { GetObjectCommand } = await import("@aws-sdk/client-s3");
@@ -130,7 +136,13 @@ export async function POST(req: Request) {
       })
     );
 
-    return NextResponse.json({ matches: matchedUrls, sensitivity });
+    const accessToken = createAlbumFaceAccessToken({
+      userId: auth.user.id,
+      agendaId,
+      mediaIds: matchedFotos.map((foto) => String(foto.id)),
+    });
+
+    return NextResponse.json({ matches: matchedUrls, sensitivity, accessToken });
 
   } catch (error: any) {
     // Se a coleção não existir, é porque ainda não enviaram fotos pra essa trilha

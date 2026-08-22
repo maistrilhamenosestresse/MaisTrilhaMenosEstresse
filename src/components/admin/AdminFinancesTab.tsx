@@ -1,13 +1,14 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Plus, DollarSign, Trash2, Sparkles, FileUp, Printer, CalendarDays, ChevronUp, ChevronDown, Users } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Cell } from 'recharts';
-import CobrancasDashboard from "@/components/admin/CobrancasDashboard";
 
 interface AdminFinancesTabProps {
-  financasTab: 'asaas' | 'despesas' | 'receitas' | 'relatorios';
-  setFinancasTab: (tab: 'asaas' | 'despesas' | 'receitas' | 'relatorios') => void;
+  financasTab: 'despesas' | 'receitas' | 'relatorios';
+  setFinancasTab: (tab: 'despesas' | 'receitas' | 'relatorios') => void;
   selectedAgendaId: string;
   setSelectedAgendaId: (id: string) => void;
   agendas: any[];
@@ -75,21 +76,13 @@ export function AdminFinancesTab({
   return (
     <div className="space-y-4">
       {/* Abas Superiores de Finanças (Scroll Horizontal) */}
-      <div className="mt-2 grid shrink-0 grid-cols-2 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm sm:grid-cols-4">
-        <button type="button" onClick={() => setFinancasTab('asaas')} className={`min-w-0 px-2 py-3 text-xs font-bold border-b-2 transition-all ${financasTab === 'asaas' ? 'border-[#0B2540] text-[#0B2540] bg-[#E7EEF6]' : 'border-transparent text-gray-500 hover:bg-gray-50'}`}>Asaas</button>
+      <div className="mt-2 grid shrink-0 grid-cols-3 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         <button type="button" onClick={() => setFinancasTab('despesas')} className={`min-w-0 px-2 py-3 text-xs font-bold border-b-2 transition-all ${financasTab === 'despesas' ? 'border-red-500 text-red-600 bg-red-50/50' : 'border-transparent text-gray-500 hover:bg-gray-50'}`}>Custos</button>
         <button type="button" onClick={() => setFinancasTab('receitas')} className={`min-w-0 px-2 py-3 text-xs font-bold border-b-2 transition-all ${financasTab === 'receitas' ? 'border-green-500 text-green-600 bg-green-50/50' : 'border-transparent text-gray-500 hover:bg-gray-50'}`}>Receitas</button>
         <button type="button" onClick={() => setFinancasTab('relatorios')} className={`min-w-0 px-2 py-3 text-xs font-bold border-b-2 transition-all ${financasTab === 'relatorios' ? 'border-[#D96224] text-[#D96224] bg-[#FFF0E6]' : 'border-transparent text-gray-500 hover:bg-gray-50'}`}>Relatório</button>
       </div>
 
-      {/* CONTEÚDO: ASAAS */}
-      {financasTab === 'asaas' && (
-        <div className="pt-2">
-          <CobrancasDashboard />
-        </div>
-      )}
-
-      {financasTab !== 'relatorios' && financasTab !== 'asaas' && (
+      {financasTab !== 'relatorios' && (
         <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3">
           <label className="text-sm font-bold text-gray-700">Selecione a Trilha:</label>
           <select 

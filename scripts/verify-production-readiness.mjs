@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -14,17 +16,13 @@ await loadEnv(path.join(process.cwd(), '.env.local'));
 
 const failures = [];
 const successes = [];
-const allowSandbox = process.argv.includes('--allow-sandbox');
 const officialSiteUrl = 'https://www.maistrilhasmenosestresse.com';
-const officialWebhookUrl = `${officialSiteUrl}/api/webhooks/asaas`;
 const officialInfinitePayWebhookUrl = `${officialSiteUrl}/api/webhooks/infinitepay`;
 
 const requiredVariables = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
   'ADMIN_EMAILS',
-  'ASAAS_API_KEY',
-  'ASAAS_WEBHOOK_TOKEN',
   'INFINITEPAY_HANDLE',
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
@@ -47,9 +45,9 @@ if (!(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLI
   failures.push('variável obrigatória ausente: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
 }
 
-if (!allowSandbox) checkProductionUrls();
+checkProductionUrls();
 
-const secretNames = ['ASAAS_WEBHOOK_TOKEN', 'CRON_SECRET', 'RATE_LIMIT_SECRET', 'REGISTRATION_SIGNING_SECRET', 'GOOGLE_PHOTOS_TOKEN_ENCRYPTION_KEY'];
+const secretNames = ['CRON_SECRET', 'RATE_LIMIT_SECRET', 'REGISTRATION_SIGNING_SECRET', 'GOOGLE_PHOTOS_TOKEN_ENCRYPTION_KEY'];
 const configuredSecrets = [];
 for (const name of secretNames) {
   const value = process.env[name]?.trim();
@@ -68,7 +66,6 @@ for (let i = 0; i < configuredSecrets.length; i++) {
 const connectivityVariables = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
-  'ASAAS_API_KEY',
   'AWS_ACCESS_KEY_ID',
   'AWS_SECRET_ACCESS_KEY',
   'AWS_S3_BUCKET_NAME',
@@ -78,7 +75,6 @@ if (connectivityVariables.some((name) => !process.env[name]?.trim())) finish();
 
 await checkSupabase();
 await checkAws();
-await checkAsaas();
 checkInfinitePay();
 finish();
 
@@ -116,10 +112,9 @@ async function checkSupabase() {
       'consume_api_rate_limit', 'redeem_campaign_coupon', 'create_pending_reservation_batch',
       'claim_reservation_checkout', 'finalize_trail_payment', 'cancel_trail_payment',
       'release_reservation_checkout_claim', 'create_store_order',
-      'finalize_store_order_from_asaas', 'cancel_store_order',
-      'credit_wallet_from_asaas', 'reverse_wallet_credit_from_asaas',
+      'finalize_store_order_from_provider', 'cancel_store_order',
       'credit_wallet_from_provider',
-      'award_points_from_asaas', 'increment_agenda_views',
+      'award_points_from_provider', 'increment_agenda_views',
       'get_loyalty_financial_summary', 'loyalty_points_for_amount',
       'record_loyalty_balance_snapshot',
     ];
@@ -291,27 +286,6 @@ async function checkAws() {
   }
 }
 
-async function checkAsaas() {
-  try {
-    const baseUrl = (process.env.ASAAS_API_URL || 'https://api.asaas.com/v3').replace(/\/$/, '');
-    const accessToken = required('ASAAS_API_KEY').replace(/^\\(?=\$aact_)/, '');
-    const asaasHost = new URL(baseUrl).hostname;
-    if (asaasHost.includes('sandbox') && !allowSandbox) {
-      failures.push('Asaas ainda está no ambiente sandbox; use https://api.asaas.com/v3 para produção');
-    }
-    const response = await fetch(`${baseUrl}/customers?limit=1&offset=0`, {
-      headers: {
-        access_token: accessToken,
-        'user-agent': 'MaisTrilha/production-readiness',
-      },
-    });
-    if (!response.ok) throw new Error(`API retornou HTTP ${response.status}`);
-    successes.push(`Asaas: credencial e API acessíveis (${asaasHost.includes('sandbox') ? 'sandbox' : 'produção'})`);
-  } catch (error) {
-    failures.push(`Asaas indisponível ou mal configurada: ${safeMessage(error)}`);
-  }
-}
-
 function checkInfinitePay() {
   try {
     const handle = required('INFINITEPAY_HANDLE')
@@ -330,7 +304,7 @@ function checkInfinitePay() {
     }
 
     const publicUrl = (process.env.INFINITEPAY_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
-    if (!allowSandbox && publicUrl !== officialSiteUrl) {
+    if (publicUrl !== officialSiteUrl) {
       failures.push(`INFINITEPAY_PUBLIC_BASE_URL deve usar o domínio oficial ${officialSiteUrl}`);
       return;
     }
@@ -351,7 +325,7 @@ function checkProductionUrls() {
     }
   }
   if (!failures.some((failure) => /NEXT_PUBLIC_BASE_URL|NEXT_PUBLIC_SITE_URL/.test(failure))) {
-    successes.push(`Site: domínio oficial, webhook Asaas (${officialWebhookUrl}) e InfinitePay (${officialInfinitePayWebhookUrl})`);
+    successes.push(`Site: domínio oficial e webhook InfinitePay (${officialInfinitePayWebhookUrl})`);
   }
 }
 
@@ -361,7 +335,7 @@ function finish() {
     process.stderr.write(`\nSistema ainda não está pronto para produção:\n- ${[...new Set(failures)].join('\n- ')}\n`);
     process.exit(1);
   }
-  process.stdout.write(`\nSistema pronto para ${allowSandbox ? 'testes integrados' : 'produção'} nos serviços verificados.\n`);
+  process.stdout.write('\nSistema pronto para produção nos serviços verificados.\n');
   process.exit(0);
 }
 

@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { DeleteFacesCommand } from "@aws-sdk/client-rekognition";
 import { NextResponse } from "next/server";

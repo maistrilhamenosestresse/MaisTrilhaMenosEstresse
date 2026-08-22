@@ -1,75 +1,65 @@
 # Mais Trilha Menos Estresse
 
-Plataforma em Next.js 16 com site público, checkout, painel administrativo, loja, pagamentos InfinitePay/Asaas, mídia na AWS e dados no Supabase.
+Plataforma oficial de operação e vendas da Mais Trilha Menos Estresse. O projeto reúne site público, agenda, carrinho, checkout InfinitePay, cadastro, contratos, álbuns protegidos, reconhecimento facial, painel administrativo, gamificação, comunicação e backups.
 
-## Arquitetura
+## Comece pelo índice
 
-- **Supabase:** autenticação, clientes, reservas, agenda, loja, carteira, pontos, auditoria e documentos leves.
-- **InfinitePay:** checkout hospedado para Pix e cartão, com confirmação pelo `payment_check` oficial antes da liberação.
-- **Asaas:** emissão de boleto, confirmação por webhook e reconciliação automática.
-- **AWS S3/Rekognition:** imagens, vídeos, fotos de trilhas, assinaturas e reconhecimento facial.
-- **Backup:** exportação lógica diária do Supabase, usuários de Auth, manifesto e espelho incremental das mídias para um bucket AWS separado.
+- [Índice técnico do projeto](docs/PROJECT_INDEX.md)
+- [Arquitetura e fluxos](docs/ARCHITECTURE.md)
+- [Segurança e privacidade](docs/SECURITY.md)
+- [Pagamentos InfinitePay](docs/PAYMENTS.md)
+- [Álbuns, AWS e reconhecimento facial](docs/ALBUMS.md)
+- [Backups e restauração](docs/BACKUPS.md)
+- [Deploy e operação](docs/DEPLOYMENT.md)
+- [Manutenção](docs/MAINTENANCE.md)
+- [Auditoria do release final](docs/RELEASE_AUDIT_2026-08-22.md)
+- [Importação do Google Fotos](docs/GOOGLE_PHOTOS_IMPORT.md)
 
-## Configuração
+## Arquitetura resumida
 
-Copie `.env.example` para `.env.local` e preencha todas as variáveis. Em produção, são especialmente obrigatórias:
+- **Next.js 16:** páginas, APIs e renderização da aplicação.
+- **Supabase:** autenticação e dados leves, como clientes, reservas, agenda, contratos, pontos, auditoria e metadados.
+- **AWS S3:** imagens, vídeos, assinaturas, contratos e backups.
+- **AWS Rekognition:** indexação e pesquisa facial dos álbuns autorizados.
+- **InfinitePay:** único provedor ativo para Pix e cartão.
+- **Google Fotos:** importação administrativa assíncrona e seletiva para a AWS.
 
-- `ADMIN_EMAILS`
-- `INFINITEPAY_HANDLE=nivea-maria-7en`, `INFINITEPAY_API_URL=https://api.checkout.infinitepay.io` e `INFINITEPAY_PUBLIC_BASE_URL` com o domínio oficial
-- `ASAAS_API_URL=https://api.asaas.com/v3`, uma `ASAAS_API_KEY` de produção e `ASAAS_WEBHOOK_TOKEN`
-- `AWS_S3_BUCKET_NAME` e um `AWS_BACKUP_BUCKET_NAME` diferente
-- `CRON_SECRET`, `RATE_LIMIT_SECRET` e `REGISTRATION_SIGNING_SECRET`
-- credenciais Supabase e AWS
-- `NEXT_PUBLIC_BASE_URL` e `NEXT_PUBLIC_SITE_URL` com `https://www.maistrilhasmenosestresse.com`
+As tabelas e migrations antigas da Asaas são mantidas somente para preservar histórico financeiro e permitir restauração de backups. Não existe checkout, webhook, conciliação ou chamada ativa para a Asaas.
 
-Nunca envie `.env.local`, dumps ou backups para o Git. Como versões antigas continham dados e credenciais, rotacione as chaves Supabase, AWS, Asaas, Gmail, GitHub, WhatsApp e os segredos de sessão antes do deploy.
+## Ambiente local
 
-## Ordem obrigatória do deploy
+1. Use uma versão LTS do Node.js compatível com Next.js 16.
+2. Copie `.env.example` para `.env.local` e preencha os valores do ambiente.
+3. Instale as dependências com `npm ci`.
+4. Em um banco novo, aplique todas as migrations em ordem pelo Supabase CLI ou painel SQL. Para aplicar um arquivo específico neste workspace, use `npm run db:migrate -- supabase/migrations/ARQUIVO.sql`.
+5. Inicie com `npm run dev`.
 
-1. Crie/configure os buckets de mídia e backup na AWS. O bucket de backup deve ser separado.
-2. Configure as variáveis de ambiente de produção no provedor de hospedagem. Não reutilize a chave do sandbox da Asaas.
-3. Aplique, em ordem, todos os arquivos de [`supabase/migrations`](supabase/migrations). Como alternativa, configure `DATABASE_URL` somente no ambiente local e rode `npm run db:migrate`.
-4. A migração `202607170001_backfill_legacy_trail_points.sql` credita, sem duplicação, as trilhas pagas anteriores ao sistema de pontos.
-5. Rode `npm run media:sync-manifest` para gravar no Supabase o manifesto já armazenado em `legacy-media/manifest.json` no S3.
-6. Configure na Asaas o webhook `https://www.maistrilhasmenosestresse.com/api/webhooks/asaas`, usando exatamente o valor de `ASAAS_WEBHOOK_TOKEN` como token de autenticação (`asaas-access-token`).
-7. A InfinitePay receberá callbacks em `https://www.maistrilhasmenosestresse.com/api/webhooks/infinitepay`; a aplicação sempre reconfirma a transação pela API oficial.
-8. Faça o deploy e execute `npm run verify`.
-9. Execute `npm run readiness:check`. Esse comando consulta os serviços reais sem criar cobranças e falha se migrations, segredos, domínio, AWS, Supabase, InfinitePay ou Asaas não estiverem prontos.
-10. Acione `POST /api/admin/backup` autenticado como administrador e depois `POST /api/admin/backup/verify`. Confirme os dois registros no bucket e no Supabase.
+O servidor padrão abre em `http://localhost:3000`. Para testar no celular, execute o Next.js expondo o host da rede local e use o IP do computador.
 
-Aplicar o código antes da migration fará endpoints públicos retornarem `503`, pois o rate limit e as transações financeiras dependem das novas funções SQL.
-
-## Comandos
+## Validação antes de publicar
 
 ```bash
-npm run dev
-npm run lint
+npm run security:check
+npm run test
 npm run typecheck
+npm run lint
 npm run build
-npm run verify
-npm run db:migrate
 npm run readiness:check
-npm run readiness:test
 ```
 
-Use `npm run readiness:test` durante a homologação com o sandbox da Asaas. Antes do deploy real, `npm run readiness:check` deve passar sem a opção de sandbox.
+O comando `npm run verify` executa as verificações locais principais. O `readiness:check` também valida os serviços externos configurados e deve ser usado no ambiente correto, sem copiar segredos para o terminal ou para o Git.
 
-Migração de mídia, já executada neste workspace:
+## Regras operacionais importantes
 
-```bash
-npm run media:migrate
-npm run media:migrate-agendas -- --apply
-npm run media:repair
-npm run media:sync-manifest
-```
+- Nunca versionar `.env`, dumps, credenciais OAuth, arquivos pessoais ou backups.
+- Mídias novas devem ser armazenadas na AWS; o Supabase guarda somente metadados e referências.
+- Toda confirmação financeira deve ser reconfirmada no servidor pela API da InfinitePay.
+- Alterações de saldo e pontos devem ocorrer pelas funções transacionais do banco.
+- O reconhecimento facial exige login, acesso à trilha, consentimento explícito e autorização temporária assinada.
+- As migrations históricas não devem ser apagadas nem reescritas depois de aplicadas.
 
-Foram migrados **552 arquivos de imagem/vídeo (2.020.671.407 bytes)** para `legacy-media/` no S3. Os binários locais foram removidos depois da confirmação dos uploads.
+## Autoria
 
-## Rotinas automáticas
+Idealização, direção do produto e desenvolvimento principal: **Wellington Ferreira de Oliveira**.
 
-- `/api/cron/asaas-reconcile`: a cada 30 minutos; confirma pagamentos perdidos, processa estornos e libera pedidos/reservas abandonados.
-- `/api/cron/backup`: diariamente às 03:30; gera backup lógico comprimido e espelha mídia incrementalmente.
-- `/api/cron/backup-verify`: aos domingos às 04:30; baixa o backup mais recente, valida checksums, estrutura e uma amostra do espelho de mídias.
-- `/api/cron/birthdays`: diariamente às 10:00.
-
-As rotas de cron exigem `Authorization: Bearer <CRON_SECRET>`.
+Consulte o [aviso de autoria e manutenção](NOTICE.md) antes de redistribuir ou alterar o projeto.

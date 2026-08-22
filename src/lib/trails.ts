@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 const TRAIL_TIME_ZONE = "America/Sao_Paulo";
 
 function datePart(

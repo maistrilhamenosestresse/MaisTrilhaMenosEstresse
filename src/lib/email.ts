@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import nodemailer from 'nodemailer';
 import type { Client, Agenda, Reserva } from '@/types';
 

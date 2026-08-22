@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 /**
  * @file Navigation.tsx
  * @description Componente global de barra de navegação (Navbar).

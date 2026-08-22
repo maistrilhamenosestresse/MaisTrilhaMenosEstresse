@@ -1,3 +1,5 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, Cookie, Database, Globe2, Radio, ShieldCheck, SlidersHorizontal } from "lucide-react";

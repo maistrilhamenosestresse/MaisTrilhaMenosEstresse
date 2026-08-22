@@ -1,6 +1,8 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 import type { NextConfig } from "next";
 
-const contentSecurityPolicyReportOnly = [
+const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -12,7 +14,7 @@ const contentSecurityPolicyReportOnly = [
   "img-src 'self' data: blob: https://*.amazonaws.com https://*.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.tile.opentopomap.org https://www.transparenttextures.com",
   "media-src 'self' blob: https://*.amazonaws.com",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://*.amazonaws.com",
-  "frame-src 'self' https://*.asaas.com https://*.infinitepay.io",
+  "frame-src 'self' https://*.infinitepay.io https://*.infinitepay.com.br",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
 ].join("; ");
@@ -51,8 +53,8 @@ const securityHeaders = [
     value: 'same-origin-allow-popups'
   },
   {
-    key: 'Content-Security-Policy-Report-Only',
-    value: contentSecurityPolicyReportOnly
+    key: 'Content-Security-Policy',
+    value: contentSecurityPolicy
   }
 ];
 
@@ -71,23 +73,6 @@ const nextConfig: NextConfig = {
         // Aplica os cabeçalhos corporativos de segurança em todas as rotas do site
         source: '/(.*)',
         headers: securityHeaders,
-      },
-      {
-        source: '/sw.js',
-        headers: [
-          {
-            key: 'Content-Type',
-            value: 'application/javascript; charset=utf-8',
-          },
-          {
-            key: 'Cache-Control',
-            value: 'no-cache, no-store, must-revalidate',
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self'",
-          },
-        ],
       },
     ];
   },

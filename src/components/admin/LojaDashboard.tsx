@@ -1,7 +1,9 @@
+/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
+
 "use client";
 
-import { useState, useEffect } from "react";
-import { ShoppingBag, Search, Plus, Filter, PackageOpen, Edit2, Trash2, X, Save, UploadCloud, Users, Loader2, CheckCircle2 } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { ShoppingBag, Search, Plus, PackageOpen, Edit2, Trash2, X, Save, UploadCloud, Users, Loader2, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 
@@ -19,11 +21,7 @@ export default function LojaDashboard() {
   const [isSaving, setIsSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, [activeTab]);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setIsLoading(true);
     if (activeTab === "estoque") {
       const res = await fetch('/api/admin/produtos');
@@ -36,7 +34,11 @@ export default function LojaDashboard() {
       if (data) setSales(data);
     }
     setIsLoading(false);
-  };
+  }, [activeTab]);
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const formatCurrency = (val: number) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
