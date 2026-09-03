@@ -60,6 +60,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.1.25'],
+  outputFileTracingIncludes: {
+    '/api/inea/saco-bravo/*': ['./src/assets/contracts/inea-saco-bravo-anexo-ii.pdf'],
+  },
   images: {
     remotePatterns: [{
       protocol: 'https',

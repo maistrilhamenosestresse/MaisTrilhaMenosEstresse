@@ -30,6 +30,8 @@ const REQUIRED_TABLES = [
   "asaas_payments",
   "audit_logs",
   "backup_runs",
+  "inea_signing_campaigns",
+  "inea_visitor_signatures",
 ] as const;
 
 export async function verifyLatestServerBackup(triggeredBy: string) {
@@ -83,6 +85,7 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
       authUsers?: unknown[];
       criticalEvidence?: {
         contracts?: { count?: number; digestSha256?: string };
+        inea?: { count?: number; digestSha256?: string };
       };
     };
     const manifest = JSON.parse(Buffer.from(manifestBytes).toString("utf8")) as {
@@ -91,6 +94,7 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
       media?: { objects?: Array<{ key?: string }> };
       criticalEvidence?: {
         contracts?: { count?: number; digestSha256?: string };
+        inea?: { count?: number; digestSha256?: string };
       };
     };
     if (
@@ -130,6 +134,33 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
       throw new Error("Evidência dos contratos ausente ou divergente no backup");
     }
 
+    const ineaSignatures = payload.tables?.inea_visitor_signatures || [];
+    const calculatedIneaEvidence = buildIneaEvidence(ineaSignatures);
+    if (
+      ineaSignatures.some((value) => {
+        const signature = value as Record<string, unknown>;
+        return !String(signature.document_hash || "").trim()
+          || !String(signature.signed_pdf_sha256 || "").trim()
+          || !String(signature.signature_key || "").trim()
+          || !String(signature.signed_pdf_key || "").trim();
+      })
+      || payload.criticalEvidence?.inea?.count !== calculatedIneaEvidence.count
+      || payload.criticalEvidence?.inea?.digestSha256 !== calculatedIneaEvidence.digestSha256
+      || manifest.criticalEvidence?.inea?.count !== calculatedIneaEvidence.count
+      || manifest.criticalEvidence?.inea?.digestSha256 !== calculatedIneaEvidence.digestSha256
+    ) {
+      throw new Error("Evidência dos termos do INEA ausente ou divergente no backup");
+    }
+
+    const ineaObjectKeys = [...new Set(ineaSignatures.flatMap((value) => {
+      const signature = value as Record<string, unknown>;
+      return [String(signature.signature_key || ""), String(signature.signed_pdf_key || "")];
+    }).filter(Boolean))];
+    await Promise.all(ineaObjectKeys.map((key) => s3Client.send(new HeadObjectCommand({
+      Bucket: backupBucket,
+      Key: key,
+    }))));
+
     const mediaObjects = Array.isArray(manifest.media?.objects)
       ? manifest.media.objects.filter((item) => item?.key)
       : [];
@@ -167,7 +198,7 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
         manifest_checksum_valid: true,
         tables_verified: REQUIRED_TABLES.length,
         auth_users_verified: payload.authUsers.length,
-        media_objects_verified: verificationKeys.length,
+        media_objects_verified: verificationKeys.length + ineaObjectKeys.length,
         completed_at: completedAt,
       }).eq("id", test.id),
       supabase.from("backup_runs").update({
@@ -181,8 +212,9 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
           triggeredBy,
           tablesVerified: REQUIRED_TABLES.length,
           authUsersVerified: payload.authUsers.length,
-          mediaObjectsSampled: verificationKeys.length,
+          mediaObjectsSampled: verificationKeys.length + ineaObjectKeys.length,
           contractsVerified: calculatedContractEvidence.count,
+          ineaTermsVerified: calculatedIneaEvidence.count,
         },
       }),
     ]);
@@ -193,8 +225,9 @@ export async function verifyLatestServerBackup(triggeredBy: string) {
       manifestChecksumValid: true,
       tablesVerified: REQUIRED_TABLES.length,
       authUsersVerified: payload.authUsers.length,
-      mediaObjectsVerified: verificationKeys.length,
+      mediaObjectsVerified: verificationKeys.length + ineaObjectKeys.length,
       contractsVerified: calculatedContractEvidence.count,
+      ineaTermsVerified: calculatedIneaEvidence.count,
     };
   } catch (error: any) {
     await supabase.from("backup_restore_tests").update({
@@ -230,6 +263,21 @@ function buildContractEvidence(rows: unknown[]) {
     digestSha256: createHash("sha256")
       .update(normalized.join("\n"))
       .digest("hex"),
+  };
+}
+
+function buildIneaEvidence(rows: unknown[]) {
+  const normalized = rows.map((value) => {
+    const row = value as Record<string, unknown>;
+    return [
+      row.id, row.campaign_id, row.cpf_digits, row.document_version,
+      row.document_hash, row.source_document_hash, row.signed_pdf_sha256,
+      row.signature_key, row.signed_pdf_key, row.signed_at,
+    ].map((item) => String(item || "")).join("|");
+  }).sort();
+  return {
+    count: normalized.length,
+    digestSha256: createHash("sha256").update(normalized.join("\n")).digest("hex"),
   };
 }
 

@@ -20,6 +20,7 @@ const BACKUP_TABLES = [
   'asaas_payments', 'infinitepay_checkouts', 'audit_logs', 'backup_runs',
   'backup_restore_tests', 'dependent_registration_invites',
   'api_rate_limits', 'google_photos_import_jobs', 'google_photos_import_items',
+  'inea_signing_campaigns', 'inea_visitor_signatures',
 ] as const;
 
 const OPTIONAL_TABLES = new Set([
@@ -78,6 +79,7 @@ export async function runServerBackup(triggeredBy: string) {
 
     const authUsers = await exportAuthUsers(supabase);
     const contractEvidence = buildContractEvidence(tables.client_contracts || []);
+    const ineaEvidence = buildIneaEvidence(tables.inea_visitor_signatures || []);
 
     const databasePayload = {
       format: 'maistrilha-supabase-backup-v1',
@@ -87,7 +89,7 @@ export async function runServerBackup(triggeredBy: string) {
       warnings,
       tables,
       authUsers,
-      criticalEvidence: { contracts: contractEvidence },
+      criticalEvidence: { contracts: contractEvidence, inea: ineaEvidence },
     };
     const compressed = gzipSync(Buffer.from(JSON.stringify(databasePayload)));
     const checksum = createHash('sha256').update(compressed).digest('hex');
@@ -109,7 +111,7 @@ export async function runServerBackup(triggeredBy: string) {
       backupId,
       createdAt: new Date().toISOString(),
       database: { bucket: backupBucket, key: databaseKey, size: compressed.length, checksumSha256: checksum },
-      criticalEvidence: { contracts: contractEvidence },
+      criticalEvidence: { contracts: contractEvidence, inea: ineaEvidence },
       media: {
         sourceBucket: BUCKET_NAME,
         mirrorBucket: backupBucket,
@@ -196,6 +198,21 @@ function buildContractEvidence(rows: unknown[]) {
     digestSha256: createHash('sha256')
       .update(normalized.join('\n'))
       .digest('hex'),
+  };
+}
+
+function buildIneaEvidence(rows: unknown[]) {
+  const normalized = rows.map((value) => {
+    const row = value as Record<string, unknown>;
+    return [
+      row.id, row.campaign_id, row.cpf_digits, row.document_version,
+      row.document_hash, row.source_document_hash, row.signed_pdf_sha256,
+      row.signature_key, row.signed_pdf_key, row.signed_at,
+    ].map((item) => String(item || '')).join('|');
+  }).sort();
+  return {
+    count: normalized.length,
+    digestSha256: createHash('sha256').update(normalized.join('\n')).digest('hex'),
   };
 }
 
