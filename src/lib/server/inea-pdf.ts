@@ -43,12 +43,12 @@ export async function generateIneaSignedPdf(input: IneaPdfInput) {
   const signature = await pdf.embedPng(input.signaturePng);
   const [firstPage, secondPage] = pdf.getPages();
 
-  // O documento oficial é preservado. Os retângulos cobrem somente as linhas
-  // destinadas ao preenchimento manual do visitante.
-  drawFilledField(firstPage, 73, 614, 275, 15, input.fullName, regular, 9);
-  drawFilledField(firstPage, 50, 595, 153, 14, input.rg, regular, 8.5);
-  drawFilledField(firstPage, 278, 595, 214, 14, input.cpf, regular, 8.5);
-  drawFilledField(firstPage, 52, 578, 135, 14, input.phone, regular, 8.5);
+  // Mantém as linhas e os rótulos do formulário oficial visíveis. Os dados são
+  // posicionados logo acima da linha-base, como em um formulário preenchido.
+  drawLineField(firstPage, 72, 621, 259, input.fullName, regular, 8.2);
+  drawLineField(firstPage, 44, 608, 152, input.rg, regular, 7.8);
+  drawLineField(firstPage, 274, 608, 200, input.cpf, regular, 7.8);
+  drawPhoneField(firstPage, input.phone, regular);
 
   const signedDate = new Date(input.signedAt).toLocaleDateString("pt-BR", {
     day: "2-digit",
@@ -124,27 +124,55 @@ export async function generateIneaSignedPdf(input: IneaPdfInput) {
   return Buffer.from(await pdf.save({ useObjectStreams: false }));
 }
 
-function drawFilledField(
+function drawLineField(
   page: ReturnType<PDFDocument["getPage"]>,
   x: number,
   y: number,
   width: number,
-  height: number,
   value: string,
   font: Awaited<ReturnType<PDFDocument["embedFont"]>>,
   maxSize: number,
 ) {
-  page.drawRectangle({ x, y, width, height, color: rgb(1, 1, 1) });
   const text = safePdfText(value);
   let size = maxSize;
   while (size > 6 && font.widthOfTextAtSize(text, size) > width - 4) size -= 0.25;
   page.drawText(text, {
-    x: x + 2,
-    y: y + 3,
+    x,
+    y,
     size,
     font,
-    color: rgb(0, 0, 0),
+    color: rgb(0.03, 0.04, 0.05),
   });
+}
+
+function drawPhoneField(
+  page: ReturnType<PDFDocument["getPage"]>,
+  value: string,
+  font: Awaited<ReturnType<PDFDocument["embedFont"]>>,
+) {
+  const digits = String(value || "").replace(/\D/g, "");
+  const hasCountryCode = digits.length > 11 && digits.startsWith("55");
+  const localDigits = hasCountryCode ? digits.slice(2) : digits;
+  const ddd = localDigits.slice(0, 2);
+  const subscriber = localDigits.slice(2);
+  const formattedSubscriber = subscriber.length === 9
+    ? `${subscriber.slice(0, 5)}-${subscriber.slice(5)}`
+    : subscriber.length === 8
+      ? `${subscriber.slice(0, 4)}-${subscriber.slice(4)}`
+      : subscriber;
+
+  if (ddd) {
+    const dddSize = 6.2;
+    const dddCenter = 56;
+    page.drawText(ddd, {
+      x: dddCenter - font.widthOfTextAtSize(ddd, dddSize) / 2,
+      y: 594,
+      size: dddSize,
+      font,
+      color: rgb(0.03, 0.04, 0.05),
+    });
+  }
+  drawLineField(page, 73, 594, 115, formattedSubscriber || value, font, 7.8);
 }
 
 function centeredX(value: string, font: Awaited<ReturnType<PDFDocument["embedFont"]>>, size: number, center: number) {
