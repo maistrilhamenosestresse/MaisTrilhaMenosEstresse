@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { X, UploadCloud, Map, Loader2, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { gpxTextToGeoJson, normalizeTrailGeoJson } from "@/lib/trail-map";
 
 interface MediaUploadSectionProps {
   agendaId: string;
@@ -27,49 +28,10 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
     
     try {
       const text = await gpxFile.text();
-      let geojson;
+      let geojson: unknown;
       
       if (gpxFile.name.toLowerCase().endsWith('.gpx') || text.includes('<?xml') || text.includes('<gpx')) {
-        // Converter GPX para GeoJSON simples
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(text, "text/xml");
-        
-        // Verificar se é um XML válido
-        const parseError = xmlDoc.getElementsByTagName("parsererror");
-        if (parseError.length > 0) {
-          alert("O arquivo GPX parece estar corrompido ou é inválido.");
-          setGpxLoading(false);
-          return;
-        }
-
-        const trackPoints = xmlDoc.getElementsByTagName("trkpt");
-        if (trackPoints.length > 0) {
-          const coordinates = Array.from(trackPoints).map(pt => {
-            const lon = parseFloat(pt.getAttribute("lon") || "0");
-            const lat = parseFloat(pt.getAttribute("lat") || "0");
-            const eleNode = pt.getElementsByTagName("ele")[0];
-            const ele = eleNode && eleNode.textContent ? parseFloat(eleNode.textContent) : 0;
-            return [lon, lat, ele];
-          });
-          
-          geojson = {
-            type: "FeatureCollection",
-            features: [
-              {
-                type: "Feature",
-                geometry: {
-                  type: "LineString",
-                  coordinates
-                },
-                properties: { name: gpxFile.name }
-              }
-            ]
-          };
-        } else {
-          alert("Nenhuma coordenada encontrada neste arquivo GPX.");
-          setGpxLoading(false);
-          return;
-        }
+        geojson = gpxTextToGeoJson(text, gpxFile.name);
       } else {
         // Tentar parsear como GeoJSON (JSON normal)
         try {
@@ -79,6 +41,12 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
           setGpxLoading(false);
           return;
         }
+      }
+
+      if (!normalizeTrailGeoJson(geojson)) {
+        alert("O arquivo não contém um percurso ou ponto geográfico válido.");
+        setGpxLoading(false);
+        return;
       }
 
       // Avoid 'upsert' without a unique constraint on 'agenda_id'
@@ -126,13 +94,14 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
 
       <div className="p-6 space-y-4">
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-          <p className="text-xs text-blue-700">Faça o upload do arquivo JSON de coordenadas gerado pelo GPS do guia para manter o percurso oficial registrado na trilha.</p>
+          <p className="text-xs text-blue-700">Envie o GPX original do guia ou um GeoJSON. Trilhas, rotas e pontos marcados no arquivo (início, cachoeiras, mirantes e chegada) serão preservados no mapa 3D. Use somente fotos autorizadas nos pontos.</p>
         </div>
 
         <input 
           type="file" 
           ref={fileInputRef} 
           onChange={handleGpxSelect}
+          accept=".gpx,.geojson,.json,application/gpx+xml,application/geo+json,application/json"
           className="hidden" 
         />
         

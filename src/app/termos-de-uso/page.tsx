@@ -127,12 +127,12 @@ export default function TermosDeUso() {
   const router = useRouter();
 
   return (
-    <main className="min-h-screen bg-[#071421] px-4 py-10 text-slate-200 sm:px-6 md:py-16">
-      <div className="mx-auto max-w-5xl">
+    <main className="site-page site-legal-page min-h-screen bg-[#F4F1E9] px-4 pb-10 pt-28 text-[#132431] sm:px-6 md:pt-32">
+      <div className="site-legal-shell mx-auto max-w-5xl">
         <button
           type="button"
           onClick={() => router.back()}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white"
+          className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#DEDCD4] bg-white px-4 py-2 text-sm font-bold text-[#53615D] transition hover:bg-[#EBE8E0] hover:text-[#132431]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
@@ -140,22 +140,23 @@ export default function TermosDeUso() {
         <motion.header
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-[2rem] border border-white/10 bg-[linear-gradient(145deg,#0B2540,#102F4D)] p-6 shadow-2xl sm:p-9"
+          className="site-legal-hero overflow-hidden rounded-[2rem] border border-[#DEDCD4] bg-[#ebe8e0] p-6 shadow-sm sm:p-9"
         >
+          <div className="site-legal-map-art" aria-hidden="true"><span /><span /><span /><i /></div>
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-3xl">
-              <p className="text-[10px] font-black uppercase tracking-[0.24em] text-orange-300">
+              <p className="text-[10px] font-black uppercase tracking-[0.24em] text-[#B94912]">
                 Documento jurídico e transparência
               </p>
-              <h1 className="mt-3 text-3xl font-black leading-tight text-white sm:text-5xl">
+              <h1 className="mt-3 text-3xl font-black leading-tight text-[#132431] sm:text-5xl">
                 Termos de Uso, Privacidade e Cancelamento
               </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-blue-100/75 sm:text-base">
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#53615D] sm:text-base">
                 Regras aplicáveis ao site, compras, atividades, dados pessoais,
                 documentos e benefícios da Mais Trilha Menos Estresse.
               </p>
             </div>
-            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/10 text-orange-300">
+            <span className="site-legal-seal grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#EBE8E0] text-[#B94912]">
               <Scale className="h-8 w-8" />
             </span>
           </div>
@@ -166,7 +167,18 @@ export default function TermosDeUso() {
           </div>
         </motion.header>
 
-        <section className="mt-6 rounded-[2rem] border border-orange-300/25 bg-[#FFF4E8] p-6 text-slate-800 shadow-xl sm:p-8">
+        <div className="site-legal-layout">
+          <nav className="site-legal-index" aria-label="Índice dos termos">
+            <p>Índice</p>
+            <a href="#reservas">Reservas</a>
+            <a href="#cancelamento">Cancelamento</a>
+            <a href="#privacidade">Privacidade</a>
+            <a href="#cookies">Cookies</a>
+            <a href="#contato">Contato</a>
+          </nav>
+          <div className="site-legal-content">
+
+        <section id="cancelamento" className="mt-6 rounded-[2rem] border border-orange-300/25 bg-[#FFF4E8] p-6 text-slate-800 shadow-sm sm:p-8">
           <div className="flex items-start gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-orange-100 text-[#B94F1E]">
               <RefreshCw className="h-6 w-6" />
@@ -208,7 +220,7 @@ export default function TermosDeUso() {
 
           <div className="mt-5 flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <ReceiptText className="mt-0.5 h-5 w-5 shrink-0" />
-            <p className="text-xs leading-relaxed">
+            <p className="text-sm leading-relaxed">
               Custos descontados deverão ser individualizáveis, proporcionais e comprováveis quando
               solicitados. Se algum fornecedor devolver posteriormente um valor, ele será repassado
               ao participante. Qualquer saldo remanescente será restituído.
@@ -216,12 +228,12 @@ export default function TermosDeUso() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-[2rem] border border-emerald-300/20 bg-emerald-950/35 p-6 sm:p-8">
+        <section id="privacidade" className="mt-6 rounded-[2rem] border border-emerald-300/20 bg-[#e9eee2] p-6 sm:p-8">
           <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-emerald-300" />
+            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-[#47613f]" />
             <div>
-              <h2 className="text-xl font-black text-white">Política de Privacidade</h2>
-              <p className="mt-2 text-sm leading-relaxed text-emerald-50/75">
+              <h2 className="text-xl font-black text-[#132431]">Política de Privacidade</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#53615D]">
                 Tratamos dados para cadastro, compra, segurança, seguro, comunicação, documentos,
                 álbuns e cumprimento de obrigações. Dados de saúde e características faciais, quando
                 usados, recebem tratamento restrito e finalidade específica.
@@ -246,7 +258,7 @@ export default function TermosDeUso() {
               text="Confirmação, acesso, correção, informação, oposição, revogação de consentimento, revisão e eliminação quando legalmente cabível."
             />
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-emerald-50/60">
+          <p className="mt-4 text-xs leading-relaxed text-[#53615D]">
             Armazenamento e fornecedores de tecnologia podem envolver tratamento fora do Brasil,
             com adoção das salvaguardas exigidas. Solicitações devem ser enviadas ao canal oficial.
           </p>
@@ -256,21 +268,22 @@ export default function TermosDeUso() {
           {TERMS_SECTIONS.map((section, index) => (
             <motion.section
               key={section.title}
+              id={index === 2 ? "reservas" : index === 12 ? "contato" : index === 13 ? "cookies" : undefined}
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.15 }}
               transition={{ delay: Math.min(index * 0.025, 0.18) }}
-              className="rounded-3xl border border-white/10 bg-white/[0.055] p-6"
+              className="rounded-3xl border border-[#DEDCD4] bg-white/[0.055] p-6"
             >
-              <h2 className="text-lg font-black text-white">{section.title}</h2>
-              <div className="mt-3 space-y-3 text-sm leading-relaxed text-slate-300">
+              <h2 className="text-lg font-black text-[#132431]">{section.title}</h2>
+              <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#53615D]">
                 {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </div>
             </motion.section>
           ))}
         </div>
 
-        <section className="mt-6 flex gap-3 rounded-3xl border border-amber-300/20 bg-amber-300/10 p-5 text-amber-50">
+        <section className="mt-6 flex gap-3 rounded-3xl border border-amber-300/20 bg-amber-300/10 p-5 text-[#775523]">
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
           <p className="text-xs leading-relaxed">
             Condições específicas de uma atividade devem ser apresentadas antes da compra. Nenhuma
@@ -279,22 +292,24 @@ export default function TermosDeUso() {
           </p>
         </section>
 
-        <section className="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-5">
-          <h2 className="text-sm font-black text-white">Referências legais principais</h2>
+        <section className="mt-6 rounded-3xl border border-[#DEDCD4] bg-white/[0.04] p-5">
+          <h2 className="text-sm font-black text-[#132431]">Referências legais principais</h2>
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
-            <a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank" rel="noreferrer" className="rounded-full border border-white/10 px-3 py-2 text-blue-100 hover:bg-white/10">Código de Defesa do Consumidor</a>
-            <a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm" target="_blank" rel="noreferrer" className="rounded-full border border-white/10 px-3 py-2 text-blue-100 hover:bg-white/10">Decreto do Comércio Eletrônico</a>
-            <a href="https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noreferrer" className="rounded-full border border-white/10 px-3 py-2 text-blue-100 hover:bg-white/10">Lei Geral de Proteção de Dados</a>
+            <a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank" rel="noreferrer" className="rounded-full border border-[#DEDCD4] px-3 py-2 text-[#132431] hover:bg-[#EBE8E0]">Código de Defesa do Consumidor</a>
+            <a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm" target="_blank" rel="noreferrer" className="rounded-full border border-[#DEDCD4] px-3 py-2 text-[#132431] hover:bg-[#EBE8E0]">Decreto do Comércio Eletrônico</a>
+            <a href="https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noreferrer" className="rounded-full border border-[#DEDCD4] px-3 py-2 text-[#132431] hover:bg-[#EBE8E0]">Lei Geral de Proteção de Dados</a>
           </div>
           <Link
             href="/politica-de-cookies"
-            className="mt-4 inline-flex min-h-11 items-center rounded-full border border-orange-300/30 px-4 py-2 text-xs font-black text-orange-200 transition hover:bg-orange-300/10"
+            className="mt-4 inline-flex min-h-11 items-center rounded-full border border-orange-300/30 px-4 py-2 text-xs font-black text-[#B94912] transition hover:bg-orange-300/10"
           >
             Consultar a Política de Cookies
           </Link>
         </section>
+          </div>
+        </div>
 
-        <footer className="py-10 text-center text-xs text-slate-500">
+        <footer className="site-legal-footer py-10 text-center text-xs text-slate-500">
           <p>© {new Date().getFullYear()} Mais Trilha Menos Estresse. Todos os direitos reservados.</p>
           <p className="mt-2">Versão {DOCUMENT_VERSION} · Legislação brasileira</p>
         </footer>
@@ -305,10 +320,10 @@ export default function TermosDeUso() {
 
 function InfoCard({ icon: Icon, label, value }: { icon: typeof FileText; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4">
-      <Icon className="h-4 w-4 text-orange-300" />
-      <p className="mt-2 text-[9px] font-black uppercase tracking-wider text-blue-100/50">{label}</p>
-      <p className="mt-1 break-words text-xs font-bold text-white">{value}</p>
+    <div className="rounded-2xl border border-[#DEDCD4] bg-white/[0.07] p-4">
+      <Icon className="h-4 w-4 text-[#B94912]" />
+      <p className="mt-2 text-[9px] font-black uppercase tracking-wider text-[#53615D]">{label}</p>
+      <p className="mt-1 break-words text-xs font-bold text-[#132431]">{value}</p>
     </div>
   );
 }
@@ -330,10 +345,10 @@ function CancellationRow({ title, badge, text }: { title: string; badge: string;
 
 function PrivacyCard({ title, text }: { title: string; text: string }) {
   return (
-    <article className="rounded-2xl border border-emerald-200/10 bg-black/10 p-4">
-      <Database className="h-4 w-4 text-emerald-300" />
-      <h3 className="mt-2 text-sm font-black text-white">{title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-emerald-50/65">{text}</p>
+    <article className="rounded-2xl border border-emerald-200/10 bg-white p-4">
+      <Database className="h-4 w-4 text-[#47613f]" />
+      <h3 className="mt-2 text-sm font-black text-[#132431]">{title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-[#53615D]">{text}</p>
     </article>
   );
 }

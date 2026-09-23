@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, Cookie, Database, Globe2, Radio, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { CookieSettingsButton } from "@/components/site/SiteFooter";
 
 export const metadata: Metadata = {
   title: "Política de Cookies | Mais Trilha Menos Estresse",
@@ -13,30 +14,30 @@ const VERSION = "2026.07.29-2";
 
 export default function PoliticaDeCookiesPage() {
   return (
-    <main className="min-h-screen bg-[#071421] px-4 py-10 text-slate-200 sm:px-6 md:py-16">
+    <main className="site-page min-h-screen bg-[#F4F1E9] px-4 pb-10 pt-28 text-[#132431] sm:px-6 md:pt-32">
       <div className="mx-auto max-w-4xl">
         <Link
           href="/"
-          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-slate-300 transition hover:bg-white/10 hover:text-white"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#DEDCD4] bg-white px-4 py-2 text-sm font-bold text-[#53615D] transition hover:bg-[#EBE8E0] hover:text-[#132431]"
         >
           <ArrowLeft className="h-4 w-4" /> Voltar ao site
         </Link>
 
-        <header className="rounded-[2rem] border border-white/10 bg-[linear-gradient(145deg,#0B2540,#102F4D)] p-6 shadow-2xl sm:p-9">
+        <header className="rounded-[2rem] border border-[#DEDCD4] bg-[#ebe8e0] p-6 shadow-sm sm:p-9">
           <div className="flex items-start gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-300/15 text-orange-300">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-300/15 text-[#B94912]">
               <Cookie className="h-7 w-7" />
             </span>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-orange-300">
+              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-[#B94912]">
                 Transparência e controle
               </p>
-              <h1 className="mt-2 text-3xl font-black text-white sm:text-5xl">Política de Cookies</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-blue-100/75 sm:text-base">
+              <h1 className="mt-2 text-3xl font-black text-[#132431] sm:text-5xl">Política de Cookies</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#53615D] sm:text-base">
                 Esta política explica quais tecnologias ficam no seu aparelho, por que são usadas e
                 como você pode aceitar, recusar ou retirar sua escolha.
               </p>
-              <p className="mt-4 text-xs font-bold text-blue-100/55">Versão {VERSION}</p>
+              <p className="mt-4 text-xs font-bold text-[#53615D]">Versão {VERSION}</p>
             </div>
           </div>
         </header>
@@ -113,12 +114,12 @@ export default function PoliticaDeCookiesPage() {
           </TextSection>
         </div>
 
-        <section className="mt-6 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.055]">
-          <div className="flex items-start gap-3 border-b border-white/10 p-6">
-            <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+        <section className="mt-6 overflow-hidden rounded-3xl border border-[#DEDCD4] bg-white/[0.055]">
+          <div className="flex items-start gap-3 border-b border-[#DEDCD4] p-6">
+            <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-[#B94912]" />
             <div>
-              <h2 className="font-black text-white">Inventário de tecnologias</h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-300">
+              <h2 className="font-black text-[#132431]">Inventário de tecnologias</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#53615D]">
                 Relação objetiva do que pode permanecer no navegador. A duração efetiva pode ser
                 menor se o usuário sair da conta, limpar o aparelho ou remover os downloads.
               </p>
@@ -126,7 +127,7 @@ export default function PoliticaDeCookiesPage() {
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-[760px] w-full text-left text-xs">
-              <thead className="bg-white/[0.045] text-blue-100">
+              <thead className="bg-white/[0.045] text-[#132431]">
                 <tr>
                   <th className="px-5 py-3 font-black">Tecnologia</th>
                   <th className="px-5 py-3 font-black">Fornecedor</th>
@@ -135,7 +136,7 @@ export default function PoliticaDeCookiesPage() {
                   <th className="px-5 py-3 font-black">Prazo</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10 text-slate-300">
+              <tbody className="divide-y divide-white/10 text-[#53615D]">
                 <InventoryRow name="mt_cookie_consent" provider="Mais Trilha" category="Necessário" purpose="Preferências e comprovante local" duration="Até 180 dias" />
                 <InventoryRow name="sb-… / sessão" provider="Supabase" category="Necessário" purpose="Login, sessão e segurança" duration="Sessão/renovação técnica" />
                 <InventoryRow name="_ga / _ga_*" provider="Google Analytics" category="Opcional" purpose="Medição das páginas públicas" duration="Até 180 dias" />
@@ -146,23 +147,24 @@ export default function PoliticaDeCookiesPage() {
 
         <section className="mt-6 rounded-3xl border border-orange-300/20 bg-orange-300/10 p-5">
           <div className="flex items-start gap-3">
-            <SlidersHorizontal className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+            <SlidersHorizontal className="mt-0.5 h-5 w-5 shrink-0 text-[#B94912]" />
             <div>
-              <h2 className="font-black text-white">Sua escolha permanece disponível</h2>
-              <p className="mt-1 text-sm leading-relaxed text-orange-50/70">
+              <h2 className="font-black text-[#132431]">Sua escolha permanece disponível</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#53615D]">
                 Feche esta página e use o botão “Privacidade” no canto inferior para abrir a central de
                 preferências.
               </p>
+              <CookieSettingsButton className="mt-4 min-h-11 rounded-xl bg-[#101C29] px-5 py-2 text-sm font-black text-white transition hover:bg-[#172B3F]" />
             </div>
           </div>
         </section>
 
         <footer className="py-10 text-center text-xs text-slate-500">
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/termos-de-uso" className="font-bold text-blue-100/70 underline underline-offset-4">
+            <Link href="/termos-de-uso" className="font-bold text-[#132431]/70 underline underline-offset-4">
               Termos de Uso e Privacidade
             </Link>
-            <Link href="/" className="font-bold text-blue-100/70 underline underline-offset-4">
+            <Link href="/" className="font-bold text-[#132431]/70 underline underline-offset-4">
               Página inicial
             </Link>
           </div>
@@ -185,27 +187,27 @@ function PolicyCard({
   text: string;
 }) {
   return (
-    <article className="rounded-3xl border border-white/10 bg-white/[0.055] p-5">
+    <article className="rounded-3xl border border-[#DEDCD4] bg-white/[0.055] p-5">
       <div className="flex items-center justify-between gap-3">
-        <Icon className="h-5 w-5 text-orange-300" />
-        <span className="rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-wide text-blue-100">
+        <Icon className="h-5 w-5 text-[#B94912]" />
+        <span className="rounded-full bg-[#EBE8E0] px-3 py-1 text-[9px] font-black uppercase tracking-wide text-[#132431]">
           {status}
         </span>
       </div>
-      <h2 className="mt-4 text-lg font-black text-white">{title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-slate-300">{text}</p>
+      <h2 className="mt-4 text-lg font-black text-[#132431]">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-[#53615D]">{text}</p>
     </article>
   );
 }
 
 function TextSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-3xl border border-white/10 bg-white/[0.055] p-6">
+    <section className="rounded-3xl border border-[#DEDCD4] bg-white/[0.055] p-6">
       <div className="flex items-start gap-3">
-        <Database className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+        <Database className="mt-0.5 h-5 w-5 shrink-0 text-[#B94912]" />
         <div>
-          <h2 className="font-black text-white">{title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">{children}</p>
+          <h2 className="font-black text-[#132431]">{title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#53615D]">{children}</p>
         </div>
       </div>
     </section>
@@ -227,7 +229,7 @@ function InventoryRow({
 }) {
   return (
     <tr>
-      <td className="px-5 py-3 font-mono text-[11px] text-orange-200">{name}</td>
+      <td className="px-5 py-3 font-mono text-[11px] text-[#B94912]">{name}</td>
       <td className="px-5 py-3">{provider}</td>
       <td className="px-5 py-3">{category}</td>
       <td className="px-5 py-3">{purpose}</td>

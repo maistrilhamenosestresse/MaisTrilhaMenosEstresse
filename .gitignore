@@ -16,6 +16,7 @@
 
 # Documentos gerados e estratégias internas ficam somente no computador
 /output/
+/design-references/
 /scripts/generate-admin-manual-pdf.py
 /scripts/generate-sales-funnel-strategy-pdf.py
 /scripts/qa-admin-manual-pdf.py

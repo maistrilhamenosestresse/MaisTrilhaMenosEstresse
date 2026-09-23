@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
-import { ShoppingCart, Trash2, ChevronLeft, ShieldCheck, MapPin, Users, ChevronDown, ChevronUp } from "lucide-react";
+import Image from "next/image";
+import { whatsappUrl } from "@/components/site/site-data";
+import { ShoppingCart, Trash2, ChevronLeft, ShieldCheck, MapPin, Users, ChevronDown, ChevronUp, Backpack } from "lucide-react";
 
 export default function CarrinhoPage() {
   const router = useRouter();
@@ -61,40 +63,44 @@ export default function CarrinhoPage() {
   const cartTotalGross = cartNetTotal;
 
   return (
-    <div className="min-h-screen bg-[#0F1722] text-white font-sans pb-32 lg:pb-12">
-      <div className="fixed top-[-10%] left-[-10%] w-[60%] h-[60%] bg-[#F17B37] rounded-full blur-[180px] opacity-10 pointer-events-none" />
+    <div className="site-page site-cart min-h-screen bg-[#F4F1E9] text-[#132431] font-sans pb-20">
       
-      <header className="px-6 pt-16 pb-6 relative z-10 border-b border-white/5 bg-[#0F1722]/80 backdrop-blur-xl sticky top-0">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+      <header className="site-cart-header px-6 pt-12 pb-6 relative">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-8">
           <div className="flex items-center gap-4">
-            <button onClick={() => router.push('/agenda')} className="bg-white/5 p-3 rounded-xl border border-white/10 hover:bg-white/10 transition group">
-              <ChevronLeft className="h-5 w-5 text-gray-400 group-hover:text-white transition" />
+            <button onClick={() => router.push('/agenda')} className="bg-white p-3 rounded-xl border border-[#DEDCD4] hover:bg-[#EBE8E0] transition group">
+              <ChevronLeft className="h-5 w-5 text-[#53615D] group-hover:text-[#132431] transition" />
             </button>
             <div>
               <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight flex items-center gap-3">
-                Meu Carrinho
+                Sua próxima aventura está aqui.
               </h1>
-              <p className="text-gray-400 text-sm mt-1">{getTotalQuantity()} {getTotalQuantity() === 1 ? 'experiência selecionada' : 'experiências selecionadas'}</p>
+              <p className="text-[#53615D] text-sm mt-4">{items.length} {items.length === 1 ? 'aventura' : 'aventuras'} · {getTotalQuantity()} {getTotalQuantity() === 1 ? 'vaga selecionada' : 'vagas selecionadas'}</p>
             </div>
           </div>
+          <ol className="site-commerce-steps" aria-label="Etapas da reserva">
+            <li aria-current="step"><span>1</span><small>Carrinho</small></li>
+            <li><span>2</span><small>Identificação</small></li>
+            <li><span>3</span><small>Pagamento</small></li>
+          </ol>
         </div>
       </header>
 
       <div className="max-w-6xl mx-auto px-6 mt-8 relative z-10">
         {items.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white/5 border border-white/10 rounded-3xl p-12 text-center shadow-2xl backdrop-blur-sm max-w-2xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white border border-[#DEDCD4] rounded-3xl p-12 text-center shadow-sm  max-w-2xl mx-auto">
             <ShoppingCart className="h-16 w-16 text-gray-500 mx-auto mb-6 opacity-50" />
-            <h2 className="text-2xl font-bold mb-3 text-white">Sua mochila está vazia</h2>
-            <p className="text-gray-400 mb-8 max-w-sm mx-auto">Adicione algumas trilhas ao carrinho para começar sua próxima grande aventura.</p>
+            <h2 className="text-2xl font-bold mb-3 text-[#132431]">Sua mochila está vazia</h2>
+            <p className="text-[#53615D] mb-8 max-w-sm mx-auto">Adicione algumas trilhas ao carrinho para começar sua próxima grande aventura.</p>
             <button 
               onClick={() => router.push('/agenda')}
-              className="bg-[#F17B37] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#d9682b] transition shadow-[0_0_20px_rgba(241,123,55,0.3)] hover:shadow-[0_0_30px_rgba(241,123,55,0.5)] active:scale-95"
+              className="bg-[#F17B37] text-[#132431] px-8 py-4 rounded-xl font-bold hover:bg-[#d9682b] transition shadow-[0_0_20px_rgba(241,123,55,0.3)] hover:shadow-[0_0_30px_rgba(241,123,55,0.5)] active:scale-95"
             >
               Explorar Trilhas
             </button>
           </motion.div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div className="site-cart-grid grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
             
             {/* Coluna da Esquerda (Itens) */}
             <div className="lg:col-span-2 space-y-6">
@@ -103,32 +109,35 @@ export default function CarrinhoPage() {
                   key={item.agendaId}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-white/5 border border-white/10 rounded-3xl p-5 md:p-8 shadow-xl flex flex-col gap-6 backdrop-blur-sm relative overflow-hidden"
+                  className="site-cart-item bg-white border border-[#DEDCD4] rounded-3xl p-5 md:p-8 shadow-sm flex flex-col gap-6 relative overflow-hidden"
                 >
-                  <div className="absolute top-0 left-0 w-2 h-full bg-[#F17B37]" />
+                  {item.imageUrl && <Image src={item.imageUrl} alt={item.title} width={640} height={260} className="h-40 w-full rounded-xl object-cover" />}
                   
                   <div className="flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
                     <div className="flex-1">
-                      <span className="bg-white/10 text-gray-300 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-3 inline-block">Trilha</span>
-                      <h3 className="font-extrabold text-xl md:text-2xl text-white mb-2 leading-tight">{item.title}</h3>
-                      <p className="text-sm text-gray-400 flex items-center gap-2">
+                      <span className="bg-[#EBE8E0] text-[#53615D] text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-3 inline-block">Trilha</span>
+                      <h3 className="font-extrabold text-xl md:text-2xl text-[#132431] mb-2 leading-tight">{item.title}</h3>
+                      <p className="text-sm text-[#53615D] flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-[#F17B37]" /> {item.date}
                       </p>
                     </div>
                     
                     <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
-                      <div className="flex items-center gap-1 bg-[#0F1722] p-1.5 rounded-2xl border border-white/10 shadow-inner">
+                      <div className="flex items-center gap-1 bg-[#F4F1E9] p-1.5 rounded-2xl border border-[#DEDCD4] shadow-inner">
                         <button 
                           onClick={() => updateQuantity(item.agendaId, Math.max(1, item.quantity - 1))}
-                          className="p-3 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition"
+                          aria-label={`Diminuir participantes de ${item.title}`}
+                          disabled={item.quantity <= 1}
+                          className="p-3 text-[#53615D] hover:text-[#132431] hover:bg-white rounded-xl transition"
                         >
                           -
                         </button>
                         <span className="font-black w-8 text-center text-lg">{item.quantity}</span>
                         <button 
                           onClick={() => updateQuantity(item.agendaId, item.quantity + 1)}
-                          disabled={item.quantity >= (item.availableSpots || 100)}
-                          className="p-3 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition disabled:opacity-30 disabled:cursor-not-allowed"
+                          aria-label={`Aumentar participantes de ${item.title}`}
+                          disabled={item.quantity >= item.availableSpots}
+                          className="p-3 text-[#53615D] hover:text-[#132431] hover:bg-white rounded-xl transition disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                           +
                         </button>
@@ -136,13 +145,14 @@ export default function CarrinhoPage() {
                       
                       <div className="text-right min-w-[100px]">
                         <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1">Valor da trilha</p>
-                        <p className="font-black text-white text-xl">R$ {(item.price * item.quantity).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        <p className="font-black text-[#132431] text-xl">R$ {(item.price * item.quantity).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                       </div>
                       
                       <button 
                         onClick={() => removeItem(item.agendaId)}
                         className="p-3 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition"
                         title="Remover Item"
+                        aria-label={`Remover ${item.title} do carrinho`}
                       >
                         <Trash2 className="h-5 w-5" />
                       </button>
@@ -150,23 +160,23 @@ export default function CarrinhoPage() {
                   </div>
 
                   {item.quantity > 1 && (
-                    <div className="bg-[#0F1722]/50 border border-white/5 rounded-2xl overflow-hidden transition-all mt-2">
+                    <div className="bg-[#F4F1E9]/50 border border-[#DEDCD4] rounded-2xl overflow-hidden transition-all mt-2">
                       <button 
                         onClick={() => toggleDeps(item.agendaId)}
-                        className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition"
+                        className="w-full flex items-center justify-between p-4 hover:bg-white transition"
                       >
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-[#F17B37]/10 flex items-center justify-center">
                             <Users className="text-[#F17B37] h-5 w-5" />
                           </div>
                           <div className="text-left">
-                            <h4 className="font-bold text-sm text-gray-200">Acompanhantes ({item.quantity - 1})</h4>
+                            <h4 className="font-bold text-sm text-[#132431]">Acompanhantes ({item.quantity - 1})</h4>
                             <p className="text-xs text-red-400 font-medium">
                               {item.dependents?.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14) ? '⚠ Preenchimento pendente' : '✅ Todos preenchidos'}
                             </p>
                           </div>
                         </div>
-                        {expandedDeps[item.agendaId] ? <ChevronUp className="text-gray-400" /> : <ChevronDown className="text-gray-400" />}
+                        {expandedDeps[item.agendaId] ? <ChevronUp className="text-[#53615D]" /> : <ChevronDown className="text-[#53615D]" />}
                       </button>
 
                       <AnimatePresence>
@@ -175,41 +185,41 @@ export default function CarrinhoPage() {
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: "auto", opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
-                            className="px-4 pb-4 space-y-4 border-t border-white/5 pt-4"
+                            className="px-4 pb-4 space-y-4 border-t border-[#DEDCD4] pt-4"
                           >
-                            <p className="text-xs text-gray-400 mb-2">1 vaga é sua (Titular). Preencha os dados abaixo para gerar os tickets dos amigos.</p>
+                            <p className="text-xs text-[#53615D] mb-2">1 vaga é sua (Titular). Preencha os dados abaixo para gerar os tickets dos amigos.</p>
                             {item.dependents?.map((dep, idx) => (
-                              <div key={idx} className="flex flex-col md:flex-row gap-3 bg-white/5 p-4 rounded-xl border border-white/5">
+                              <div key={idx} className="flex flex-col md:flex-row gap-3 bg-white p-4 rounded-xl border border-[#DEDCD4]">
                                 <div className="flex-1 relative">
-                                  <label className="block text-[10px] font-bold text-gray-400 mb-1.5 uppercase tracking-wider">CPF</label>
+                                  <label className="block text-[10px] font-bold text-[#53615D] mb-1.5 uppercase tracking-wider">CPF</label>
                                   <input 
                                     type="text" 
                                     value={dep.cpf || ''}
                                     maxLength={14}
                                     onChange={(e) => handleCpfChange(item.agendaId, idx, e.target.value)}
                                     placeholder="000.000.000-00"
-                                    className="w-full p-3 bg-[#0F1722] border border-white/10 rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
+                                    className="w-full p-3 bg-[#F4F1E9] border border-[#DEDCD4] rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
                                   />
                                 </div>
                                 <div className="flex-[1.5]">
-                                  <label className="block text-[10px] font-bold text-gray-400 mb-1.5 uppercase tracking-wider">Nome Completo</label>
+                                  <label className="block text-[10px] font-bold text-[#53615D] mb-1.5 uppercase tracking-wider">Nome Completo</label>
                                   <input 
                                     type="text" 
                                     value={dep.name || ''}
                                     onChange={(e) => updateDependent(item.agendaId, idx, 'name', e.target.value)}
                                     placeholder="Nome do acompanhante"
-                                    className="w-full p-3 bg-[#0F1722] border border-white/10 rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
+                                    className="w-full p-3 bg-[#F4F1E9] border border-[#DEDCD4] rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
                                   />
                                 </div>
                                 <div className="flex-1">
-                                  <label className="block text-[10px] font-bold text-gray-400 mb-1.5 uppercase tracking-wider">WhatsApp</label>
+                                  <label className="block text-[10px] font-bold text-[#53615D] mb-1.5 uppercase tracking-wider">WhatsApp</label>
                                   <input 
                                     type="text" 
                                     value={dep.phone || ''}
                                     maxLength={15}
                                     onChange={(e) => handlePhoneChange(item.agendaId, idx, e.target.value)}
                                     placeholder="(00) 00000-0000"
-                                    className="w-full p-3 bg-[#0F1722] border border-white/10 rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
+                                    className="w-full p-3 bg-[#F4F1E9] border border-[#DEDCD4] rounded-lg focus:ring-1 focus:ring-[#F17B37] outline-none text-sm transition"
                                   />
                                 </div>
                               </div>
@@ -222,10 +232,10 @@ export default function CarrinhoPage() {
                 </motion.div>
               ))}
               
-              <div className="hidden lg:block">
+              <div>
                  <button 
                     onClick={() => router.push('/agenda')}
-                    className="mt-4 px-6 py-4 bg-white/5 text-white rounded-2xl font-bold hover:bg-white/10 transition border border-white/10 inline-block"
+                    className="mt-4 px-6 py-4 bg-white text-[#132431] rounded-2xl font-bold hover:bg-[#EBE8E0] transition border border-[#DEDCD4] inline-block"
                   >
                     + Adicionar mais trilhas
                   </button>
@@ -234,20 +244,20 @@ export default function CarrinhoPage() {
 
             {/* Coluna da Direita (Sidebar Desktop / Rodapé Mobile) */}
             <div className="lg:col-span-1">
-              <div className="bg-white/5 border border-white/10 rounded-3xl p-6 md:p-8 backdrop-blur-md sticky top-32 lg:shadow-2xl">
-                <h3 className="text-xl font-bold mb-6 hidden lg:block">Resumo da Compra</h3>
+              <div className="site-order-summary">
+                <h3 className="text-xl font-bold mb-6">Resumo da reserva</h3>
                 
-                <div className="hidden lg:flex justify-between items-center mb-4 text-gray-400 text-sm">
+                <div className="hidden lg:flex justify-between items-center mb-4 text-[#53615D] text-sm">
                   <span>Valor das trilhas ({getTotalQuantity()} itens)</span>
                   <span>R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
                 
-                <div className="hidden lg:block border-t border-white/10 my-4"></div>
+                <div className="hidden lg:block border-t border-[#DEDCD4] my-4"></div>
 
                 <div className="flex items-center justify-between gap-8 mb-6">
                   <div>
-                    <span className="text-xs text-gray-400 uppercase tracking-widest font-bold block mb-1">Total a partir de (Pix)</span>
-                    <p className="text-2xl md:text-4xl font-black text-white leading-none">R$ {cartTotalGross.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                    <span className="text-xs text-[#53615D] uppercase tracking-widest font-bold block mb-1">Total a partir de (Pix)</span>
+                    <p className="text-2xl md:text-4xl font-black text-[#132431] leading-none">R$ {cartTotalGross.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
                   <div className="lg:hidden">
                     {hasMissingDependents && (
@@ -267,19 +277,20 @@ export default function CarrinhoPage() {
                 <div className="flex lg:flex-col gap-3">
                   <button 
                     onClick={() => router.push('/agenda')}
-                    className="flex-1 lg:hidden px-4 py-4 bg-white/5 text-white rounded-2xl font-bold hover:bg-white/10 transition border border-white/10 text-sm"
+                    className="flex-1 lg:hidden px-4 py-4 bg-white text-[#132431] rounded-2xl font-bold hover:bg-[#EBE8E0] transition border border-[#DEDCD4] text-sm"
                   >
                     Voltar
                   </button>
                   <button 
                     onClick={() => router.push('/checkout')}
                     disabled={hasMissingDependents}
-                    className="flex-[2] lg:w-full bg-gradient-to-r from-[#25D366] to-[#20b858] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] shadow-[0_0_20px_rgba(37,211,102,0.2)] hover:shadow-[0_0_30px_rgba(37,211,102,0.4)] transition disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed text-lg"
+                    className="flex-[2] lg:w-full bg-[#F47C2C] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] shadow-[0_0_20px_rgba(37,211,102,0.2)] hover:shadow-[0_0_30px_rgba(37,211,102,0.4)] transition disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed text-lg"
                   >
                     <ShieldCheck className="h-6 w-6" />
-                    Ir para Pagamento
+                    Continuar reserva
                   </button>
                 </div>
+                <a href={whatsappUrl} target="_blank" rel="noreferrer" className="site-button site-button-secondary mt-4 w-full">Dúvidas? Fale com a equipe</a>
               </div>
             </div>
             
@@ -290,8 +301,7 @@ export default function CarrinhoPage() {
         )}
       </div>
       
-      {/* Ajuste mobile: O bloco acima não é "fixed" mais, ele desce naturalmente. 
-          Se preferir fixed no mobile, descomente o bloco abaixo. */}
+      <div className="site-cart-backpack" aria-hidden="true"><Backpack /><p>Pronto para<br />a próxima história.<i /></p></div>
       
     </div>
   );

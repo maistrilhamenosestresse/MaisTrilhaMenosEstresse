@@ -1238,6 +1238,28 @@ export default function AdminPage() {
             {/* --- VISÃO DAS TRILHAS --- */}
             {mainTab === 'trilhas' && (
               <motion.div key="trilhas" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
+                <section aria-label="Resumo operacional" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                  <button type="button" onClick={() => setMainTab('trilhas')} className="rounded-2xl border border-orange-100 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span className="text-[10px] font-black uppercase tracking-wide text-slate-400">Trilhas ativas</span>
+                    <strong className="mt-1 block text-2xl font-black text-[#071829]">{agendas.filter((agenda) => !isArchivedTrailDate(agenda.date)).length}</strong>
+                    <span className="mt-1 block text-[10px] font-bold text-[#D96224]">Gerenciar agenda</span>
+                  </button>
+                  <button type="button" onClick={() => setMainTab('reservas')} className="rounded-2xl border border-sky-100 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span className="text-[10px] font-black uppercase tracking-wide text-slate-400">Reservas</span>
+                    <strong className="mt-1 block text-2xl font-black text-[#071829]">{reservas.length}</strong>
+                    <span className="mt-1 block text-[10px] font-bold text-sky-700">Ver pagamentos</span>
+                  </button>
+                  <button type="button" onClick={() => setMainTab('clientes')} className="rounded-2xl border border-emerald-100 bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span className="text-[10px] font-black uppercase tracking-wide text-slate-400">Clientes</span>
+                    <strong className="mt-1 block text-2xl font-black text-[#071829]">{clients.length}</strong>
+                    <span className="mt-1 block text-[10px] font-bold text-emerald-700">Cadastros e contratos</span>
+                  </button>
+                  <button type="button" onClick={handleToggleMaintenance} disabled={isTogglingMaintenance} className={`rounded-2xl border p-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-wait sm:p-4 ${isMaintenance ? 'border-amber-200 bg-amber-50' : 'border-slate-200 bg-white'}`}>
+                    <span className="text-[10px] font-black uppercase tracking-wide text-slate-400">Site público</span>
+                    <strong className="mt-1 block text-sm font-black text-[#071829]">{isMaintenance ? 'Em manutenção' : 'Online'}</strong>
+                    <span className={`mt-2 block text-[10px] font-bold ${isMaintenance ? 'text-amber-700' : 'text-emerald-700'}`}>{isMaintenance ? 'Colocar no ar' : 'Pausar para edição'}</span>
+                  </button>
+                </section>
                 <AdminAgendasTab
                   agendas={agendas}
                   whatsappLink={whatsappLink}

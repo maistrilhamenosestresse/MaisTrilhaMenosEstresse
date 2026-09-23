@@ -10,6 +10,8 @@ import { Mail, KeyRound, CheckCircle2, Loader2, ArrowRight, User as UserIcon, Ar
 import { useCartStore } from "@/store/cartStore";
 import Image from "next/image";
 import { CancellationAcceptance } from "@/components/legal/CancellationAcceptance";
+import OrderSummary from "@/components/site/OrderSummary";
+import Link from "next/link";
 
 function CheckoutAuthContent() {
   const router = useRouter();
@@ -223,59 +225,66 @@ function CheckoutAuthContent() {
   };
 
   if (isInitializing) {
-    return <div className="min-h-screen bg-[#0F1722] flex items-center justify-center"><Loader2 className="animate-spin text-[#F17B37] w-8 h-8" /></div>;
+    return <div className="site-page min-h-screen bg-[#F4F1E9] flex items-center justify-center"><Loader2 className="animate-spin text-[#F17B37] w-8 h-8" /></div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#0F1722] text-white font-sans flex items-center justify-center p-4 relative overflow-hidden">
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#F17B37] rounded-full blur-[150px] opacity-5 pointer-events-none" />
-      
-      <div className="w-full max-w-lg relative z-10">
+    <main className="site-page site-checkout">
+      <div className="site-container site-section">
+        <header className="site-checkout-header mb-10"><div><p className="site-eyebrow">Sua reserva</p><h1>Falta pouco para a sua aventura.</h1><p className="site-description">Preencha as informações para garantir sua experiência.</p></div><p className="site-checkout-note" aria-hidden="true">Mais um passo<br />e a trilha começa.<i /></p></header>
+        <div className="site-checkout-grid">
+        <div className="min-w-0">
+        <ol className="site-steps" aria-label="Etapas da reserva">{['Identificação', 'Participantes', 'Pagamento'].map((label, index) => {
+          const current = step === 'email' || step === 'otp' ? 0 : step === 'cart' || step === 'edit' ? 1 : 2;
+          return <li key={label} aria-current={current === index ? 'step' : undefined}><span>{index + 1}</span>{label}</li>;
+        })}</ol>
         <AnimatePresence mode="wait">
           
           {/* Email Step */}
           {step === 'email' && (
-            <motion.form key="email" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleSendOtp} className="bg-white/5 border border-white/10 p-8 rounded-3xl backdrop-blur-md shadow-2xl relative">
-              <button type="button" onClick={() => router.push('/carrinho')} className="absolute top-6 left-6 text-gray-400 hover:text-white transition">
+            <motion.form key="email" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleSendOtp} className="bg-white border border-[#DEDCD4] p-8 rounded-3xl  shadow-sm relative">
+              <button type="button" onClick={() => router.push('/carrinho')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition">
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-8 mt-4">
                 <div className="w-16 h-16 bg-[#F17B37]/10 text-[#F17B37] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#F17B37]/20"><UserIcon className="h-7 w-7" /></div>
-                <h1 className="text-2xl font-bold mb-2">Checkout Seguro</h1>
-                <p className="text-gray-400 text-sm">Insira seu e-mail para continuar com a sua reserva.</p>
+                <h2 className="text-2xl font-bold mb-2">Vamos começar pelo seu e-mail.</h2>
+                <p className="text-[#53615D] text-sm">Insira seu e-mail para continuar com a sua reserva.</p>
               </div>
               <div className="mb-6">
+                <label htmlFor="checkout-email" className="mb-2 block text-sm font-semibold">Seu e-mail</label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-4 h-5 w-5 text-gray-400" />
-                  <input type="email" required value={email} onChange={e => { setEmail(e.target.value); setAuthError(''); }} className="w-full pl-12 p-4 bg-[#0F1722]/50 border border-white/10 rounded-2xl focus:ring-1 focus:ring-[#F17B37] outline-none transition-all placeholder-gray-600" placeholder="email@exemplo.com" />
+                  <Mail className="absolute left-4 top-4 h-5 w-5 text-[#53615D]" />
+                  <input id="checkout-email" autoComplete="email" type="email" required value={email} onChange={e => { setEmail(e.target.value); setAuthError(''); }} className="w-full pl-12 p-4 bg-[#F4F1E9]/50 border border-[#DEDCD4] rounded-2xl focus:ring-1 focus:ring-[#F17B37] outline-none transition-all placeholder-gray-600" placeholder="voce@exemplo.com" />
                 </div>
               </div>
               {authError && (
-                <div role="alert" aria-live="polite" className="mb-5 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <div role="alert" aria-live="polite" className="mb-5 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-800">
                   {authError}
                 </div>
               )}
-              <button type="submit" disabled={isLoading || !email} className="w-full bg-[#F17B37] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[#d9682b] transition disabled:opacity-50">
+              <button type="submit" disabled={isLoading || !email} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[#d9682b] transition disabled:opacity-50">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continuar <ArrowRight className="h-5 w-5" /></>}
               </button>
+              <Link href="/termos-de-uso" className="mt-5 block text-center text-sm underline">Privacidade e condições</Link>
             </motion.form>
           )}
 
           {/* OTP Step */}
           {step === 'otp' && (
-            <motion.form key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleVerifyOtp} className="bg-white/5 border border-white/10 p-8 rounded-3xl backdrop-blur-md shadow-2xl relative">
-              <button type="button" onClick={() => setStep('email')} className="absolute top-6 left-6 text-gray-400 hover:text-white transition">
+            <motion.form key="otp" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={handleVerifyOtp} className="bg-white border border-[#DEDCD4] p-8 rounded-3xl  shadow-sm relative">
+              <button type="button" onClick={() => setStep('email')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition">
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-8 mt-4">
                 <div className="w-16 h-16 bg-[#25D366]/10 text-[#25D366] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#25D366]/20"><KeyRound className="h-7 w-7" /></div>
                 <h1 className="text-2xl font-bold mb-2">Código Enviado!</h1>
-                <p className="text-gray-400 text-sm">Enviamos um código para o e-mail <strong>{email}</strong>.</p>
+                <p className="text-[#53615D] text-sm">Enviamos um código para o e-mail <strong>{email}</strong>.</p>
               </div>
               <div className="mb-6">
-                <input type="text" required maxLength={8} value={otp} onChange={e => setOtp(e.target.value)} className="w-full p-4 bg-[#0F1722]/50 border border-white/10 rounded-2xl focus:ring-1 focus:ring-[#F17B37] outline-none transition-all text-center tracking-[1em] text-xl font-bold" placeholder="00000000" />
+                <input type="text" required maxLength={8} value={otp} onChange={e => setOtp(e.target.value)} className="w-full p-4 bg-[#F4F1E9]/50 border border-[#DEDCD4] rounded-2xl focus:ring-1 focus:ring-[#F17B37] outline-none transition-all text-center tracking-[1em] text-xl font-bold" placeholder="00000000" />
               </div>
-              <button type="submit" disabled={isLoading || otp.length < 8} className="w-full bg-[#F17B37] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[#d9682b] transition disabled:opacity-50">
+              <button type="submit" disabled={isLoading || otp.length < 8} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[#d9682b] transition disabled:opacity-50">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Verificar Código</>}
               </button>
             </motion.form>
@@ -283,16 +292,16 @@ function CheckoutAuthContent() {
 
           {/* Cart Confirmation Step */}
           {step === 'cart' && clientData && (
-            <motion.div key="cart" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white/5 border border-white/10 p-6 md:p-8 rounded-3xl backdrop-blur-md shadow-2xl relative w-full">
-              <button type="button" onClick={() => router.push('/carrinho')} className="absolute top-6 left-6 text-gray-400 hover:text-white transition">
+            <motion.div key="cart" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full">
+              <button type="button" onClick={() => router.push('/carrinho')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition">
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-6 mt-4">
                 <h1 className="text-2xl font-bold mb-1">Confirme seus dados</h1>
-                <p className="text-gray-400 text-sm">Verifique tudo antes de pagar, {clientData?.full_name?.split(' ')[0] || 'Aventureiro'}!</p>
+                <p className="text-[#53615D] text-sm">Verifique tudo antes de pagar, {clientData?.full_name?.split(' ')[0] || 'Aventureiro'}!</p>
               </div>
 
-              <div className="bg-[#0F1722]/50 border border-white/10 p-4 rounded-2xl mb-6 flex items-center justify-between">
+              <div className="bg-[#F4F1E9]/50 border border-[#DEDCD4] p-4 rounded-2xl mb-6 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {clientData?.photo_url ? (
                     <Image
@@ -307,22 +316,22 @@ function CheckoutAuthContent() {
                     <div className="w-12 h-12 rounded-full bg-[#F17B37]/20 flex items-center justify-center text-[#F17B37]"><UserIcon /></div>
                   )}
                   <div>
-                    <p className="font-bold text-sm leading-tight text-white">{clientData?.full_name || 'Sem nome'}</p>
-                    <p className="text-xs text-gray-400 mt-1">{clientData?.cpf || 'CPF não cadastrado'}</p>
+                    <p className="font-bold text-sm leading-tight text-[#132431]">{clientData?.full_name || 'Sem nome'}</p>
+                    <p className="text-xs text-[#53615D] mt-1">{clientData?.cpf || 'CPF não cadastrado'}</p>
                   </div>
                 </div>
-                <button onClick={openEdit} className="text-xs text-[#F17B37] hover:underline font-bold bg-white/5 px-3 py-2 rounded-xl border border-white/5">Editar</button>
+                <button onClick={openEdit} className="text-xs text-[#F17B37] hover:underline font-bold bg-white px-3 py-2 rounded-xl border border-[#DEDCD4]">Editar</button>
               </div>
 
-              <div className="flex justify-between items-center mb-4 text-gray-400 text-sm">
+              <div className="flex justify-between items-center mb-4 text-[#53615D] text-sm">
                 <span>Subtotal ({items.length} itens)</span>
                 <span>R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </div>
               
-              <div className="border-t border-white/10 my-4"></div>
+              <div className="border-t border-[#DEDCD4] my-4"></div>
 
               <div className="flex justify-between items-center mb-6">
-                <span className="font-bold text-gray-300">
+                <span className="font-bold text-[#53615D]">
                   Total (Pix ou cartão)
                 </span>
                 <span className="text-2xl font-black text-[#25D366]">
@@ -337,7 +346,7 @@ function CheckoutAuthContent() {
                   return;
                 }
                 setStep('payment');
-              }} className="w-full bg-gradient-to-r from-[#25D366] to-[#20b858] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-[0_0_20px_rgba(37,211,102,0.3)]">
+              }} className="w-full bg-[#F47C2C] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-sm">
                 Avançar para Pagamento <ArrowRight className="h-5 w-5" />
               </button>
             </motion.div>
@@ -345,18 +354,18 @@ function CheckoutAuthContent() {
 
           {/* Payment Method Step */}
           {step === 'payment' && (
-            <motion.div key="payment" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="bg-white/5 border border-white/10 p-6 md:p-8 rounded-3xl backdrop-blur-md shadow-2xl relative w-full">
-              <button type="button" onClick={() => setStep('cart')} className="absolute top-6 left-6 text-gray-400 hover:text-white transition">
+            <motion.div key="payment" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full">
+              <button type="button" onClick={() => setStep('cart')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition">
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-6 mt-4">
                 <h1 className="text-2xl font-bold mb-1">Pagamento Seguro</h1>
-                <p className="text-gray-400 text-sm">Continue pelo ambiente protegido da InfinitePay.</p>
+                <p className="text-[#53615D] text-sm">Continue pelo ambiente protegido da InfinitePay.</p>
               </div>
 
               <div className="mb-6 grid grid-cols-1 gap-3">
                 {infinitePayAccepted ? (
-                  <div className="p-4 rounded-2xl border border-blue-300 bg-[#0B2540] flex flex-col items-center gap-2 text-white">
+                  <div className="p-4 rounded-2xl border border-white/20 bg-[#0B2540] flex flex-col items-center gap-2 text-white shadow-sm">
                     <span className="flex items-center gap-2">
                       <QrCode className="w-6 h-6" />
                       <CreditCard className="w-6 h-6" />
@@ -365,20 +374,20 @@ function CheckoutAuthContent() {
                     <span className="text-[10px] opacity-70">InfinitePay · cartão em até 12x</span>
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 text-center text-sm font-bold text-amber-100">
+                  <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 text-center text-sm font-bold text-[#775523]">
                     Uma das trilhas do carrinho não aceita Pix ou cartão. Volte ao carrinho e revise a seleção.
                   </div>
                 )}
               </div>
 
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-6">
-                <div className="bg-white/5 p-4 rounded-xl border border-white/10 flex items-center justify-between">
-                  <span className="text-sm text-white">Total da cobrança:</span>
-                  <span className="font-bold text-white text-lg">
+                <div className="bg-white p-4 rounded-xl border border-[#DEDCD4] flex items-center justify-between">
+                  <span className="text-sm text-[#132431]">Total da cobrança:</span>
+                  <span className="font-bold text-[#132431] text-lg">
                     R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-400 mt-2">
+                <p className="text-[11px] text-[#53615D] mt-2">
                   Você escolherá Pix ou cartão no checkout seguro da InfinitePay.
                 </p>
               </motion.div>
@@ -391,7 +400,7 @@ function CheckoutAuthContent() {
                 />
               </div>
 
-              <button onClick={processPayment} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-[0_0_20px_rgba(241,123,55,0.3)] disabled:opacity-50">
+              <button onClick={processPayment} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-[0_0_20px_rgba(241,123,55,0.3)] disabled:opacity-50">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="h-5 w-5" /> Finalizar Pedido</>}
               </button>
             </motion.div>
@@ -399,16 +408,16 @@ function CheckoutAuthContent() {
 
           {/* Pagamento integral feito com benefícios internos. */}
           {step === 'success' && paymentResult && (
-            <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white/5 border border-white/10 p-6 md:p-8 rounded-3xl backdrop-blur-md shadow-2xl relative w-full text-center">
+            <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full text-center">
               
               <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-400" />
               <h1 className="mt-4 text-2xl font-black">Reserva confirmada</h1>
-              <p className="mt-2 text-sm text-gray-300">O pagamento foi concluído com seus benefícios.</p>
+              <p className="mt-2 text-sm text-[#53615D]">O pagamento foi concluído com seus benefícios.</p>
 
               {paymentResult.invitations?.length > 0 && (
                 <div className="bg-orange-500/10 border border-orange-500/20 rounded-2xl p-4 mb-6 text-left">
-                  <h2 className="font-bold text-orange-300 mb-2">Cadastro dos acompanhantes</h2>
-                  <p className="text-xs text-gray-300 mb-3">Envie cada link à pessoa correspondente. O convite expira em 14 dias.</p>
+                  <h2 className="font-bold text-[#B94912] mb-2">Cadastro dos acompanhantes</h2>
+                  <p className="text-xs text-[#53615D] mb-3">Envie cada link à pessoa correspondente. O convite expira em 14 dias.</p>
                   <div className="space-y-2">
                     {paymentResult.invitations.map((invite: any) => (
                       <button
@@ -418,7 +427,7 @@ function CheckoutAuthContent() {
                           navigator.clipboard.writeText(link);
                           alert(`Link de ${invite.name} copiado!`);
                         }}
-                        className="w-full bg-white/10 hover:bg-white/15 rounded-xl p-3 text-sm font-bold text-left"
+                        className="w-full bg-[#EBE8E0] hover:bg-white/15 rounded-xl p-3 text-sm font-bold text-left"
                       >
                         Copiar link de {invite.name}
                       </button>
@@ -427,7 +436,7 @@ function CheckoutAuthContent() {
                 </div>
               )}
 
-              <button onClick={() => router.push('/')} className="w-full bg-white/10 text-white p-4 rounded-2xl font-bold hover:bg-white/20 transition">
+              <button onClick={() => router.push('/')} className="w-full bg-[#EBE8E0] text-[#132431] p-4 rounded-2xl font-bold hover:bg-white/20 transition">
                 Voltar para o Início
               </button>
             </motion.div>
@@ -435,8 +444,8 @@ function CheckoutAuthContent() {
 
           {/* Edit Step */}
           {step === 'edit' && (
-            <motion.form key="edit" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} onSubmit={saveEdit} className="bg-[#1a2332] border border-white/10 p-6 md:p-8 rounded-3xl shadow-2xl relative w-full">
-              <button type="button" onClick={() => setStep('cart')} className="absolute top-6 left-6 text-gray-400 hover:text-white transition z-20">
+            <motion.form key="edit" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} onSubmit={saveEdit} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl shadow-sm relative w-full">
+              <button type="button" onClick={() => setStep('cart')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition z-20">
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-6 mt-4">
@@ -444,37 +453,40 @@ function CheckoutAuthContent() {
               </div>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1">Nome Completo</label>
-                  <input type="text" required value={editForm.full_name || ''} onChange={e => setEditForm({...editForm, full_name: e.target.value})} className="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none" />
+                  <label className="block text-xs font-bold text-[#53615D] mb-1">Nome Completo</label>
+                  <input type="text" required value={editForm.full_name || ''} onChange={e => setEditForm({...editForm, full_name: e.target.value})} className="w-full p-3 bg-white border border-[#DEDCD4] rounded-xl outline-none" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1">E-mail</label>
-                  <input type="email" readOnly value={editForm.email || ''} className="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none opacity-50 cursor-not-allowed" />
+                  <label className="block text-xs font-bold text-[#53615D] mb-1">E-mail</label>
+                  <input type="email" readOnly value={editForm.email || ''} className="w-full p-3 bg-white border border-[#DEDCD4] rounded-xl outline-none opacity-50 cursor-not-allowed" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1">CPF (Obrigatório para Pagamento)</label>
-                  <input type="text" required maxLength={14} value={editForm.cpf || ''} onChange={e => setEditForm({...editForm, cpf: e.target.value.replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')})} placeholder="000.000.000-00" className="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none focus:border-[#F17B37]" />
+                  <label className="block text-xs font-bold text-[#53615D] mb-1">CPF (Obrigatório para Pagamento)</label>
+                  <input type="text" required maxLength={14} value={editForm.cpf || ''} onChange={e => setEditForm({...editForm, cpf: e.target.value.replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')})} placeholder="000.000.000-00" className="w-full p-3 bg-white border border-[#DEDCD4] rounded-xl outline-none focus:border-[#F17B37]" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 mb-1">Telefone / WhatsApp</label>
-                  <input type="tel" required value={editForm.phone || ''} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full p-3 bg-white/5 border border-white/10 rounded-xl outline-none" />
+                  <label className="block text-xs font-bold text-[#53615D] mb-1">Telefone / WhatsApp</label>
+                  <input type="tel" required value={editForm.phone || ''} onChange={e => setEditForm({...editForm, phone: e.target.value})} className="w-full p-3 bg-white border border-[#DEDCD4] rounded-xl outline-none" />
                 </div>
               </div>
-              <button type="submit" disabled={isLoading} className="w-full mt-6 bg-[#F17B37] text-white p-4 rounded-2xl font-bold flex items-center justify-center gap-2">
+              <button type="submit" disabled={isLoading} className="w-full mt-6 bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Save className="h-5 w-5" /> Salvar Alterações</>}
               </button>
             </motion.form>
           )}
 
         </AnimatePresence>
+        </div>
+        {step !== 'success' && <OrderSummary />}
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function CheckoutAuthPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0F1722] flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#F17B37]" /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#F4F1E9] flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[#F17B37]" /></div>}>
       <CheckoutAuthContent />
     </Suspense>
   );

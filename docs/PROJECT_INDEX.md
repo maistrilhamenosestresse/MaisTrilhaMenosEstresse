@@ -61,3 +61,9 @@ Este documento é a porta de entrada para manutenção. Ele descreve onde cada r
 ## Regra para mudanças
 
 Antes de editar um fluxo, localize a página, o Route Handler, o serviço em `src/lib/server` e a migration relacionada. Uma alteração só está pronta quando typecheck, lint, build e verificações de segurança passam.
+
+## Interface pública
+
+O sistema visual, os assets compartilhados, os componentes 3D e o roteiro de validação do redesign estão documentados em `docs/REDESIGN_SITE_2026.md`.
+
+A integração dos percursos reais com Google Maps 3D, a configuração da chave, os formatos GPX/GeoJSON e o checklist de cobertura estão em `docs/GOOGLE_MAPS_3D.md`.

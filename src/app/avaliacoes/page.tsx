@@ -4,9 +4,10 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star, MessageCircle, X, CheckCircle, ChevronLeft, ChevronRight, Loader2, MapPin } from "lucide-react";
-import { Navigation } from "@/components/Navigation";
+import { Star, MessageCircle, X, CheckCircle, ChevronLeft, ChevronRight, Loader2, MapPin, SlidersHorizontal } from "lucide-react";
+
 import { supabase } from "@/lib/supabase";
+import { AdventureInvitation, PhotoStack } from "@/components/site/Editorial";
 
 export default function AvaliacoesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -16,9 +17,12 @@ export default function AvaliacoesPage() {
   const [trailName, setTrailName] = useState("");
   const [comment, setComment] = useState("");
   
-  const [, setAgendas] = useState<any[]>([]);
+  const [agendas, setAgendas] = useState<any[]>([]);
   const [avaliacoes, setAvaliacoes] = useState<any[]>([]);
-    const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [trailFilter, setTrailFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState<"recent" | "rating">("recent");
+  const [expandedReviews, setExpandedReviews] = useState<Set<string>>(new Set());
   const ITEMS_PER_PAGE = 6;
 
   const renderComment = (comment: string) => {
@@ -103,6 +107,32 @@ const [isLoading, setIsLoading] = useState(true);
     return fullName.substring(0, 2).toUpperCase();
   };
 
+  const getReviewTrail = (review: any) => {
+    const parsed = renderComment(review.comment || "");
+    return parsed.trail || review.agendas?.title || "";
+  };
+
+  const visibleReviews = avaliacoes
+    .filter((review) => trailFilter === "all" || getReviewTrail(review) === trailFilter)
+    .sort((a, b) => {
+      if (sortOrder === "rating") return Number(b.rating || 0) - Number(a.rating || 0);
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+  const trailOptions = Array.from(new Set([
+    ...agendas.map((agenda) => agenda.title).filter(Boolean),
+    ...avaliacoes.map(getReviewTrail).filter(Boolean),
+  ])).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+  const toggleExpanded = (id: string) => {
+    setExpandedReviews((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const colors = [
     'from-[#F17B37] to-purple-600',
     'from-[#25D366] to-teal-600',
@@ -112,78 +142,78 @@ const [isLoading, setIsLoading] = useState(true);
   ];
 
   return (
-    <div className="min-h-screen bg-[#0F1722] text-white font-sans selection:bg-[#F17B37] selection:text-white pb-20 overflow-hidden relative">
-      <Navigation />
-      
-      {/* Background Decorativo */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-[#F17B37] rounded-full blur-[150px] opacity-10 pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-[#25D366] rounded-full blur-[150px] opacity-10 pointer-events-none" />
-
-      <header className="pt-36 pb-12 px-6 max-w-7xl mx-auto relative z-10 text-center">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="inline-block bg-white/5 border border-white/10 rounded-full px-4 py-1.5 mb-6 backdrop-blur-md"
-        >
-          <span className="text-[#F17B37] text-sm font-bold tracking-widest uppercase">Prova Social</span>
-        </motion.div>
-        
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight"
-        >
-          O que nossos <span className="text-[#F17B37]">aventureiros</span> dizem
-        </motion.h1>
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="text-gray-400 text-lg md:text-xl max-w-3xl mx-auto mb-10"
-        >
-          A melhor forma de entender a magia do Mais Trilha é através dos olhos de quem já viveu essa experiência.
-        </motion.p>
-
-        <motion.button
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          onClick={() => setIsModalOpen(true)}
-          className="bg-[#F17B37] hover:bg-[#e06925] text-white px-8 py-4 rounded-full font-bold text-lg transition-all shadow-[0_0_30px_rgba(241,123,55,0.4)] hover:shadow-[0_0_50px_rgba(241,123,55,0.6)] inline-flex items-center gap-3 hover:scale-105"
-        >
-          <MessageCircle className="h-5 w-5" /> Deixar minha Avaliação
-        </motion.button>
+    <div className="site-page min-h-screen bg-[#F4F1E9] text-[#132431] font-sans selection:bg-[#F17B37] selection:text-[#132431] pb-20 overflow-hidden relative">
+      <header className="site-container site-review-hero">
+        <div>
+          <p className="site-eyebrow">HISTÓRIAS REAIS</p>
+          <h1>Histórias de<br />quem foi <span>além.</span></h1>
+          <p>A melhor forma de conhecer uma aventura é pela voz de quem já a viveu.</p>
+          <button onClick={() => setIsModalOpen(true)} className="site-button"><MessageCircle className="h-5 w-5" /> Deixar minha avaliação</button>
+        </div>
+        <div className="site-review-photo-wrap">
+          <PhotoStack />
+          <p className="site-review-note" aria-hidden="true">Cada trilha<br />vira história.<i /></p>
+        </div>
       </header>
 
-      {/* Mural de Depoimentos */}
-      <div className="px-6 max-w-7xl mx-auto relative z-10">
+      {/* Filtros e mural de depoimentos aprovados */}
+      <div className="site-container site-review-list relative z-10">
         {isLoading ? (
           <div className="flex justify-center py-20">
             <Loader2 className="h-10 w-10 animate-spin text-[#F17B37]" />
           </div>
         ) : avaliacoes.length === 0 ? (
-          <div className="text-center py-20 bg-white/5 border border-white/10 rounded-[2rem] backdrop-blur-sm">
+          <div className="text-center py-20 bg-white border border-[#DEDCD4] rounded-[2rem] ">
             <Star className="h-12 w-12 text-gray-600 mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">Seja o primeiro a avaliar!</h2>
-            <p className="text-gray-400">Nenhuma avaliação foi aprovada ainda.</p>
+            <h2 className="text-xl font-bold text-[#132431] mb-2">Seja o primeiro a avaliar!</h2>
+            <p className="text-[#53615D]">Nenhuma avaliação foi aprovada ainda.</p>
           </div>
         ) : (() => {
-            const totalPages = Math.ceil(avaliacoes.length / ITEMS_PER_PAGE);
+            const totalPages = Math.max(1, Math.ceil(visibleReviews.length / ITEMS_PER_PAGE));
             const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-            const currentAvaliacoes = avaliacoes.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+            const currentAvaliacoes = visibleReviews.slice(startIndex, startIndex + ITEMS_PER_PAGE);
             
             return (
               <>
-                <div className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
+                <div className="site-review-filters" aria-label="Filtros das avaliações">
+                  <div className="site-review-filter-title"><SlidersHorizontal size={18} /> Encontre relatos</div>
+                  <label>
+                    <span>Aventura</span>
+                    <select value={trailFilter} onChange={(event) => { setTrailFilter(event.target.value); setCurrentPage(1); }}>
+                      <option value="all">Todas as aventuras</option>
+                      {trailOptions.map((trail) => <option key={trail} value={trail}>{trail}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Ordenar</span>
+                    <select value={sortOrder} onChange={(event) => { setSortOrder(event.target.value as "recent" | "rating"); setCurrentPage(1); }}>
+                      <option value="recent">Mais recentes</option>
+                      <option value="rating">Melhores notas</option>
+                    </select>
+                  </label>
+                  <p aria-live="polite">{visibleReviews.length} {visibleReviews.length === 1 ? "história encontrada" : "histórias encontradas"}</p>
+                </div>
+
+                {visibleReviews.length === 0 ? (
+                  <div className="site-review-empty">
+                    <h2>Nenhum relato neste filtro.</h2>
+                    <p>Escolha outra aventura para continuar explorando as histórias.</p>
+                    <button type="button" className="site-button-secondary" onClick={() => setTrailFilter("all")}>Ver todas</button>
+                  </div>
+                ) : <div className="site-review-grid columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
                   {currentAvaliacoes.map((av, index) => {
                     const { trail, actualComment } = renderComment(av.comment);
+                    const reviewId = String(av.id);
+                    const isLong = actualComment.length > 260;
+                    const isExpanded = expandedReviews.has(reviewId);
+                    const displayedComment = isLong && !isExpanded ? `${actualComment.slice(0, 257).trimEnd()}…` : actualComment;
                     return (
                       <motion.div 
                         key={av.id}
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: index * 0.1 }}
-                        className="bg-white/5 border border-white/10 p-6 md:p-8 rounded-[2rem] break-inside-avoid backdrop-blur-sm hover:bg-white/10 transition-colors"
+                        className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-2xl break-inside-avoid hover:bg-[#EBE8E0] transition-colors"
                       >
                         <div className="flex justify-between items-start mb-4">
                           <div className="flex gap-1 text-[#F17B37]">
@@ -200,15 +230,16 @@ const [isLoading, setIsLoading] = useState(true);
                           </div>
                         )}
                         
-                        <p className="text-gray-200 text-lg italic leading-relaxed mb-6">
-                          "{actualComment}"
+                        <p className="text-[#132431] text-lg italic leading-relaxed mb-2">
+                          "{displayedComment}"
                         </p>
+                        {isLong && <button type="button" className="site-review-read-more" onClick={() => toggleExpanded(reviewId)} aria-expanded={isExpanded}>{isExpanded ? "Ler menos" : "Ler mais"}</button>}
                         <div className="flex items-center gap-4">
                           <div className={`h-12 w-12 rounded-full bg-gradient-to-tr ${colors[index % colors.length]} flex items-center justify-center text-xl font-bold`}>
                             {getInitials(av.name)}
                           </div>
                           <div>
-                            <p className="font-bold text-white">{av.name}</p>
+                            <p className="font-bold text-[#132431]">{av.name}</p>
                             {av.agendas && !trail && (
                               <p className="text-sm text-gray-500 flex items-center gap-1">
                                 <MapPin className="h-3 w-3" /> {av.agendas.title}
@@ -219,14 +250,14 @@ const [isLoading, setIsLoading] = useState(true);
                       </motion.div>
                     );
                   })}
-                </div>
+                </div>}
                 
                 {totalPages > 1 && (
                   <div className="flex justify-center items-center gap-2 mt-12">
                     <button 
                       onClick={() => setCurrentPage(p => Math.max(1, p - 1))} 
                       disabled={currentPage === 1} 
-                      className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-white disabled:opacity-30 hover:bg-white/10 transition"
+                      className="p-2.5 rounded-xl bg-white border border-[#DEDCD4] text-[#132431] disabled:opacity-30 hover:bg-[#EBE8E0] transition"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -234,7 +265,7 @@ const [isLoading, setIsLoading] = useState(true);
                        <button 
                         key={i} 
                         onClick={() => setCurrentPage(i + 1)} 
-                        className={`w-10 h-10 rounded-xl font-bold transition ${currentPage === i + 1 ? 'bg-[#F17B37] text-white shadow-[0_0_15px_rgba(241,123,55,0.4)]' : 'bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10'}`}
+                        className={`w-10 h-10 rounded-xl font-bold transition ${currentPage === i + 1 ? 'bg-[#F17B37] text-[#132431] shadow-[0_0_15px_rgba(241,123,55,0.4)]' : 'bg-white border border-[#DEDCD4] text-[#53615D] hover:bg-[#EBE8E0]'}`}
                        >
                          {i + 1}
                        </button>
@@ -242,7 +273,7 @@ const [isLoading, setIsLoading] = useState(true);
                     <button 
                       onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} 
                       disabled={currentPage === totalPages} 
-                      className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-white disabled:opacity-30 hover:bg-white/10 transition"
+                      className="p-2.5 rounded-xl bg-white border border-[#DEDCD4] text-[#132431] disabled:opacity-30 hover:bg-[#EBE8E0] transition"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -254,6 +285,7 @@ const [isLoading, setIsLoading] = useState(true);
         }
       </div>
 
+      <AdventureInvitation />
       {/* Modal de Avaliação */}
       <AnimatePresence>
         {isModalOpen && (
@@ -261,34 +293,34 @@ const [isLoading, setIsLoading] = useState(true);
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80  px-4"
           >
             <motion.div
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#151D2A] border border-white/10 rounded-[2rem] p-6 md:p-8 max-w-lg w-full relative shadow-2xl overflow-y-auto max-h-[90vh] custom-scrollbar"
+              className="bg-white border border-[#DEDCD4] rounded-2xl p-6 md:p-8 max-w-lg w-full relative shadow-sm overflow-y-auto max-h-[90vh] custom-scrollbar"
             >
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="absolute top-6 right-6 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition"
+                className="absolute top-6 right-6 text-[#53615D] hover:text-[#132431] bg-white hover:bg-[#EBE8E0] p-2 rounded-full transition"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <h2 className="text-3xl font-black mb-2 text-white">Deixe sua Avaliação</h2>
-              <p className="text-gray-400 mb-6">Conte-nos como foi a sua experiência com o Mais Trilha.</p>
+              <h2 className="text-3xl font-black mb-2 text-[#132431]">Deixe sua Avaliação</h2>
+              <p className="text-[#53615D] mb-6">Conte-nos como foi a sua experiência com o Mais Trilha.</p>
 
               {successMessage ? (
                 <div className="bg-[#25D366]/20 border border-[#25D366]/40 p-8 rounded-2xl text-center">
                   <CheckCircle className="h-16 w-16 text-[#25D366] mx-auto mb-4" />
-                  <h3 className="text-xl font-bold text-white mb-2">Muito Obrigado!</h3>
-                  <p className="text-gray-300">Sua avaliação foi enviada e está em análise pela nossa equipe. Em breve ela aparecerá no site!</p>
+                  <h3 className="text-xl font-bold text-[#132431] mb-2">Muito Obrigado!</h3>
+                  <p className="text-[#53615D]">Sua avaliação foi enviada e está em análise pela nossa equipe. Em breve ela aparecerá no site!</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Sua Nota</label>
+                    <label className="block text-xs font-bold text-[#53615D] mb-2 uppercase tracking-wider">Sua Nota</label>
                     <div className="flex gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -312,36 +344,36 @@ const [isLoading, setIsLoading] = useState(true);
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Seu Nome</label>
+                    <label className="block text-xs font-bold text-[#53615D] mb-2 uppercase tracking-wider">Seu Nome</label>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#F17B37] transition-colors"
+                      className="w-full bg-white border border-[#DEDCD4] rounded-xl px-4 py-3 text-[#132431] focus:outline-none focus:border-[#F17B37] transition-colors"
                       placeholder="Como você quer ser chamado?"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Qual trilha você fez?</label>
+                    <label className="block text-xs font-bold text-[#53615D] mb-2 uppercase tracking-wider">Qual trilha você fez?</label>
                     <input
                       type="text"
                       placeholder="Ex: Pico da Bandeira"
                       value={trailName}
                       onChange={(e) => setTrailName(e.target.value)}
-                      className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#F17B37] transition-colors"
+                      className="w-full bg-white border border-[#DEDCD4] rounded-xl px-4 py-3 text-[#132431] focus:outline-none focus:border-[#F17B37] transition-colors"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Como foi a experiência?</label>
+                    <label className="block text-xs font-bold text-[#53615D] mb-2 uppercase tracking-wider">Como foi a experiência?</label>
                     <textarea
                       required
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
                       rows={3}
-                      className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#F17B37] transition-colors resize-none"
+                      className="w-full bg-white border border-[#DEDCD4] rounded-xl px-4 py-3 text-[#132431] focus:outline-none focus:border-[#F17B37] transition-colors resize-none"
                       placeholder="Escreva seu depoimento aqui..."
                     />
                   </div>
@@ -349,7 +381,7 @@ const [isLoading, setIsLoading] = useState(true);
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-[#F17B37] hover:bg-[#e06925] disabled:opacity-50 text-white px-8 py-4 rounded-xl font-bold text-lg transition-all shadow-[0_0_20px_rgba(241,123,55,0.3)] hover:shadow-[0_0_30px_rgba(241,123,55,0.5)] flex items-center justify-center gap-2 mt-2"
+                    className="w-full bg-[#F17B37] hover:bg-[#e06925] disabled:opacity-50 text-[#132431] px-8 py-4 rounded-xl font-bold text-lg transition-all shadow-[0_0_20px_rgba(241,123,55,0.3)] hover:shadow-[0_0_30px_rgba(241,123,55,0.5)] flex items-center justify-center gap-2 mt-2"
                   >
                     {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle className="h-5 w-5" /> Enviar para Aprovação</>}
                   </button>

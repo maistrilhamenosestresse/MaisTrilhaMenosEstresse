@@ -2,6 +2,8 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import "./site.css";
+import SiteFooter from "@/components/site/SiteFooter";
 import VisualEditorBridge from "@/components/VisualEditorBridge";
 import { Navigation } from "@/components/Navigation";
 import { Toaster } from "sonner";
@@ -70,7 +72,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className="h-full antialiased md:snap-y md:snap-proximity"
+      className="h-full antialiased"
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col max-w-full overflow-x-hidden">
         
@@ -95,6 +97,7 @@ export default function RootLayout({
 
         <Navigation />
         {children}
+        <SiteFooter />
         <LegacyPwaCleanup />
         <CookieConsentManager gaId={process.env.NEXT_PUBLIC_GA_ID || ""} />
         <VisualEditorBridge />

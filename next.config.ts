@@ -2,19 +2,21 @@
 
 import type { NextConfig } from "next";
 
+const isDevelopment = process.env.NODE_ENV === 'development';
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'self'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  "img-src 'self' data: blob: https://*.amazonaws.com https://*.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.tile.opentopomap.org https://www.transparenttextures.com",
+  `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https://*.amazonaws.com https://*.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.tile.opentopomap.org https://www.transparenttextures.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com",
   "media-src 'self' blob: https://*.amazonaws.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://*.amazonaws.com",
-  "frame-src 'self' https://*.infinitepay.io https://*.infinitepay.com.br",
+  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://*.amazonaws.com https://*.googleapis.com https://*.gstatic.com https://*.google.com",
+  "frame-src 'self' https://*.infinitepay.io https://*.infinitepay.com.br https://*.google.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
 ].join("; ");
@@ -64,6 +66,9 @@ const nextConfig: NextConfig = {
     '/api/inea/saco-bravo/*': ['./src/assets/contracts/inea-saco-bravo-anexo-ii.pdf'],
   },
   images: {
+    // No desenvolvimento, a mídia pública da AWS é entregue diretamente ao
+    // navegador; em produção, o otimizador do Next continua ativo.
+    unoptimized: isDevelopment,
     remotePatterns: [{
       protocol: 'https',
       hostname: `${process.env.AWS_S3_BUCKET_NAME || 'maistrilha-menosestresse'}.s3.${process.env.AWS_REGION || 'us-east-2'}.amazonaws.com`,

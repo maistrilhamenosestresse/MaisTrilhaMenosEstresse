@@ -23,7 +23,10 @@ for (const [label, pattern] of [
 
 const publicFiles = await walk(path.join(root, 'public'));
 const srcFiles = await walk(path.join(root, 'src'));
-const localMedia = [...publicFiles, ...srcFiles].filter((file) => /\.(?:jpe?g|png|webp|heic|mp4|mov)$/i.test(file));
+const modelAssetsRoot = `${path.join(root, 'public', 'models')}${path.sep}`;
+const localMedia = [...publicFiles, ...srcFiles].filter((file) =>
+  /\.(?:jpe?g|png|webp|heic|mp4|mov)$/i.test(file) && !file.startsWith(modelAssetsRoot),
+);
 if (localMedia.length) failures.push(`${localMedia.length} mídias binárias ainda estão em src/ ou public/`);
 
 for (const requiredPath of [

@@ -22,6 +22,7 @@
     "readiness:check": "node scripts/verify-production-readiness.mjs",
     "readiness:test": "node scripts/verify-production-readiness.mjs",
     "google-photos:setup-worker": "node scripts/setup-google-photos-import-worker.mjs",
+    "assets:build-3d": "node scripts/build-3d-assets.mjs",
     "source:attribution": "node scripts/add-source-attribution.mjs"
   },
   "dependencies": {
@@ -51,6 +52,7 @@
     "react-webcam": "^7.2.0",
     "recharts": "^3.9.0",
     "sonner": "^2.0.7",
+    "three": "^0.186.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -60,8 +62,10 @@
     "@types/nodemailer": "^8.0.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.186.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.2",
+    "obj2gltf": "^3.2.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.11"
