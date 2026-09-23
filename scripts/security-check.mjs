@@ -25,6 +25,7 @@ const publicFiles = await walk(path.join(root, 'public'));
 const srcFiles = await walk(path.join(root, 'src'));
 const modelAssetsRoot = `${path.join(root, 'public', 'models')}${path.sep}`;
 const approvedEditorialAssets = new Set([
+  'logo.jpg',
   'hero-trilheira-mobile.png',
   'destino-cachoeiras-acurui.png',
   'destino-serra-do-cipo.png',

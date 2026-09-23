@@ -48,7 +48,7 @@ export function Navigation() {
     <header className={`site-header ${isHome ? 'site-header-home' : ''} ${isHome && scrolled ? 'is-scrolled' : ''}`}>
       <div className="site-container site-header-inner">
         <Link href="/" className="site-brand" aria-label="Mais Trilha Menos Estresse — início">
-          <Image src={siteAssets.logo} alt="" width={52} height={52} className="site-logo" priority />
+          <Image src={siteAssets.logo} alt="" width={52} height={52} className="site-logo" priority unoptimized />
           <span>MAIS TRILHA<small>MENOS ESTRESSE</small></span>
         </Link>
         {pathname === '/checkout' ? <Link href="/carrinho" className="site-checkout-back"><ArrowLeft size={18} /> Voltar ao carrinho</Link> : <>

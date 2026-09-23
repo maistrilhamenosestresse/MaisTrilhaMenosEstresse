@@ -14,7 +14,7 @@ export default function SiteFooter() {
   if (!publicPage) return null;
   return <footer className="site-footer"><div className="site-container">
     <div className="site-footer-top">
-      <div className="site-footer-brand"><Link href="/" className="site-brand"><Image src={siteAssets.logo} alt="" width={48} height={48} className="site-logo" /><span>MAIS TRILHA<small>MENOS ESTRESSE</small></span></Link><p>Trilhas de hoje.<br />Pessoas melhores amanhã.<i /></p></div>
+      <div className="site-footer-brand"><Link href="/" className="site-brand"><Image src={siteAssets.logo} alt="" width={48} height={48} className="site-logo" unoptimized /><span>MAIS TRILHA<small>MENOS ESTRESSE</small></span></Link><p>Trilhas de hoje.<br />Pessoas melhores amanhã.<i /></p></div>
       <nav aria-label="Rodapé">{siteLinks.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}</nav>
       <div className="site-social"><a href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram"><AtSign size={22} /></a><a href={whatsappUrl} target="_blank" rel="noreferrer" aria-label="WhatsApp"><MessageCircle size={22} /></a></div>
       <p className="site-footer-motto" aria-hidden="true">Viva<br />mais<br />lá fora.<i /></p>
