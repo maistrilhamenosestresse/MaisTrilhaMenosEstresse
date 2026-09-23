@@ -199,6 +199,12 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
           defaultUIHidden: true,
           description: `Mapa tridimensional do percurso ${selectedRoute.title}`,
         });
+        // Google upgrades this custom element asynchronously. In production it
+        // can otherwise inherit an intrinsic 0×0 box before the component CSS
+        // is applied, leaving a successfully loaded map invisible.
+        map.style.display = "block";
+        map.style.width = "100%";
+        map.style.height = "100%";
         map.addEventListener("gmp-error", () => {
           if (!disposed) setError("O Google Maps não conseguiu exibir este relevo. Confira a chave, o faturamento e a cobertura.");
         });
@@ -232,6 +238,9 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
           });
           map?.append(marker);
         });
+        viewportRef.current.style.display = "block";
+        viewportRef.current.style.width = "100%";
+        viewportRef.current.style.height = "100%";
         viewportRef.current.replaceChildren(map);
         mapRef.current = map;
         setMapReady(true);
