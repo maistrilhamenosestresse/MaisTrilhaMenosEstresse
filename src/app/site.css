@@ -375,8 +375,12 @@
   .site-home-mobile-route-pin.is-1{top:94px;right:39px}.site-home-mobile-route-pin.is-2{top:156px;right:45px}.site-home-mobile-route-pin.is-3{top:208px;right:36px}
   .site-home-mobile-compass-trigger{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:86px;height:86px;border:1px solid #ffffffc9;border-radius:50%;background:radial-gradient(circle at 50% 44%,#1c2b36,#07131e 70%);color:#fff;box-shadow:0 14px 30px #06152294,inset 0 0 0 5px #ffffff0d;transition:transform .18s}
   .site-home-mobile-compass-trigger svg{display:none}.site-home-mobile-compass-trigger::before{content:'';width:0;height:0;border-right:7px solid transparent;border-bottom:34px solid #ff7428;border-left:7px solid transparent;filter:drop-shadow(0 1px 1px #0009);transform:translateY(-5px)}
-  .site-home-mobile-compass-trigger i{position:absolute;top:28px;width:0;height:0;border-top:11px solid #f6f2eb;border-right:5px solid transparent;border-left:5px solid transparent;transform:translateY(-4px)}
-  .site-home-mobile-compass-trigger b{position:absolute;top:8px;font-size:10px;font-weight:800}.site-home-mobile-compass-trigger span{position:absolute;bottom:6px;font-size:8px;font-weight:900;line-height:1.05;text-align:center}
+  .site-home-mobile-compass-trigger i{position:absolute;top:51px;width:0;height:0;border-top:11px solid #f6f2eb;border-right:5px solid transparent;border-left:5px solid transparent}
+  .site-home-mobile-compass-trigger b{position:absolute;top:7px;font-size:10px;font-weight:800}
+  .site-home-mobile-compass-trigger span{position:absolute;font-size:10px;font-weight:800;line-height:1}
+  .site-home-mobile-compass-trigger .site-home-compass-west{top:37px;left:9px}
+  .site-home-mobile-compass-trigger .site-home-compass-east{top:37px;right:10px}
+  .site-home-mobile-compass-trigger .site-home-compass-south{bottom:7px;left:50%;transform:translateX(-50%)}
   .site-home-mobile-compass-trigger:active{transform:scale(.96)}
   .site-home-compass-dialog{position:fixed;z-index:160;inset:0;display:grid;place-items:end center;padding:20px;background:#061522b8;backdrop-filter:blur(9px)}
   .site-home-compass-dialog-panel{width:min(100%,430px);min-height:470px;padding:20px 20px calc(18px + env(safe-area-inset-bottom));border:1px solid #ffffff2e;border-radius:28px 28px 18px 18px;background:linear-gradient(145deg,#0b2132,#172b3f);color:#fff;box-shadow:0 -22px 60px #020b1180}
@@ -389,3 +393,65 @@
   .site-home-compass-dialog-panel .interactive-compass-actions{margin-top:4px}
   .site-home-compass-dialog-panel .interactive-compass-help{margin-top:8px}
 }
+
+/* A composição estreita dá espaço próprio ao texto, às ações e à rota ilustrativa. */
+.site-home-destination-title-mobile,.site-home-destination-link-mobile,.site-home-destination-count{display:none}
+@media(max-width:767px){
+  .site-home-hero,.site-home-hero-content{min-height:930px}
+  .site-home-hero-content{padding-top:112px;padding-bottom:105px}
+  .site-home-copy{position:static}
+  .site-home-copy h1{max-width:100%;font-size:clamp(40px,10.8vw,49px)}
+  .site-home-copy>p:not(.site-home-kicker){max-width:min(295px,calc(100vw - 64px));font-size:16px;line-height:1.46}
+  .site-home-actions{position:relative;z-index:4}
+  .site-home-actions .site-button,.site-home-history{width:min(300px,calc(100vw - 40px))}
+  .site-home-mobile-route{top:520px;right:14px;width:158px;height:298px;transform:none}
+  .site-home-mobile-route-card{width:158px}
+  .site-home-mobile-route>p{top:-15px;right:0;white-space:nowrap;font-size:7px}
+  .site-home-hero-note{display:block;top:auto;right:auto;bottom:112px;left:25px;font-size:13px;text-align:left}
+  .site-home-hero-note i{margin-left:10px}
+  .site-home-stats{bottom:23px;z-index:4}
+  .site-home-stats div{padding-inline:9px}.site-home-stats dd{font-size:23px}.site-home-stats span{font-size:10px}
+  .site-home-destinations{padding-top:36px;overflow:visible}
+  .site-home-destination-intro{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:17px}
+  .site-home-destination-intro>div>.site-home-section-label{display:none}
+  .site-home-destination-intro h2{max-width:none;margin:0;font-size:clamp(19px,5.4vw,25px);line-height:1.1;white-space:nowrap}
+  .site-home-destination-intro>a{position:static;flex:0 0 auto;gap:4px;margin:0;font-size:12px}
+  .site-home-destination-title-desktop,.site-home-destination-link-desktop{display:none}
+  .site-home-destination-title-mobile,.site-home-destination-link-mobile{display:inline}
+  .site-home-destination-card::before{display:none}
+  .site-home-destination-count{position:absolute;z-index:4;top:14px;right:15px;display:block;padding:4px 7px;border-radius:12px;background:#0717258c;color:#fff;font-size:11px;font-weight:700;pointer-events:none}
+  .site-home-destination-card{flex-basis:calc(100% - 30px);aspect-ratio:1.34}
+  .site-home-destination-card>div{right:70px}
+  .site-home-destination-card strong{font-size:clamp(18px,5.2vw,23px)}
+  .site-home-destinations::after,.site-home-community::after{content:'';position:absolute;z-index:5;left:-16px;width:118px;height:190px;pointer-events:none;background-image:url('https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/media/migrated/images/7a3fbedd-5ea0-4504-8cc9-b496f3bae23c/b53274b7ab1c992ef47734805991ee3126b6bb6c2a47feac9470e62bd9ec4eae.jpg');background-size:420px auto;background-position:left bottom;background-repeat:no-repeat;filter:blur(3px) saturate(1.18);mask-image:radial-gradient(ellipse at 0 54%,#000 0 36%,transparent 77%)}
+  .site-home-destinations::after{bottom:-28px}.site-home-community::after{top:-45px}
+}
+@media(max-width:359px){
+  .site-home-hero,.site-home-hero-content{min-height:1020px}
+  .site-home-copy h1{font-size:40px}
+  .site-home-mobile-route{top:575px;right:10px}
+  .site-home-hero-note{bottom:117px}
+  .site-home-destination-intro h2{font-size:18px}
+  .site-home-destination-intro>a{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.site-home-mobile-route-line path{animation:none}}
+
+.trail-map-fallback-note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#fff3e8;color:#172b3f;font-size:13px;line-height:1.4}
+.trail-map-fallback-note button{flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #b94912;border-radius:18px;color:#86350d;font-size:12px;font-weight:700}
+.trail-map-tour .trail-map-mode-toggle{border:1px solid #c8cbc4;background:transparent;color:var(--site-navy)}
+@media(max-width:600px){.trail-map-fallback-note{align-items:flex-start;flex-direction:column}.trail-map-fallback-note button{min-height:40px}}
+
+@keyframes home-content-enter{from{opacity:.78;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+  .site-home-copy{animation:home-content-enter .6s ease-out both}
+  .site-home-featured-trip{animation:home-content-enter .6s .1s ease-out both}
+}
+@media(hover:hover){.site-home-destination-card{transition:transform .2s ease}.site-home-destination-card:hover{transform:translateY(-4px)}}
+
+/* Recorte do quadrante fotográfico do flyer público de Acuruí; o texto do cartaz fica fora da área visível. */
+.site-home-photo-crop{display:block;flex-shrink:0;background-position:right top;background-size:240% auto;background-repeat:no-repeat}
+.site-home-featured-trip>.site-home-photo-crop{width:72px;height:64px;border-radius:10px}
+.site-home-mobile-route-card>.site-home-photo-crop{display:block;width:47px;height:47px;border-radius:7px}
+.site-home-destination-card>.site-home-photo-crop{position:absolute;z-index:0;inset:0;width:100%;height:100%;transition:transform .5s ease}
+.site-home-destination-card:hover>.site-home-photo-crop,.site-home-destination-card.is-active>.site-home-photo-crop{transform:scale(1.07)}
+.site-home-mini-gallery>.site-home-photo-crop{width:68px;height:62px;border-radius:8px}

@@ -3,7 +3,7 @@
 
 import Script from "next/script";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Compass, Maximize2, Minus, Mountain, Pause, Play, Plus, RotateCcw, Square } from "lucide-react";
+import { Compass, Layers, Maximize2, Minus, Mountain, Pause, Play, Plus, RotateCcw, Square } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { normalizeTrailGeoJson, type TrailCoordinate, type TrailMapData, type TrailPoint } from "@/lib/trail-map";
 
@@ -26,9 +26,28 @@ type Maps3DLibrary = {
   Marker3DInteractiveElement: new (options: Record<string, unknown>) => HTMLElement;
 };
 
+type Map2D = {
+  fitBounds: (bounds: unknown, padding?: number) => void;
+  panTo: (point: TrailCoordinate) => void;
+  setZoom: (zoom: number) => void;
+  getZoom: () => number | undefined;
+  setHeading: (heading: number) => void;
+  addListener: (name: string, listener: () => void) => { remove: () => void };
+};
+type Maps2DLibrary = {
+  Map: new (host: HTMLElement, options: Record<string, unknown>) => Map2D;
+  Polyline: new (options: Record<string, unknown>) => { setMap: (map: Map2D | null) => void };
+};
+type MapsCoreLibrary = {
+  LatLngBounds: new () => { extend: (point: TrailCoordinate) => void };
+};
+type Marker2DLibrary = {
+  Marker: new (options: Record<string, unknown>) => { setMap: (map: Map2D | null) => void; addListener: (name: string, listener: () => void) => void };
+};
+
 declare global {
   interface Window {
-    google?: { maps?: { importLibrary?: (name: string) => Promise<Maps3DLibrary> } };
+    google?: { maps?: { importLibrary?: (name: string) => Promise<unknown> } };
     gm_authFailure?: () => void;
   }
 }
@@ -95,6 +114,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
   const wrapperRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map3DElementLike | null>(null);
+  const map2DRef = useRef<Map2D | null>(null);
   const tourTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tourTokenRef = useRef(0);
   const tourIndexRef = useRef(0);
@@ -105,6 +125,8 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
   const [loadingData, setLoadingData] = useState(false);
   const [apiReady, setApiReady] = useState(Boolean(typeof window !== "undefined" && window.google?.maps?.importLibrary));
   const [mapReady, setMapReady] = useState(false);
+  const [mapMode, setMapMode] = useState<"3d" | "2d">("3d");
+  const [fallbackReason, setFallbackReason] = useState("");
   const [error, setError] = useState("");
   const [tourState, setTourState] = useState<"idle" | "playing" | "paused">("idle");
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -151,12 +173,16 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     let active = true;
     setLoadingData(true);
     setError("");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
     supabase
       .from("trilha_gpx")
       .select("agenda_id,geojson")
       .in("agenda_id", adventureKey.split(","))
+      .abortSignal(controller.signal)
       .then(({ data, error: queryError }) => {
         if (!active) return;
+        window.clearTimeout(timeout);
         if (queryError) {
           setError("Não foi possível consultar o percurso agora.");
           setLoadingData(false);
@@ -171,13 +197,14 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         setSelectedId((current) => available.some((route) => route.id === current) ? current : available[0]?.id || "");
         setLoadingData(false);
       });
-    return () => { active = false; };
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [activated, adventureKey, adventures]);
 
   useEffect(() => {
-    if (!activated || !apiReady || !selectedRoute || !initialCamera || !viewportRef.current) return;
+    if (!activated || !apiReady || !selectedRoute || !initialCamera || !viewportRef.current || mapMode !== "3d") return;
     let disposed = false;
     let map: Map3DElementLike | null = null;
+    let renderTimer: ReturnType<typeof setTimeout> | null = null;
     setMapReady(false);
     setSelectedPoint(selectedRoute.points[0] || null);
     setError("");
@@ -186,7 +213,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         const importLibrary = window.google?.maps?.importLibrary;
         if (!importLibrary) throw new Error("Google Maps não carregou.");
         const { Map3DElement, Polyline3DElement, Marker3DInteractiveElement } = await settleWithin(
-          importLibrary("maps3d"),
+          importLibrary("maps3d") as Promise<Maps3DLibrary>,
           15_000,
           "A biblioteca 3D demorou mais que o esperado para responder.",
         );
@@ -206,7 +233,16 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         map.style.width = "100%";
         map.style.height = "100%";
         map.addEventListener("gmp-error", () => {
-          if (!disposed) setError("O Google Maps não conseguiu exibir este relevo. Confira a chave, o faturamento e a cobertura.");
+          if (!disposed) {
+            setFallbackReason("O relevo 3D não abriu neste aparelho. Mostrando o mesmo percurso em satélite.");
+            setMapMode("2d");
+          }
+        });
+        map.addEventListener("gmp-steadychange", (event) => {
+          if (!disposed && (event as Event & { isSteady?: boolean }).isSteady) {
+            if (renderTimer) clearTimeout(renderTimer);
+            setMapReady(true);
+          }
         });
         selectedRoute.paths.forEach((path) => {
           map?.append(new Polyline3DElement({
@@ -241,42 +277,133 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         viewportRef.current.style.display = "block";
         viewportRef.current.style.width = "100%";
         viewportRef.current.style.height = "100%";
+        // O elemento existe antes de o Google concluir a renderização no Safari.
+        renderTimer = setTimeout(() => {
+          if (!disposed) {
+            setFallbackReason("O relevo 3D demorou para aparecer. Mostrando o mesmo percurso em satélite.");
+            setMapMode("2d");
+          }
+        }, window.matchMedia("(pointer: coarse)").matches ? 15_000 : 25_000);
         viewportRef.current.replaceChildren(map);
         mapRef.current = map;
-        setMapReady(true);
       } catch (cause) {
         if (disposed) return;
         const message = cause instanceof Error ? cause.message : "";
         if (/demorou mais que o esperado/i.test(message)) {
-          setError("O Google Maps não concluiu o carregamento. Atualize a página; se persistir, confira se a API Maps JavaScript está habilitada e se o domínio está autorizado na chave.");
+          setFallbackReason("A biblioteca 3D demorou para responder. Mostrando o mesmo percurso em satélite.");
+          setMapMode("2d");
         } else if (/referer|key|billing|authoriz|api/i.test(message)) {
           setError("O Google Maps recusou esta configuração. Confira a chave, o faturamento e a autorização do domínio na API Maps JavaScript.");
         } else {
-          setError("O mapa 3D está indisponível neste navegador ou a API ainda não foi autorizada.");
+          setFallbackReason("O relevo 3D está indisponível neste navegador. Mostrando o mesmo percurso em satélite.");
+          setMapMode("2d");
         }
       }
     })();
     return () => {
       disposed = true;
+      if (renderTimer) clearTimeout(renderTimer);
       tourTokenRef.current += 1;
       if (tourTimerRef.current) clearTimeout(tourTimerRef.current);
       map?.stopCameraAnimation();
       map?.remove();
       if (mapRef.current === map) mapRef.current = null;
     };
-  }, [activated, apiReady, selectedRoute, initialCamera, reducedMotion]);
+  }, [activated, apiReady, selectedRoute, initialCamera, reducedMotion, mapMode]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!activated || !apiReady || !selectedRoute || !initialCamera || !viewport || mapMode !== "2d") return;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const overlays: Array<{ setMap: (map: Map2D | null) => void }> = [];
+    let tilesListener: { remove: () => void } | null = null;
+    setMapReady(false);
+    setError("");
+    (async () => {
+      try {
+        const importLibrary = window.google?.maps?.importLibrary;
+        if (!importLibrary) throw new Error("Google Maps não carregou.");
+        const [{ Map, Polyline }, { LatLngBounds }, { Marker }] = await settleWithin(
+          Promise.all([
+            importLibrary("maps") as Promise<Maps2DLibrary>,
+            importLibrary("core") as Promise<MapsCoreLibrary>,
+            importLibrary("marker") as Promise<Marker2DLibrary>,
+          ]),
+          15_000,
+          "O mapa em satélite demorou para responder.",
+        );
+        if (disposed) return;
+        const host = document.createElement("div");
+        host.style.width = "100%";
+        host.style.height = "100%";
+        viewport.replaceChildren(host);
+        const map = new Map(host, {
+          center: initialCamera.center,
+          zoom: 13,
+          mapTypeId: "satellite",
+          disableDefaultUI: true,
+          gestureHandling: "cooperative",
+        });
+        map2DRef.current = map;
+        const bounds = new LatLngBounds();
+        [...selectedRoute.paths.flat(), ...selectedRoute.points].forEach((point) => bounds.extend(point));
+        selectedRoute.paths.forEach((path) => {
+          overlays.push(new Polyline({ map, path, geodesic: false, strokeColor: "#F47C2C", strokeOpacity: 1, strokeWeight: 5 }));
+        });
+        selectedRoute.points.forEach((point) => {
+          const marker = new Marker({ map, position: point, title: point.name });
+          marker.addListener("click", () => setSelectedPoint(point));
+          overlays.push(marker);
+        });
+        timer = setTimeout(() => {
+          if (!disposed) setError("O mapa em satélite também não concluiu o carregamento neste aparelho. Tente outra conexão.");
+        }, 20_000);
+        tilesListener = map.addListener("tilesloaded", () => {
+          if (disposed) return;
+          if (timer) clearTimeout(timer);
+          setMapReady(true);
+        });
+        map.fitBounds(bounds, 28);
+      } catch {
+        if (!disposed) setError("Não foi possível abrir o mapa em satélite neste aparelho.");
+      }
+    })();
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      tilesListener?.remove();
+      overlays.forEach((overlay) => overlay.setMap(null));
+      map2DRef.current = null;
+      viewport.replaceChildren();
+    };
+  }, [activated, apiReady, selectedRoute, initialCamera, mapMode]);
 
   const resetCamera = () => {
+    if (map2DRef.current && selectedRoute) {
+      const points = [...selectedRoute.paths.flat(), ...selectedRoute.points];
+      const south = Math.min(...points.map((point) => point.lat));
+      const north = Math.max(...points.map((point) => point.lat));
+      const west = Math.min(...points.map((point) => point.lng));
+      const east = Math.max(...points.map((point) => point.lng));
+      map2DRef.current.fitBounds({ south, north, west, east }, 28);
+      return;
+    }
     if (!mapRef.current || !initialCamera) return;
     mapRef.current.flyCameraTo({ endCamera: initialCamera, durationMillis: reducedMotion ? 0 : 700 });
   };
 
   const zoom = (factor: number) => {
+    if (map2DRef.current) {
+      map2DRef.current.setZoom(Math.min(20, Math.max(3, (map2DRef.current.getZoom() || 13) + (factor < 1 ? 1 : -1))));
+      return;
+    }
     if (!mapRef.current) return;
     mapRef.current.range = Math.min(120_000, Math.max(150, mapRef.current.range * factor));
   };
 
   const orientNorth = () => {
+    if (map2DRef.current) { map2DRef.current.setHeading(0); return; }
     if (!mapRef.current || !initialCamera) return;
     mapRef.current.flyCameraTo({
       endCamera: { center: mapRef.current.center || initialCamera.center, range: mapRef.current.range, tilt: 58, heading: 0 },
@@ -363,7 +490,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
                   return;
                 }
                 attempts += 1;
-                if (attempts >= 50) {
+                if (attempts >= 150) {
                   setError("O Google Maps carregou, mas a biblioteca 3D não ficou disponível. Verifique a API Maps JavaScript no Google Cloud.");
                   return;
                 }
@@ -373,9 +500,10 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
             }}
             onError={() => setError("Falha ao carregar o Google Maps. Verifique as restrições da chave e a API habilitada.")}
           />
+          {mapMode === "2d" && <div className="trail-map-fallback-note" role="status"><span>{fallbackReason}</span><button type="button" onClick={() => { setFallbackReason(""); setMapMode("3d"); }}>Tentar 3D novamente</button></div>}
           <div className="trail-map-stage">
             <div ref={viewportRef} className="trail-map-viewport" aria-label={`Mapa 3D de ${selectedRoute.title}`} />
-            {!mapReady && !error && <div className="trail-map-loading" role="status"><span className="trail-map-loader" />Preparando o relevo 3D…</div>}
+            {!mapReady && !error && <div className="trail-map-loading" role="status"><span className="trail-map-loader" />{mapMode === "3d" ? "Preparando o relevo 3D…" : "Carregando percurso em satélite…"}</div>}
             {error && <div className="trail-map-error" role="alert"><strong>Mapa indisponível</strong><span>{error}</span></div>}
             <div className="trail-map-controls" aria-label="Controles do mapa">
               <button type="button" onClick={() => zoom(0.72)} aria-label="Aproximar"><Plus /></button>
@@ -387,8 +515,9 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
           </div>
           <div className="trail-map-footer">
             <div className="trail-map-tour">
-              {tourState !== "playing" ? <button type="button" onClick={startTour} disabled={reducedMotion || !mapReady}><Play />{tourState === "paused" ? "Continuar passeio" : "Explorar percurso"}</button> : <button type="button" onClick={pauseTour}><Pause />Pausar</button>}
+              {tourState !== "playing" ? <button type="button" onClick={startTour} disabled={reducedMotion || !mapReady || mapMode === "2d"}><Play />{tourState === "paused" ? "Continuar passeio" : "Explorar percurso"}</button> : <button type="button" onClick={pauseTour}><Pause />Pausar</button>}
               <button type="button" onClick={() => stopTour()} disabled={tourState === "idle"}><Square />Interromper</button>
+              {mapMode === "3d" && <button type="button" className="trail-map-mode-toggle" onClick={() => { stopTour(); setFallbackReason("Visualização em satélite do percurso confirmado."); setMapMode("2d"); }}><Layers />Ver em satélite</button>}
               {reducedMotion && <small>Passeio automático desativado pela preferência de movimento reduzido.</small>}
             </div>
             {selectedPoint && <article className="trail-map-point" aria-live="polite">

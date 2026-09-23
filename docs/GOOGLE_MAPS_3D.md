@@ -6,6 +6,8 @@ Responsável pelo projeto: Wellington Ferreira de Oliveira.
 
 O site usa o **3D Maps da Maps JavaScript API** na agenda e na página de cada aventura. O componente lê somente coordenadas confirmadas na tabela `trilha_gpx`, desenha o percurso em laranja e cria marcadores a partir dos waypoints do GPX/GeoJSON.
 
+Se o 3D não concluir a renderização, o componente tenta o mapa 2D em satélite com o mesmo GPX, sem inventar trajeto. A troca também pode ser iniciada pelo botão **Ver em satélite**. O modo alternativo usa as bibliotecas `maps`, `core` e `marker` da mesma Maps JavaScript API. Ele pode gerar consumo adicional; acompanhe as métricas e quotas no Google Cloud.
+
 Sem GPX confirmado, a interface informa que o percurso ainda não foi publicado. Ela não cria uma rota aproximada, não consulta rotas de carro e não apresenta uma ilustração como orientação de trilha.
 
 Arquivos principais:
@@ -103,6 +105,8 @@ O banco mantém o arquivo convertido completo. Para o navegador, pontos redundan
 O Google informa que o relevo 3D está disponível mundialmente, mas a superfície fotorealista (árvores, construções e outros volumes) tem cobertura limitada e atualizada continuamente. Portanto, verifique cada destino na página oficial de cobertura e no próprio site antes de anunciar uma experiência fotorealista.
 
 Se a superfície 3D local for insuficiente, o mapa continua exibindo o relevo e o percurso confirmado. O texto de segurança deixa claro que a visualização não substitui o guia, o GPX original nem orientação de campo.
+
+No iPhone, a disponibilidade do renderizador 3D depende do Safari, do aparelho, da aceleração gráfica, da conexão e da cobertura. O componente aguarda o estado de renderização do Google e limita o carregamento a 15 segundos em dispositivos de toque; em falha, tenta o modo satélite. Isso evita um carregamento infinito, mas não garante 3D em todos os iPhones. Teste em um aparelho físico antes de declarar suporte visual completo.
 
 Checklist por aventura:
 

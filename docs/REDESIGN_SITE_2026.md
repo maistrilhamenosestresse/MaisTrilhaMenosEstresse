@@ -31,6 +31,7 @@ O cabeçalho compartilhado está em `src/components/Navigation.tsx`. O rodapé e
 - Os mockups em `design-references/site-atualizacao` são referências locais de composição. Eles ficam fora de `public`, estão ignorados pelo Git e não são entregues ao navegador.
 - O arquivo local `design-references/Mais-Trilha-Todas-as-Imagens.zip` é a origem entregue para a comparação visual. Não deve ser carregado pelo navegador nem enviado ao repositório.
 - Fotos de aventuras, galeria, avaliações e álbuns continuam vindo dos dados reais e das regras de acesso existentes.
+- A agenda de Acuruí ainda não tem fotos no campo `images`. Enquanto a fotografia original autorizada não estiver cadastrada, a home usa um recorte via CSS do `flyer_url` público da própria aventura (`2fda4ac3-8f26-4c61-a0b4-1653515e0616`) para evitar publicar mídia local nova. Quando houver foto limpa no banco, ela tem prioridade automaticamente.
 
 Ao trocar uma imagem compartilhada, altere somente o endereço correspondente em `src/components/site/site-data.ts`. Imagens de uma aventura devem continuar sendo administradas pelo fluxo de agenda, sem hardcode na página pública.
 
@@ -79,6 +80,8 @@ npm run build
 ```
 
 Depois, confira manualmente as rotas acima em desktop e celular, incluindo navegador sem WebGL, redução de movimento, retorno do histórico, carrinho persistido, pagamento em ambiente de teste e acesso autorizado ao álbum. Nunca use uma cobrança real como teste visual.
+
+Para conferir transbordamento e composição do início em 320, 360 e 390 px no Chrome local, use `node scripts/qa-mobile-capture.mjs`. Para testar o percurso de Acuruí em 390 px, informe a URL local do detalhe como primeiro argumento e `map` ou `map2d` como segundo. As capturas ficam em `output/visual-qa` e não são publicadas.
 
 ## Autoria
 

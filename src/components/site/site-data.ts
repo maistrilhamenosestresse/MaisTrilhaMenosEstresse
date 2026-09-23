@@ -1,10 +1,11 @@
 /** Assets já públicos no site. Mockups são referências, não fotografias de destinos. */
 const media = 'https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/legacy-media';
+const heroLandscape = 'https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/media/migrated/images/7a3fbedd-5ea0-4504-8cc9-b496f3bae23c/b53274b7ab1c992ef47734805991ee3126b6bb6c2a47feac9470e62bd9ec4eae.jpg';
 export const siteAssets = {
   logo: `${media}/FotosEvideos/logo/55C232D4-8B60-45C4-82BC-4B25960F8B60%20Copy.JPG`,
-  heroLandscape: 'https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/media/migrated/images/7a3fbedd-5ea0-4504-8cc9-b496f3bae23c/b53274b7ab1c992ef47734805991ee3126b6bb6c2a47feac9470e62bd9ec4eae.jpg',
+  heroLandscape,
   // Ilustração editorial para a composição mobile; não representa um destino específico.
-  heroMobileEditorial: '/images/site/hero-mobile-editorial.png',
+  heroMobileEditorial: heroLandscape,
   landscape: `${media}/FotosEvideos/paisagem/IMG_0220.JPG`,
   founder: `${media}/FotosEvideos/equipe/Nivea.jpeg`,
   story: `${media}/FotosEvideos/Nivea/IMG_0521.JPG`,
