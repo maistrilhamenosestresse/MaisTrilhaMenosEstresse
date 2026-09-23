@@ -1,47 +1,120 @@
-/* Mais Trilha Menos Estresse — Wellington Ferreira de Oliveira. */
+/* Mais Trilha Menos Estresse — landing pública e interações: Wellington Ferreira de Oliveira. */
 "use client";
-import Image from 'next/image';
-import Link from 'next/link';
-import { ArrowRight, CalendarDays, Leaf, Mountain, Search, Users } from 'lucide-react';
-import { useAdventures } from '@/components/site/useAdventures';
-import { currency, dateLabel, siteAssets } from '@/components/site/site-data';
+
+import Image from "next/image";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, ChevronRight, CirclePlay, Compass, Heart, House, Leaf, MapPin, Mountain, Search, UserRound, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import InteractiveCompass from "@/components/site/InteractiveCompass";
+import { useAdventures, type Adventure } from "@/components/site/useAdventures";
+import { instagramUrl, siteAssets } from "@/components/site/site-data";
+
+type DestinationCard = Pick<Adventure, "id" | "title" | "images" | "flyer_url" | "meeting_point" | "distance_km"> & { image?: string };
+
+const fallbackDestinations: DestinationCard[] = [
+  { id: "natureza-1", title: "Cachoeiras e vales", image: siteAssets.landscape },
+  { id: "natureza-2", title: "Montanhas para explorar", image: siteAssets.heroLandscape },
+  { id: "natureza-3", title: "Encontros ao ar livre", image: siteAssets.community },
+  { id: "natureza-4", title: "Histórias de trilha", image: siteAssets.story },
+];
+
+function coverFor(adventure: DestinationCard) {
+  return adventure.images?.[0] || adventure.flyer_url || adventure.image || siteAssets.landscape;
+}
+
+function placeFor(adventure: DestinationCard) {
+  return adventure.meeting_point?.split("-")[0]?.trim() || "Minas Gerais";
+}
 
 export default function LandingPage() {
   const { adventures, loading, error, retry } = useAdventures();
-  const featured = adventures.find((item) => (item.max_capacity || 15) > (item.reserved_count || 0));
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [routeStop, setRouteStop] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const available = adventures.filter((item) => (item.max_capacity || 15) > (item.reserved_count || 0));
+  const featured = available[activeIndex % Math.max(available.length, 1)] || adventures[activeIndex % Math.max(adventures.length, 1)];
+  const destinations = useMemo<DestinationCard[]>(() => {
+    const source = available.length ? available : adventures;
+    return source.length ? source.slice(0, 4) : fallbackDestinations;
+  }, [adventures, available]);
   const months = [...new Set(adventures.map((item) => item.date.slice(0, 7)))];
   const levels = [...new Set(adventures.map((item) => item.difficulty).filter(Boolean))];
-  return <main className="site-page">
-    <section className="site-hero">
-      <Image src={siteAssets.heroLandscape} alt="Montanhas acima das nuvens ao amanhecer, em uma experiência do Mais Trilha" fill sizes="100vw" priority />
-      <div className="site-hero-contours" aria-hidden="true"><svg viewBox="0 0 620 520" preserveAspectRatio="none"><path d="M28 474c93-54 151-16 220-48s96-70 157-53 91 49 187-11" /><path d="M54 501c81-38 157-25 213-55s101-42 150-33 91 22 173-25" /><circle cx="248" cy="426" r="7" /><circle cx="496" cy="397" r="7" /></svg></div>
-      <div className="site-container"><div className="site-hero-copy">
-        <p className="site-hero-location"><strong>Minas Gerais</strong><span>em cada passo</span></p>
-        <h1>Mais trilha.<br />Menos estresse.</h1>
-        <p className="site-description">Sua próxima história começa lá fora.</p>
-        <div className="site-actions"><Link href="/agenda" className="site-button">Explorar aventuras <ArrowRight size={18} /></Link><Link href="/sobre" className="site-button site-button-secondary">Nossa história</Link></div>
-        <div className="site-hero-values"><span><Leaf size={30} /> Natureza para viver</span><span><Users size={30} /> Pessoas para conhecer</span><span><Mountain size={30} /> Histórias para levar</span></div>
-        <p className="site-hero-mantra" aria-hidden="true">Trilhas de hoje.<br />Pessoas melhores amanhã.<i /></p>
-      </div></div>
-      <span className="site-illustration-label">Paisagem real do acervo Mais Trilha</span>
-    </section>
-    <div className="site-container">
-      <form action="/agenda" className="site-search" aria-label="Buscar aventuras">
-        <label className="site-field">Destino<input type="search" name="destino" list="home-destinations" placeholder="Para onde vamos?" autoComplete="off" /></label>
-        <datalist id="home-destinations">{adventures.map((item) => <option value={item.title} key={item.id} />)}</datalist>
-        <label className="site-field">Mês<select name="mes" defaultValue="todos"><option value="todos">Todas as datas</option>{months.map((month) => <option value={month} key={month}>{new Date(`${month}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</option>)}</select></label>
-        <label className="site-field">Nível<select name="nivel" defaultValue=""><option value="">Todos os níveis</option>{levels.map((level) => <option key={level} value={level}>{level === 'easy' ? 'Leve' : level === 'hard' ? 'Intensa' : level === 'medium' ? 'Moderada' : level}</option>)}</select></label>
-        <button className="site-button" type="submit"><Search size={19} /> Buscar</button>
-      </form>
-      <section className="site-section">
-        <div className="site-title-row"><div><p className="site-eyebrow">Deixe a natureza te guiar</p><h2>Sua próxima aventura</h2></div><p>Lugares reais. Conexões verdadeiras. Experiências que ficam para sempre.</p></div>
-        {loading ? <p role="status" className="site-empty">Buscando as próximas saídas…</p> : error ? <div className="site-empty"><p>{error}</p><button className="site-button" onClick={retry}>Tentar novamente</button></div> : featured ?
-          <article className="site-feature">
-            <Image src={featured.images?.[0] || featured.flyer_url || siteAssets.landscape} alt={featured.title} fill sizes="(max-width: 1280px) 95vw, 1240px" />
-            <div><p className="site-eyebrow text-white">Próxima saída</p><h2>{featured.title}</h2><div className="site-feature-facts"><span className="flex items-center gap-2"><CalendarDays size={18} />{dateLabel(featured.date)}</span>{featured.difficulty && <span>{featured.difficulty === 'easy' ? 'Leve' : featured.difficulty === 'hard' ? 'Intensa' : 'Moderada'}</span>}</div><strong className="site-feature-price">{currency(featured.price)} <small>por pessoa</small></strong><Link href={`/agenda/${featured.id}`} className="site-button">Ver experiência <ArrowRight size={18} /></Link></div>
-          </article> : <div className="site-empty"><h3 className="text-xl font-bold">Novos caminhos vêm aí.</h3><p>Confira a agenda ou fale com a equipe para planejar sua próxima saída.</p><Link href="/contato" className="site-button">Falar com a equipe</Link></div>}
+
+  return (
+    <main className="site-page site-page--home">
+      <section className="site-home-hero" aria-labelledby="home-title">
+        <Image src={siteAssets.heroLandscape} alt="Paisagem natural registrada em uma experiência Mais Trilha" fill priority sizes="100vw" className="site-home-hero-image" />
+        <div className="site-home-hero-shade" aria-hidden="true" />
+        <div className="site-home-route" aria-hidden="true"><i /><i /><i /><i /></div>
+        <div className="site-container site-home-hero-content">
+          <motion.div className="site-home-copy" initial={false} animate={reducedMotion ? undefined : { y: [0, -2, 0] }} transition={{ duration: 0.7, ease: "easeOut" }}>
+            <p className="site-home-kicker">NATUREZA REAL <span /> EXPERIÊNCIAS REAIS</p>
+            <h1 id="home-title"><strong>Mais trilha.</strong><span>Menos <em>estresse.</em></span></h1>
+            <p>Conectamos pessoas a destinos incríveis para viver experiências que realmente importam.</p>
+            <div className="site-home-actions"><Link href="/agenda" className="site-button">Explorar aventuras <ArrowRight size={18} /></Link><Link href="/sobre" className="site-home-history"><CirclePlay size={21} /> Nossa história</Link></div>
+            <dl className="site-home-stats" aria-label="Sobre a comunidade">
+              <div><dt>Próximas</dt><dd>{loading ? "…" : `${adventures.length}`}</dd><span>aventuras</span></div>
+              <div><dt>Meses</dt><dd>{loading ? "…" : `${months.length}`}</dd><span>para explorar</span></div>
+              <div><dt>Em grupo</dt><dd>100%</dd><span>pessoas reais</span></div>
+            </dl>
+          </motion.div>
+          <motion.aside className="site-home-featured-trip" initial={false} animate={reducedMotion ? undefined : { y: [0, -3, 0] }} transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }} aria-live="polite">
+            <Image src={featured ? coverFor(featured) : siteAssets.landscape} alt="" fill sizes="112px" />
+            <div><strong>{featured?.title || "Uma aventura espera por você"}</strong><span>{featured?.distance_km ? `${featured.distance_km} km` : "Veja as próximas saídas"}</span><small><MapPin size={14} /> {featured ? placeFor(featured) : "Minas Gerais"}</small></div>
+            <Link href={featured ? `/agenda/${featured.id}` : "/agenda"} aria-label={featured ? `Ver ${featured.title}` : "Ver aventuras"}><ChevronRight size={19} /></Link>
+          </motion.aside>
+        </div>
+        <div className="site-home-mobile-route" aria-label="Pontos da visualização da aventura">
+          <p>Visualização ilustrativa</p>
+          <button type="button" className="site-home-mobile-route-card" onClick={() => setRouteStop(0)} aria-pressed={routeStop === 0}>
+            <Image src={featured ? coverFor(featured) : siteAssets.landscape} alt="" width={47} height={47} />
+            <span><strong>{featured?.title || "Aventura em destaque"}</strong><small>{featured?.distance_km ? `${featured.distance_km} km de percurso` : "Conheça o percurso"}</small></span>
+          </button>
+          <div className="site-home-mobile-route-line" aria-hidden="true" />
+          {["Ponto de partida", "Ponto de interesse", "Chegada"].map((label, index) => <button type="button" key={label} className={`site-home-mobile-route-pin is-${index + 1}`} onClick={() => setRouteStop(index + 1)} aria-pressed={routeStop === index + 1}><span>{index + 1}</span><small>{routeStop === index + 1 ? label : ""}</small></button>)}
+          <button type="button" className="site-home-mobile-compass" onClick={() => setRouteStop((current) => (current + 1) % 4)} aria-label="Explorar os pontos do mapa"><Compass /><span>N</span></button>
+        </div>
+        <div className="site-home-hero-note" aria-hidden="true">Lá fora,<br />a vida faz<br />mais sentido.<i /></div>
       </section>
-    </div>
-    <section className="site-story"><div className="site-story-copy"><p className="site-eyebrow text-orange-200">Pessoas por trás das trilhas</p><h2>Uma trilha<br />mudou tudo.</h2><p>A história da Nívea começou com cinco mulheres e uma vontade de explorar. Hoje, esse caminho recebe pessoas com histórias, idades e ritmos diferentes.</p><Link href="/sobre" className="site-button mt-7">Conheça nossa história <ArrowRight size={18} /></Link></div><div className="site-story-photo"><Image src={siteAssets.story} alt="Nívea, em um registro da história do Mais Trilha" fill sizes="(max-width: 640px) 100vw, 55vw" /></div></section>
-  </main>;
+
+      <section className="site-home-destinations" aria-labelledby="destinations-title"><div className="site-container">
+        <div className="site-home-destination-intro"><div><p className="site-home-section-label">ESCOLHA O PRÓXIMO PASSO</p><h2 id="destinations-title">Descubra destinos extraordinários</h2></div><p>Trilhas, cachoeiras, montanhas e pessoas reais. Escolha seu próximo destino e viva o que realmente importa.</p><Link href="/agenda">Ver todas as aventuras <ArrowRight size={17} /></Link></div>
+        <div className="site-home-destination-list" role="list" aria-label="Destinos em destaque">
+          {destinations.map((adventure, index) => {
+            const active = featured?.id === adventure.id || (!featured && index === activeIndex);
+            return <motion.article key={adventure.id} role="listitem" className={`site-home-destination-card ${active ? "is-active" : ""}`} whileHover={reducedMotion ? undefined : { y: -5 }} transition={{ duration: 0.2 }}>
+              <Image src={coverFor(adventure)} alt={adventure.title} fill sizes="(max-width: 720px) 75vw, 286px" />
+              <button type="button" onClick={() => setActiveIndex(index)} aria-pressed={active} aria-label={`Destacar ${adventure.title}`} />
+              <div><strong>{adventure.title}</strong><span>{placeFor(adventure)}</span></div>
+              <Link href={adventure.id.startsWith("natureza-") ? "/agenda" : `/agenda/${adventure.id}`} aria-label={`Ver ${adventure.title}`}><ArrowRight size={17} /></Link>
+            </motion.article>;
+          })}
+        </div>
+        {error && <div className="site-home-data-notice" role="status"><span>{error}</span><button type="button" onClick={retry}>Tentar novamente</button></div>}
+      </div></section>
+
+      <section id="comunidade" className="site-home-community" aria-labelledby="community-title">
+        <div className="site-home-compass-stage"><div className="site-home-compass-glow" aria-hidden="true" /><InteractiveCompass /></div>
+        <div className="site-home-community-copy"><p className="site-home-section-label">MAIS QUE VIAGENS</p><h2 id="community-title">Uma comunidade<br />que <em>se move</em></h2><p>Acreditamos no poder da natureza de conectar pessoas, transformar perspectivas e criar histórias que ficam para sempre.</p><Link href="/sobre" className="site-home-community-cta">Fazer parte da comunidade <ArrowRight size={17} /></Link></div>
+        <ul className="site-home-values"><li><Users /><div><strong>Pessoas reais</strong><span>Encontros que viram amizade.</span></div></li><li><Mountain /><div><strong>Natureza de verdade</strong><span>Destinos que inspiram.</span></div></li><li><Leaf /><div><strong>Experiências que transformam</strong><span>Mais trilha, menos rotina.</span></div></li></ul>
+      </section>
+
+      <section className="site-home-explore" aria-label="Mais histórias da comunidade"><div className="site-container site-home-explore-inner"><p className="site-home-scroll-note"><span aria-hidden="true" />Role para descobrir</p><strong aria-hidden="true">EXPLORE</strong><div className="site-home-mini-gallery">{destinations.slice(0, 5).map((adventure) => <Image key={`mini-${adventure.id}`} src={coverFor(adventure)} alt="" width={68} height={62} sizes="68px" />)}</div><a href={instagramUrl} target="_blank" rel="noreferrer" className="site-home-video-link"><span><CirclePlay size={28} /></span> Acompanhe<br />nossas aventuras</a></div></section>
+
+      <form action="/agenda" className="site-home-search" aria-label="Buscar aventuras"><div className="site-container site-home-search-inner">
+        <label>Destino<input type="search" name="destino" list="home-destinations" placeholder="Para onde vamos?" autoComplete="off" /></label><datalist id="home-destinations">{adventures.map((item) => <option value={item.title} key={item.id} />)}</datalist>
+        <label>Mês<select name="mes" defaultValue="todos"><option value="todos">Todas as datas</option>{months.map((month) => <option value={month} key={month}>{new Date(`${month}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</option>)}</select></label>
+        <label>Nível<select name="nivel" defaultValue=""><option value="">Todos os níveis</option>{levels.map((level) => <option key={level} value={level}>{level === "easy" ? "Leve" : level === "hard" ? "Intensa" : level === "medium" ? "Moderada" : level}</option>)}</select></label>
+        <button className="site-button" type="submit"><Search size={18} /> Buscar aventuras</button>
+      </div></form>
+      <nav className="site-home-mobile-nav" aria-label="Navegação rápida">
+        <Link href="/" aria-current="page"><House /><span>Início</span><i /></Link>
+        <Link href="/agenda"><Compass /><span>Aventuras</span></Link>
+        <Link href="/#comunidade"><Users /><span>Comunidade</span></Link>
+        <Link href="/login?next=/"><Heart /><span>Favoritos</span></Link>
+        <Link href="/login"><UserRound /><span>Perfil</span></Link>
+      </nav>
+    </main>
+  );
 }
