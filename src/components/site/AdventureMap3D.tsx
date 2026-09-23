@@ -50,6 +50,27 @@ const pointLabel: Record<TrailPoint["kind"], string> = {
   point: "Ponto do percurso",
 };
 
+/**
+ * The Maps loader can remain pending when a browser extension, a CSP rule or
+ * Google's runtime blocks a secondary 3D asset. Never leave the reservation
+ * page behind an infinite spinner in that situation.
+ */
+function settleWithin<T>(promise: Promise<T>, timeoutMs: number, timeoutMessage: string) {
+  return new Promise<T>((resolve, reject) => {
+    const timeout = window.setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timeout);
+        resolve(value);
+      },
+      (reason) => {
+        window.clearTimeout(timeout);
+        reject(reason);
+      },
+    );
+  });
+}
+
 function cameraFor(data: TrailMapData): Camera {
   const coordinates = [...data.paths.flat(), ...data.points];
   const south = Math.min(...coordinates.map((point) => point.lat));
@@ -164,7 +185,11 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
       try {
         const importLibrary = window.google?.maps?.importLibrary;
         if (!importLibrary) throw new Error("Google Maps não carregou.");
-        const { Map3DElement, Polyline3DElement, Marker3DInteractiveElement } = await importLibrary("maps3d");
+        const { Map3DElement, Polyline3DElement, Marker3DInteractiveElement } = await settleWithin(
+          importLibrary("maps3d"),
+          15_000,
+          "A biblioteca 3D demorou mais que o esperado para responder.",
+        );
         if (disposed || !viewportRef.current) return;
         map = new Map3DElement({
           ...initialCamera,
@@ -213,7 +238,9 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
       } catch (cause) {
         if (disposed) return;
         const message = cause instanceof Error ? cause.message : "";
-        if (/referer|key|billing|authoriz|api/i.test(message)) {
+        if (/demorou mais que o esperado/i.test(message)) {
+          setError("O Google Maps não concluiu o carregamento. Atualize a página; se persistir, confira se a API Maps JavaScript está habilitada e se o domínio está autorizado na chave.");
+        } else if (/referer|key|billing|authoriz|api/i.test(message)) {
           setError("O Google Maps recusou esta configuração. Confira a chave, o faturamento e a autorização do domínio na API Maps JavaScript.");
         } else {
           setError("O mapa 3D está indisponível neste navegador ou a API ainda não foi autorizada.");

@@ -4,13 +4,20 @@ import type { NextConfig } from "next";
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
-const contentSecurityPolicy = [
+/**
+ * The Google Maps JavaScript runtime compiles small rendering helpers at run
+ * time. Google documents `unsafe-eval` as a requirement for its allowlist CSP.
+ * Keep that exception scoped to the public adventure routes that actually load
+ * the 3D map instead of relaxing the policy across checkout and admin pages.
+ */
+function createContentSecurityPolicy(allowMapsRuntimeEval = false) {
+  return [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'self'",
   "form-action 'self'",
-  `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:`,
+  `script-src 'self' 'unsafe-inline'${isDevelopment || allowMapsRuntimeEval ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com blob:`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.amazonaws.com https://*.cartocdn.com https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.tile.opentopomap.org https://www.transparenttextures.com https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com",
@@ -20,7 +27,11 @@ const contentSecurityPolicy = [
   // Google Maps 3D can initialize rendering workers from its own trusted CDN.
   "worker-src 'self' blob: https://*.googleapis.com https://*.gstatic.com",
   "manifest-src 'self'",
-].join("; ");
+  ].join("; ");
+}
+
+const contentSecurityPolicy = createContentSecurityPolicy();
+const mapsContentSecurityPolicy = createContentSecurityPolicy(true);
 
 const securityHeaders = [
   {
@@ -61,7 +72,19 @@ const securityHeaders = [
   }
 ];
 
+const mapsSecurityHeaders = securityHeaders.map((header) =>
+  header.key === 'Content-Security-Policy'
+    ? { ...header, value: mapsContentSecurityPolicy }
+    : header,
+);
+
 const nextConfig: NextConfig = {
+  // Mantém o observador do Turbopack dentro deste projeto no Windows. Sem esse
+  // limite ele pode detectar a raiz F:\ como workspace e tentar ler pastas do
+  // sistema, encerrando o `next dev` antes de abrir o localhost.
+  turbopack: {
+    root: process.cwd(),
+  },
   allowedDevOrigins: ['192.168.1.25'],
   outputFileTracingIncludes: {
     '/api/inea/saco-bravo/*': ['./src/assets/contracts/inea-saco-bravo-anexo-ii.pdf'],
@@ -82,6 +105,16 @@ const nextConfig: NextConfig = {
         // Aplica os cabeçalhos corporativos de segurança em todas as rotas do site
         source: '/(.*)',
         headers: securityHeaders,
+      },
+      // These routes host the optional Google Maps 3D experience. This entry
+      // comes after the global rule so its narrowly-scoped CSP takes priority.
+      {
+        source: '/agenda',
+        headers: mapsSecurityHeaders,
+      },
+      {
+        source: '/agenda/:path*',
+        headers: mapsSecurityHeaders,
       },
     ];
   },
