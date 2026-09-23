@@ -317,8 +317,23 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
             src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=maps3d&loading=async`}
             strategy="afterInteractive"
             onLoad={() => {
-              if (window.google?.maps?.importLibrary) setApiReady(true);
-              else setError("O script do Google Maps carregou sem disponibilizar a biblioteca 3D.");
+              // With `loading=async`, the script tag can finish downloading just
+              // before Google exposes importLibrary. Wait for that short setup
+              // phase instead of treating a valid asynchronous load as failure.
+              let attempts = 0;
+              const waitForLibrary = () => {
+                if (window.google?.maps?.importLibrary) {
+                  setApiReady(true);
+                  return;
+                }
+                attempts += 1;
+                if (attempts >= 50) {
+                  setError("O Google Maps carregou, mas a biblioteca 3D não ficou disponível. Verifique a API Maps JavaScript no Google Cloud.");
+                  return;
+                }
+                window.setTimeout(waitForLibrary, 100);
+              };
+              waitForLibrary();
             }}
             onError={() => setError("Falha ao carregar o Google Maps. Verifique as restrições da chave e a API habilitada.")}
           />
