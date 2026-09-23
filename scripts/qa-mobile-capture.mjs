@@ -67,7 +67,7 @@ function send(method, params = {}) {
 
 try {
   await send('Page.enable');
-  for (const width of mode.startsWith('map') ? [390] : [320, 360, 390]) {
+  for (const width of mode.startsWith('map') ? [390] : [320, 360, 390, 430, 480]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: true });
     await send('Page.navigate', { url: baseUrl });
     await new Promise((resolve) => setTimeout(resolve, 3300));

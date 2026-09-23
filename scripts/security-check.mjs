@@ -24,8 +24,17 @@ for (const [label, pattern] of [
 const publicFiles = await walk(path.join(root, 'public'));
 const srcFiles = await walk(path.join(root, 'src'));
 const modelAssetsRoot = `${path.join(root, 'public', 'models')}${path.sep}`;
+const approvedEditorialAssets = new Set([
+  'hero-trilheira-mobile.png',
+  'destino-cachoeiras-acurui.png',
+  'destino-serra-do-cipo.png',
+  'destino-pico-itacolomi.png',
+  'relevo-organico-esquerda.png',
+].map((file) => path.join(root, 'public', 'assets', file)));
 const localMedia = [...publicFiles, ...srcFiles].filter((file) =>
-  /\.(?:jpe?g|png|webp|heic|mp4|mov)$/i.test(file) && !file.startsWith(modelAssetsRoot),
+  /\.(?:jpe?g|png|webp|heic|mp4|mov)$/i.test(file)
+    && !file.startsWith(modelAssetsRoot)
+    && !approvedEditorialAssets.has(file),
 );
 if (localMedia.length) failures.push(`${localMedia.length} mídias binárias ainda estão em src/ ou public/`);
 

@@ -4,8 +4,12 @@ const heroLandscape = 'https://maistrilha-menosestresse.s3.us-east-2.amazonaws.c
 export const siteAssets = {
   logo: `${media}/FotosEvideos/logo/55C232D4-8B60-45C4-82BC-4B25960F8B60%20Copy.JPG`,
   heroLandscape,
-  // Ilustração editorial para a composição mobile; não representa um destino específico.
-  heroMobileEditorial: heroLandscape,
+  // Composicao editorial mobile usada como referencia visual do mockup.
+  heroMobileEditorial: '/assets/hero-trilheira-mobile.png',
+  destinationWaterfall: '/assets/destino-cachoeiras-acurui.png',
+  destinationCipo: '/assets/destino-serra-do-cipo.png',
+  destinationItacolomi: '/assets/destino-pico-itacolomi.png',
+  organicRelief: '/assets/relevo-organico-esquerda.png',
   landscape: `${media}/FotosEvideos/paisagem/IMG_0220.JPG`,
   founder: `${media}/FotosEvideos/equipe/Nivea.jpeg`,
   story: `${media}/FotosEvideos/Nivea/IMG_0521.JPG`,
