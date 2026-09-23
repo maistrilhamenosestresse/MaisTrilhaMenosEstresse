@@ -5,11 +5,11 @@ import { Compass, RotateCcw } from "lucide-react";
 
 const initialRotation = { x: -0.14, y: 0.16 };
 
-export default function InteractiveCompass() {
+export default function InteractiveCompass({ activateOnMobile = false }: { activateOnMobile?: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const rotationRef = useRef({ ...initialRotation });
   const renderRef = useRef<(() => void) | null>(null);
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(activateOnMobile);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [touchDevice, setTouchDevice] = useState(false);

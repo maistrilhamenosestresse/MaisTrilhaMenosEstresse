@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, ShoppingCart, ArrowLeft, ArrowRight, Search, Compass, Heart, House, UserRound, Users } from "lucide-react";
+import { Menu, X, ShoppingCart, ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { siteLinks, siteAssets } from "@/components/site/site-data";
 
@@ -44,8 +44,6 @@ export function Navigation() {
     : siteLinks;
   const menuLinks = [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4], siteLinks[5]];
   const quantity = mounted ? items.reduce((sum, item) => sum + item.quantity, 0) : 0;
-  const showMobileTabbar = !isHome && !['/carrinho', '/checkout', '/login', '/sucesso'].some((route) => pathname === route || pathname.startsWith(`${route}/`));
-  const tabIsActive = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   return <>
     <header className={`site-header ${isHome ? 'site-header-home' : ''} ${isHome && scrolled ? 'is-scrolled' : ''}`}>
       <div className="site-container site-header-inner">
@@ -73,12 +71,5 @@ export function Navigation() {
       <nav aria-label="Principal no celular">{menuLinks.map(({ href, label }) => <Link key={href} href={href} onClick={closeMenu} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>)}</nav>
       <Link href={isHome ? '/#comunidade' : '/agenda'} className="site-button" onClick={closeMenu}>Fazer parte <ArrowRight size={18} /></Link>
     </dialog>
-    {showMobileTabbar && <nav className="site-mobile-tabbar" aria-label="Navegação rápida">
-      <Link href="/" aria-current={tabIsActive('/') ? 'page' : undefined}><House /><span>Início</span><i /></Link>
-      <Link href="/agenda" aria-current={tabIsActive('/agenda') ? 'page' : undefined}><Compass /><span>Aventuras</span><i /></Link>
-      <Link href="/#comunidade"><Users /><span>Comunidade</span><i /></Link>
-      <Link href="/login?next=/" aria-current={tabIsActive('/login') ? 'page' : undefined}><Heart /><span>Favoritos</span><i /></Link>
-      <Link href="/login" aria-current={tabIsActive('/login') ? 'page' : undefined}><UserRound /><span>Perfil</span><i /></Link>
-    </nav>}
   </>;
 }

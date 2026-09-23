@@ -4,7 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, ChevronRight, CirclePlay, Compass, Heart, House, Leaf, MapPin, Mountain, Search, UserRound, Users } from "lucide-react";
+import { ArrowRight, ChevronRight, CirclePlay, Compass, Leaf, MapPin, Mountain, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import InteractiveCompass from "@/components/site/InteractiveCompass";
 import { useAdventures, type Adventure } from "@/components/site/useAdventures";
@@ -20,7 +20,8 @@ const fallbackDestinations: DestinationCard[] = [
 ];
 
 function coverFor(adventure: DestinationCard) {
-  return adventure.images?.[0] || adventure.flyer_url || adventure.image || siteAssets.landscape;
+  // Flyers são materiais promocionais; os cards editoriais priorizam fotografias limpas.
+  return adventure.images?.find((image) => !/flyer|cartaz|banner/i.test(image)) || adventure.image || siteAssets.landscape;
 }
 
 function placeFor(adventure: DestinationCard) {
@@ -31,6 +32,7 @@ export default function LandingPage() {
   const { adventures, loading, error, retry } = useAdventures();
   const [activeIndex, setActiveIndex] = useState(0);
   const [routeStop, setRouteStop] = useState(0);
+  const [compassOpen, setCompassOpen] = useState(false);
   const reducedMotion = useReducedMotion();
   const available = adventures.filter((item) => (item.max_capacity || 15) > (item.reserved_count || 0));
   const featured = available[activeIndex % Math.max(available.length, 1)] || adventures[activeIndex % Math.max(adventures.length, 1)];
@@ -45,6 +47,7 @@ export default function LandingPage() {
     <main className="site-page site-page--home">
       <section className="site-home-hero" aria-labelledby="home-title">
         <Image src={siteAssets.heroLandscape} alt="Paisagem natural registrada em uma experiência Mais Trilha" fill priority sizes="100vw" className="site-home-hero-image" />
+        <Image src={siteAssets.heroMobileEditorial} alt="" fill sizes="100vw" className="site-home-hero-image site-home-hero-image-mobile" />
         <div className="site-home-hero-shade" aria-hidden="true" />
         <div className="site-home-route" aria-hidden="true"><i /><i /><i /><i /></div>
         <div className="site-container site-home-hero-content">
@@ -71,12 +74,21 @@ export default function LandingPage() {
             <Image src={featured ? coverFor(featured) : siteAssets.landscape} alt="" width={47} height={47} />
             <span><strong>{featured?.title || "Aventura em destaque"}</strong><small>{featured?.distance_km ? `${featured.distance_km} km de percurso` : "Conheça o percurso"}</small></span>
           </button>
-          <div className="site-home-mobile-route-line" aria-hidden="true" />
+          <svg className="site-home-mobile-route-line" viewBox="0 0 112 172" aria-hidden="true">
+            <path d="M69 5 C45 25 94 46 64 70 S37 103 73 122 S91 148 61 167" pathLength="1" />
+          </svg>
           {["Ponto de partida", "Ponto de interesse", "Chegada"].map((label, index) => <button type="button" key={label} className={`site-home-mobile-route-pin is-${index + 1}`} onClick={() => setRouteStop(index + 1)} aria-pressed={routeStop === index + 1}><span>{index + 1}</span><small>{routeStop === index + 1 ? label : ""}</small></button>)}
-          <button type="button" className="site-home-mobile-compass" onClick={() => setRouteStop((current) => (current + 1) % 4)} aria-label="Explorar os pontos do mapa"><Compass /><span>N</span></button>
+          <button type="button" className="site-home-mobile-compass-trigger" onClick={() => setCompassOpen(true)} aria-haspopup="dialog"><Compass /><span>Bússola<br />3D</span></button>
         </div>
         <div className="site-home-hero-note" aria-hidden="true">Lá fora,<br />a vida faz<br />mais sentido.<i /></div>
       </section>
+
+      {compassOpen && <div className="site-home-compass-dialog" role="dialog" aria-modal="true" aria-label="Explorar bússola em três dimensões" onClick={() => setCompassOpen(false)}>
+        <div className="site-home-compass-dialog-panel" onClick={(event) => event.stopPropagation()}>
+          <div><p>ORIENTAÇÃO ILUSTRATIVA</p><strong>Bússola em 3D</strong><button type="button" onClick={() => setCompassOpen(false)}>Fechar</button></div>
+          <InteractiveCompass activateOnMobile />
+        </div>
+      </div>}
 
       <section className="site-home-destinations" aria-labelledby="destinations-title"><div className="site-container">
         <div className="site-home-destination-intro"><div><p className="site-home-section-label">ESCOLHA O PRÓXIMO PASSO</p><h2 id="destinations-title">Descubra destinos extraordinários</h2></div><p>Trilhas, cachoeiras, montanhas e pessoas reais. Escolha seu próximo destino e viva o que realmente importa.</p><Link href="/agenda">Ver todas as aventuras <ArrowRight size={17} /></Link></div>
@@ -108,13 +120,6 @@ export default function LandingPage() {
         <label>Nível<select name="nivel" defaultValue=""><option value="">Todos os níveis</option>{levels.map((level) => <option key={level} value={level}>{level === "easy" ? "Leve" : level === "hard" ? "Intensa" : level === "medium" ? "Moderada" : level}</option>)}</select></label>
         <button className="site-button" type="submit"><Search size={18} /> Buscar aventuras</button>
       </div></form>
-      <nav className="site-home-mobile-nav" aria-label="Navegação rápida">
-        <Link href="/" aria-current="page"><House /><span>Início</span><i /></Link>
-        <Link href="/agenda"><Compass /><span>Aventuras</span></Link>
-        <Link href="/#comunidade"><Users /><span>Comunidade</span></Link>
-        <Link href="/login?next=/"><Heart /><span>Favoritos</span></Link>
-        <Link href="/login"><UserRound /><span>Perfil</span></Link>
-      </nav>
     </main>
   );
 }
