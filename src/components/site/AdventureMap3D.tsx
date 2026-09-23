@@ -29,7 +29,17 @@ type Maps3DLibrary = {
 declare global {
   interface Window {
     google?: { maps?: { importLibrary?: (name: string) => Promise<Maps3DLibrary> } };
+    gm_authFailure?: () => void;
   }
+}
+
+/** Google 3D Maps is stricter than a regular 2D map about altitude values. */
+function asMapCoordinate(point: TrailCoordinate) {
+  return {
+    lat: point.lat,
+    lng: point.lng,
+    altitude: Number.isFinite(point.altitude) ? Number(point.altitude) : 0,
+  };
 }
 
 const pointLabel: Record<TrailPoint["kind"], string> = {
@@ -56,7 +66,7 @@ function cameraFor(data: TrailMapData): Camera {
   const heading = first && last
     ? Math.atan2(last.lng - first.lng, last.lat - first.lat) * 180 / Math.PI
     : 0;
-  return { center, range, tilt: 67, heading };
+  return { center: asMapCoordinate(center), range, tilt: 67, heading };
 }
 
 export default function AdventureMap3D({ adventures, compact = false }: { adventures: AdventureOption[]; compact?: boolean }) {
@@ -104,6 +114,18 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
   }, [activated]);
 
   useEffect(() => {
+    if (!activated) return;
+    const previousAuthFailure = window.gm_authFailure;
+    const handleGoogleAuthFailure = () => {
+      setError("O Google recusou a chave do mapa para este domínio. Autorize teste-9313.vercel.app nas restrições da chave no Google Cloud.");
+    };
+    window.gm_authFailure = handleGoogleAuthFailure;
+    return () => {
+      window.gm_authFailure = previousAuthFailure;
+    };
+  }, [activated]);
+
+  useEffect(() => {
     if (!activated || !adventureKey) return;
     let active = true;
     setLoadingData(true);
@@ -146,6 +168,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         if (disposed || !viewportRef.current) return;
         map = new Map3DElement({
           ...initialCamera,
+          center: asMapCoordinate(initialCamera.center),
           mode: "HYBRID",
           gestureHandling: "COOPERATIVE",
           defaultUIHidden: true,
@@ -156,7 +179,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         });
         selectedRoute.paths.forEach((path) => {
           map?.append(new Polyline3DElement({
-            path: path.map(({ lat, lng }) => ({ lat, lng })),
+            path: path.map(asMapCoordinate),
             altitudeMode: "CLAMP_TO_GROUND",
             strokeColor: "#F47C2C",
             strokeWidth: 7,
@@ -168,7 +191,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         });
         selectedRoute.points.forEach((point) => {
           const marker = new Marker3DInteractiveElement({
-            position: { lat: point.lat, lng: point.lng },
+            position: asMapCoordinate(point),
             altitudeMode: "CLAMP_TO_GROUND",
             label: point.name,
             extruded: true,
@@ -178,7 +201,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
           marker.addEventListener("gmp-click", () => {
             setSelectedPoint(point);
             map?.flyCameraTo({
-              endCamera: { center: point, range: Math.min(initialCamera.range, 1_400), tilt: 68, heading: map?.heading || initialCamera.heading },
+              endCamera: { center: asMapCoordinate(point), range: Math.min(initialCamera.range, 1_400), tilt: 68, heading: map?.heading || initialCamera.heading },
               durationMillis: reducedMotion ? 0 : 850,
             });
           });
@@ -187,8 +210,14 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         viewportRef.current.replaceChildren(map);
         mapRef.current = map;
         setMapReady(true);
-      } catch {
-        if (!disposed) setError("O mapa 3D está indisponível neste navegador ou a API ainda não foi autorizada.");
+      } catch (cause) {
+        if (disposed) return;
+        const message = cause instanceof Error ? cause.message : "";
+        if (/referer|key|billing|authoriz|api/i.test(message)) {
+          setError("O Google Maps recusou esta configuração. Confira a chave, o faturamento e a autorização do domínio na API Maps JavaScript.");
+        } else {
+          setError("O mapa 3D está indisponível neste navegador ou a API ainda não foi autorizada.");
+        }
       }
     })();
     return () => {
@@ -285,9 +314,12 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         <>
           <Script
             id="google-maps-3d"
-            src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=maps3d&loading=async`}
+            src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=maps3d&loading=async`}
             strategy="afterInteractive"
-            onReady={() => setApiReady(true)}
+            onLoad={() => {
+              if (window.google?.maps?.importLibrary) setApiReady(true);
+              else setError("O script do Google Maps carregou sem disponibilizar a biblioteca 3D.");
+            }}
             onError={() => setError("Falha ao carregar o Google Maps. Verifique as restrições da chave e a API habilitada.")}
           />
           <div className="trail-map-stage">

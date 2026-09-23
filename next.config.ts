@@ -17,7 +17,8 @@ const contentSecurityPolicy = [
   "media-src 'self' blob: https://*.amazonaws.com",
   "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://*.amazonaws.com https://*.googleapis.com https://*.gstatic.com https://*.google.com",
   "frame-src 'self' https://*.infinitepay.io https://*.infinitepay.com.br https://*.google.com",
-  "worker-src 'self' blob:",
+  // Google Maps 3D can initialize rendering workers from its own trusted CDN.
+  "worker-src 'self' blob: https://*.googleapis.com https://*.gstatic.com",
   "manifest-src 'self'",
 ].join("; ");
 
