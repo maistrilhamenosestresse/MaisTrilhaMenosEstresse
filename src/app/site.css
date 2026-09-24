@@ -787,6 +787,8 @@
 @media(max-width:767px){
   .site-header-about::after{display:none!important}
   .site-about-paper-image{display:none!important}
+  .site-about .site-about-hero{overflow:hidden}
+  .site-about .compass-experience.is-floating .compass-trigger-25d{display:none!important}
 }
 
 /* Moldura mobile estável: a arte conserva a mesma composição em iPhone e em
