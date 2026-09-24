@@ -770,3 +770,19 @@
   .site-about-values-band::after{z-index:12}
   .site-about-cta-visual{position:relative;z-index:2;overflow:visible}
 }
+
+/* Rasgo do hero sobre o cabeçalho fixo, sem ser cortado pelo hero. */
+@media(max-width:767px){
+  .site-header-about{overflow:visible}
+  .site-header-about::after{display:block;z-index:1;top:42px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/contain no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
+  .site-header-about .site-header-inner{z-index:2}
+  .site-about-paper-image{display:none}
+}
+
+/* A bússola decorativa fica dentro do resumo, nunca por cima do formulário de e-mail. */
+.site-order-summary{position:relative}
+@media(max-width:767px){
+  .site-checkout-grid .site-order-summary{position:relative;overflow:hidden;padding-bottom:116px}
+  .site-checkout-compass{right:-24px;bottom:-42px;width:142px;height:142px;box-shadow:0 14px 28px #050d157d,inset 0 0 0 5px #ffffff12}
+  .site-checkout-compass>div{inset:23px}.site-checkout-compass i{width:12px;height:43px}.site-checkout-compass span{font-size:8px}
+}
