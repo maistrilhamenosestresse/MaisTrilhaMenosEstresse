@@ -784,6 +784,11 @@
   .site-about-hero-copy h1,.site-about-hero-copy>p:last-child{position:relative;z-index:2;text-shadow:0 2px 8px #07182488}
 }
 
+@media(max-width:767px){
+  .site-header-about::after{display:none!important}
+  .site-about-paper-image{display:none!important}
+}
+
 /* Moldura mobile estável: a arte conserva a mesma composição em iPhone e em
    viewports responsivos mais largos, sem o cover mudar o enquadramento. */
 @media(min-width:431px) and (max-width:767px){
