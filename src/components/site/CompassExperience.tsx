@@ -253,7 +253,7 @@ export default function CompassExperience() {
   return <div ref={rootRef} className={`compass-experience${heroVisible ? '' : ' is-floating'}`}>
     <button type="button" className="site-home-mobile-compass-trigger compass-trigger-25d" onPointerDown={openCompass} onClick={() => { if (!open) openCompass(); }} aria-haspopup="dialog" aria-expanded={open} aria-label="Explorar destinos com a bússola">
       <MiniCompass />
-      <span className="compass-trigger-label">Explore o mapa</span>
+      <span className="compass-trigger-label">A bussula e interetiva?</span>
     </button>
 
     {open && createPortal(<div className="compass-overlay" onPointerDown={(event) => { if (event.target === event.currentTarget) closeCompass(); }}>

@@ -39,13 +39,14 @@ export function Navigation() {
     ['/cadastro', '/cupom', '/contratos', '/inea', '/termo/'].some((route) => pathname.startsWith(route));
   if (hidden) return null;
   const isHome = pathname === '/';
+  const isAbout = pathname === '/sobre';
   const desktopLinks = isHome
     ? [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4]]
     : siteLinks;
   const menuLinks = [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4], siteLinks[5]];
   const quantity = mounted ? items.reduce((sum, item) => sum + item.quantity, 0) : 0;
   return <>
-    <header className={`site-header ${isHome ? 'site-header-home' : ''} ${isHome && scrolled ? 'is-scrolled' : ''}`}>
+    <header className={`site-header ${isHome ? 'site-header-home' : ''} ${isAbout ? 'site-header-about' : ''} ${isHome && scrolled ? 'is-scrolled' : ''}`}>
       <div className="site-container site-header-inner">
         <Link href="/" className="site-brand" aria-label="Mais Trilha Menos Estresse — início">
           <Image src={siteAssets.logo} alt="" width={52} height={52} className="site-logo" priority unoptimized />
@@ -59,7 +60,7 @@ export function Navigation() {
             {isHome ? <>
               <Link href="/agenda" className="site-icon-button site-home-header-search" aria-label="Buscar aventuras"><Search size={20} /></Link>
               <Link href="/#comunidade" className="site-home-header-join">Fazer parte <ArrowRight size={17} /></Link>
-            </> : <Link href="/carrinho" className="site-icon-button" aria-label={`Carrinho, ${quantity} vagas selecionadas`}><ShoppingCart size={23} />{quantity > 0 && <span className="site-cart-count">{quantity}</span>}</Link>}
+            </> : <>{isAbout && <Link href="/agenda" className="site-icon-button site-home-header-search" aria-label="Buscar aventuras"><Search size={20} /></Link>}<Link href="/carrinho" className="site-icon-button" aria-label={`Carrinho, ${quantity} vagas selecionadas`}><ShoppingCart size={23} />{quantity > 0 && <span className="site-cart-count">{quantity}</span>}</Link></>}
             <button ref={trigger} className="site-icon-button site-menu-toggle" aria-label="Abrir menu" aria-expanded={open} aria-controls="site-mobile-menu" onClick={() => { dialog.current?.showModal(); setOpen(true); }}><Menu /></button>
           </div>
           <div className="site-header-motto" aria-hidden="true"><span>Natureza<br />também é<br />terapia</span><i /></div>

@@ -46,11 +46,11 @@ function Adventures() {
       </div>
       <div className="site-months" aria-label="Escolher mês"><button aria-pressed={!month} onClick={() => update('mes', 'todos')}>Todas</button>{months.map((value) => <button key={value} aria-pressed={month === value} onClick={() => update('mes', value)}>{new Date(`${value}-01T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</button>)}</div>
       {loading ? <div className="site-empty" role="status">Carregando aventuras e disponibilidade…</div> : error ? <div className="site-empty" role="alert"><p>{error}</p><button className="site-button" onClick={retry}>Tentar novamente</button></div> : <div className={`site-agenda-results ${showLandscape ? 'show-landscape' : ''}`}>
-        <div className="site-adventure-list" aria-live="polite">
+        <div className="site-adventure-list" aria-live="polite" aria-label="Aventuras disponíveis" role="list">
           {visible.length === 0 ? <div className="site-empty"><h2>Nenhuma aventura por aqui.</h2><p>Experimente outro mês, destino ou nível.</p><button className="site-button" onClick={() => router.replace('/agenda?mes=todos', { scroll: false })}>Limpar filtros</button></div> : visible.map((item) => {
             const remaining = Math.max(0, (item.max_capacity || 15) - (item.reserved_count || 0));
             const cover = item.images?.[1] || item.images?.[0] || siteAssets.heroLandscape;
-            return <article className="site-adventure-card" key={item.id}>
+            return <article className="site-adventure-card" key={item.id} role="listitem">
               <Link href={`/agenda/${item.id}`} className="site-adventure-cover"><Image src={cover} alt={item.title} fill sizes="(max-width: 640px) 90vw, 560px" />{remaining === 0 && <span>Esgotada</span>}</Link>
               <div className="site-adventure-content"><h2><Link href={`/agenda/${item.id}`}>{item.title}</Link></h2><div className="site-adventure-facts"><span><CalendarDays size={16} /> {dateLabel(item.date)}</span>{item.distance_km ? <span><Mountain size={16} /> {item.distance_km} km</span> : null}{item.duration_hours ? <span><Clock size={16} /> {item.duration_hours}h</span> : null}<span>{levelLabel(item.difficulty)}</span></div><div className="site-adventure-bottom"><p><strong>{currency(item.price)}</strong><small>por pessoa</small></p><Link className="site-button" href={`/agenda/${item.id}`}>Ver aventura <ArrowRight size={17} /></Link></div></div>
             </article>;

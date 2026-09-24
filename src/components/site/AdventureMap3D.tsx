@@ -126,6 +126,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
   const [apiReady, setApiReady] = useState(Boolean(typeof window !== "undefined" && window.google?.maps?.importLibrary));
   const [mapReady, setMapReady] = useState(false);
   const [mapMode, setMapMode] = useState<"3d" | "2d">("3d");
+  const [preferSatellite, setPreferSatellite] = useState(false);
   const [fallbackReason, setFallbackReason] = useState("");
   const [error, setError] = useState("");
   const [tourState, setTourState] = useState<"idle" | "playing" | "paused">("idle");
@@ -141,6 +142,17 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    // Maps 3D relies on WebGL and is still experimental on mobile web. Start
+    // with the equivalent satellite route on touch-sized devices so an iPhone
+    // never waits behind an unavailable 3D renderer; the user can still opt in.
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const narrowViewport = window.matchMedia("(max-width: 767px)").matches;
+    const canvas = document.createElement("canvas");
+    const hasWebGl2 = Boolean(canvas.getContext("webgl2"));
+    setPreferSatellite((coarsePointer && narrowViewport) || !hasWebGl2);
   }, []);
 
   useEffect(() => {
@@ -466,7 +478,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
       </header>
 
       {!activated ? (
-        <div className="trail-map-gate"><Mountain size={34} /><h3>Mapa carregado só quando você quiser</h3><p>Economiza internet no celular e evita carregar um mapa pesado antes da hora.</p><button className="site-button" type="button" onClick={() => setActivated(true)}>Carregar mapa 3D</button></div>
+        <div className="trail-map-gate"><Mountain size={34} /><h3>Mapa carregado só quando você quiser</h3><p>{preferSatellite ? "No celular, abrimos primeiro a visualização em satélite para evitar falhas de WebGL. Você poderá tentar o relevo 3D depois." : "Economiza internet e evita carregar um mapa pesado antes da hora."}</p><button className="site-button" type="button" onClick={() => { setMapMode(preferSatellite ? "2d" : "3d"); setActivated(true); }}>{preferSatellite ? "Carregar mapa" : "Carregar mapa 3D"}</button></div>
       ) : loadingData ? (
         <div className="trail-map-gate" role="status"><span className="trail-map-loader" /><p>Consultando o percurso oficial…</p></div>
       ) : !routes.length ? (
@@ -477,7 +489,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         <>
           <Script
             id="google-maps-3d"
-            src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=maps3d&loading=async`}
+            src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&libraries=maps3d&loading=async`}
             strategy="afterInteractive"
             onLoad={() => {
               // With `loading=async`, the script tag can finish downloading just
@@ -500,7 +512,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
             }}
             onError={() => setError("Falha ao carregar o Google Maps. Verifique as restrições da chave e a API habilitada.")}
           />
-          {mapMode === "2d" && <div className="trail-map-fallback-note" role="status"><span>{fallbackReason}</span><button type="button" onClick={() => { setFallbackReason(""); setMapMode("3d"); }}>Tentar 3D novamente</button></div>}
+          {mapMode === "2d" && <div className="trail-map-fallback-note" role="status"><span>{fallbackReason || "Visualização em satélite do percurso confirmado."}</span><button type="button" onClick={() => { setFallbackReason(""); setMapMode("3d"); }}>Tentar relevo 3D</button></div>}
           <div className="trail-map-stage">
             <div ref={viewportRef} className="trail-map-viewport" aria-label={`Mapa 3D de ${selectedRoute.title}`} />
             {!mapReady && !error && <div className="trail-map-loading" role="status"><span className="trail-map-loader" />{mapMode === "3d" ? "Preparando o relevo 3D…" : "Carregando percurso em satélite…"}</div>}
