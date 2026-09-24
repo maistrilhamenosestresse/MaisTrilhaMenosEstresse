@@ -777,12 +777,16 @@
   .site-header-about::after{display:block;z-index:1;top:42px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/contain no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
   .site-header-about .site-header-inner{z-index:2}
   .site-about-paper-image{display:none}
+  .site-about .site-about-hero-background{object-position:72% center}
+  .site-about .site-about-hero::before{background:linear-gradient(90deg,#071824d9 0%,#071824a8 43%,#07182420 72%,transparent 100%),linear-gradient(180deg,#071824c9 0%,transparent 34%,#071824e8 88%,#071824 100%)}
+  .site-about-hero-copy{max-width:100%;padding-right:18px}
+  .site-about-hero-copy h1,.site-about-hero-copy>p:last-child{position:relative;z-index:2;text-shadow:0 2px 8px #07182488}
 }
 
 /* A bússola decorativa fica dentro do resumo, nunca por cima do formulário de e-mail. */
 .site-order-summary{position:relative}
 @media(max-width:767px){
   .site-checkout-grid .site-order-summary{position:relative;overflow:hidden;padding-bottom:116px}
-  .site-checkout-compass{right:-24px;bottom:-42px;width:142px;height:142px;box-shadow:0 14px 28px #050d157d,inset 0 0 0 5px #ffffff12}
-  .site-checkout-compass>div{inset:23px}.site-checkout-compass i{width:12px;height:43px}.site-checkout-compass span{font-size:8px}
+  .site-checkout-compass{right:-18px;bottom:-34px;width:128px;height:128px;border:1px solid #ffffffc4;background:radial-gradient(circle at 46% 38%,#213846 0,#0b2131 52%,#06121d 100%);box-shadow:0 16px 32px #020b11aa,inset 0 0 0 5px #ffffff0b;transform:rotate(-8deg)}
+  .site-checkout-compass>div{inset:20px;border-color:#ffffff70}.site-checkout-compass span{font-size:8px;color:#fff}.site-checkout-compass span:nth-child(1){color:#ff8a4c}.site-checkout-compass span:nth-child(1){top:6px}.site-checkout-compass span:nth-child(2){right:6px}.site-checkout-compass span:nth-child(3){bottom:6px}.site-checkout-compass span:nth-child(4){left:6px}.site-checkout-compass i{width:12px;height:43px;background:linear-gradient(#ff7428 0 50%,#e7e4da 50%);filter:drop-shadow(0 2px 3px #0008)}
 }
