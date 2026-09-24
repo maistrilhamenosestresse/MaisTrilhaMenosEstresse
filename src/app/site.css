@@ -774,14 +774,25 @@
 /* Rasgo do hero sobre o cabeçalho fixo, sem ser cortado pelo hero. */
 @media(max-width:767px){
   .site-header-about{overflow:visible}
-  .site-header-about::after{display:block;z-index:3;top:42px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/100% 100% no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
+  .site-header-about::after{display:block;z-index:3;top:50px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/100% 100% no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
   .site-header-about .site-header-inner{z-index:4}
   .site-about-paper-image{display:none}
   .site-about .site-about-hero-background{object-position:45% center}
   .site-about .site-about-hero::before{background:linear-gradient(90deg,#071824d9 0%,#071824a8 43%,#07182420 72%,transparent 100%),linear-gradient(180deg,#071824c9 0%,transparent 34%,#071824e8 88%,#071824 100%)}
-  .site-about-hero-copy{max-width:100%;padding-top:128px;padding-right:18px}
+  .site-about-hero-copy{max-width:100%;padding-top:30px;padding-right:18px}
   .site-about-hero-copy h1{max-width:330px;font-size:clamp(38px,10.5vw,48px)}
   .site-about-hero-copy h1,.site-about-hero-copy>p:last-child{position:relative;z-index:2;text-shadow:0 2px 8px #07182488}
+}
+
+/* Moldura mobile estável: a arte conserva a mesma composição em iPhone e em
+   viewports responsivos mais largos, sem o cover mudar o enquadramento. */
+@media(min-width:431px) and (max-width:767px){
+  .site-about{width:min(100%,430px);margin-inline:auto}
+  .site-header-about{left:50%;right:auto;width:min(100%,430px);transform:translateX(-50%)}
+}
+@media(max-width:767px){
+  .site-about-hero-copy h1{max-width:360px;font-size:42px;line-height:.95}
+  .site-about-hero-copy>p:last-child{font-size:18px}
 }
 
 /* A bússola decorativa fica dentro do resumo, nunca por cima do formulário de e-mail. */
