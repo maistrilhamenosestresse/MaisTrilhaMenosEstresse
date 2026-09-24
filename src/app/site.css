@@ -760,3 +760,13 @@
 .site-about-cta-new-beginnings{position:absolute;right:clamp(22px,6vw,76px);bottom:32px;max-width:120px;color:#fff;font:600 15px/1.08 "Segoe Print","Bradley Hand",cursive;text-align:center;transform:rotate(-5deg);text-shadow:0 2px 8px #071824}
 .site-about-values-band{position:relative;z-index:0}.site-about-values-band::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-28px;height:62px;background:url('/assets/sobre-rasgo-valores.png') center/100% 100% no-repeat;pointer-events:none}
 @media(max-width:767px){.site-about-values-band .site-values>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;padding:0;overflow:visible}.site-about-values-band .site-values article{display:block;min-width:0;min-height:0;padding:8px 7px 14px;border-radius:0;background:transparent;box-shadow:none}.site-about-values-band .site-values article+article{border-left:1px solid #d9d0c2!important}.site-about-values-band .site-values h3{font-size:15px;line-height:1.05}.site-about-values-band .site-values p{font-size:11px;line-height:1.25}.site-about-value-object{width:100%;height:104px;margin-bottom:5px}.site-about-values-band::after{bottom:-22px;height:47px}.site-about-cta-visual{padding-top:72px}.site-about-cta-new-beginnings{right:18px;bottom:25px;font-size:12px}.site-about-cta-note{right:26px;bottom:90px;max-width:155px}}
+
+/* Os rasgos pertencem ao conteúdo: acompanham a rolagem e cruzam as transições. */
+@media(max-width:767px){
+  .site-header-about::after{display:none}
+  .site-about .site-about-hero{overflow:visible;z-index:2}
+  .site-about-paper-image{display:block;position:absolute;z-index:12;top:45px;right:-4px;width:min(65vw,600px);height:auto;filter:drop-shadow(0 10px 18px #06111c38);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
+  .site-about-values-band{z-index:3}
+  .site-about-values-band::after{z-index:12}
+  .site-about-cta-visual{position:relative;z-index:2;overflow:visible}
+}
