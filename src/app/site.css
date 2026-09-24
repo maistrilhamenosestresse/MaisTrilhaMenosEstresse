@@ -774,12 +774,13 @@
 /* Rasgo do hero sobre o cabeçalho fixo, sem ser cortado pelo hero. */
 @media(max-width:767px){
   .site-header-about{overflow:visible}
-  .site-header-about::after{display:block;z-index:1;top:42px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/contain no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
-  .site-header-about .site-header-inner{z-index:2}
+  .site-header-about::after{display:block;z-index:3;top:42px;right:-10px;width:min(68vw,420px);height:calc(min(68vw,420px) * .667);background:url('/assets/fundo-sobre.png') top right/100% 100% no-repeat;filter:drop-shadow(0 12px 20px #06111c45);transform:rotate(var(--site-about-paper-rotation,-1.5deg));transform-origin:top right;pointer-events:none}
+  .site-header-about .site-header-inner{z-index:4}
   .site-about-paper-image{display:none}
-  .site-about .site-about-hero-background{object-position:72% center}
+  .site-about .site-about-hero-background{object-position:45% center}
   .site-about .site-about-hero::before{background:linear-gradient(90deg,#071824d9 0%,#071824a8 43%,#07182420 72%,transparent 100%),linear-gradient(180deg,#071824c9 0%,transparent 34%,#071824e8 88%,#071824 100%)}
-  .site-about-hero-copy{max-width:100%;padding-right:18px}
+  .site-about-hero-copy{max-width:100%;padding-top:128px;padding-right:18px}
+  .site-about-hero-copy h1{max-width:330px;font-size:clamp(38px,10.5vw,48px)}
   .site-about-hero-copy h1,.site-about-hero-copy>p:last-child{position:relative;z-index:2;text-shadow:0 2px 8px #07182488}
 }
 
