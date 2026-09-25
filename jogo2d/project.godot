@@ -1,0 +1,22 @@
+[config]
+config_version=5
+
+[application]
+config/name="Mais Trilha: A Floresta Corrompida"
+run/main_scene="res://scenes/main.tscn"
+
+[display]
+window/size/viewport_width=1152
+window/size/viewport_height=424
+window/size/window_width_override=1152
+window/size/window_height_override=424
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+
+[layer_names]
+2d_physics/layer_1="World"
+2d_physics/layer_2="Player"
