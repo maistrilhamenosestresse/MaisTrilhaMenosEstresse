@@ -1,0 +1,16 @@
+import * as Phaser from 'phaser';
+import { buildAtlases } from '../characters/atlas';
+import { Atmosphere } from '../systems/Atmosphere';
+import { levels } from '../data';
+export class OpeningScene extends Phaser.Scene {
+ private atmosphere?:Atmosphere;
+ constructor(){super('opening');}
+ preload(){this.load.image('opening-background','/game2d/optimized/scene-01.webp');}
+ create(){
+  buildAtlases(this);this.add.image(480,270,'opening-background').setDisplaySize(1400,540).setDepth(-25);this.atmosphere=new Atmosphere(this,levels[0]);
+  this.add.sprite(610,433,'actor-nivea','IDLE-1-0').setScale(.7).play('nivea-BREATHE-1');
+  this.cameras.main.fadeIn(3000,0,0,0);this.cameras.main.zoomTo(1.08,6000,Phaser.Math.Easing.Sine.InOut);
+  const beam=this.add.rectangle(220,280,55,800,0xe3f1e3,.045).setAngle(23);this.tweens.add({targets:beam,x:900,duration:8000,yoyo:true,repeat:-1});
+ }
+ update(time:number){this.atmosphere?.update(time,'medium',false);}
+}

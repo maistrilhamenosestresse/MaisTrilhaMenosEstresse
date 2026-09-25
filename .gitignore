@@ -28,6 +28,7 @@
 
 # production
 /build
+/dist-game/
 
 # misc
 .DS_Store

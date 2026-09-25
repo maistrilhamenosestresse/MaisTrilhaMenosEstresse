@@ -1,0 +1,37 @@
+import type { InputSystem } from '../systems/InputSystem';
+import type { Settings } from '../systems/SaveSystem';
+export class GameUI {
+ overlay:HTMLDivElement; hud:HTMLDivElement; controls:HTMLDivElement;
+ constructor(private root:HTMLElement,private input:InputSystem){
+  this.overlay=document.createElement('div');this.overlay.className='forest-overlay';
+  this.hud=document.createElement('div');this.hud.className='forest-hud';this.hud.setAttribute('aria-live','polite');
+  this.controls=document.createElement('div');this.controls.className='forest-controls';
+  const stick=document.createElement('div');stick.className='forest-stick';stick.setAttribute('aria-label','Joystick: arraste para caminhar');stick.innerHTML='<span></span>';
+  const move=(e:PointerEvent)=>{const r=stick.getBoundingClientRect();input.axis=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width/2)));stick.firstElementChild?.setAttribute('style',`transform:translateX(${input.axis*26}px)`);};
+  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e);};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))move(e);};
+  stick.onpointerup=stick.onpointercancel=()=>{input.axis=0;stick.firstElementChild?.removeAttribute('style');};this.controls.append(stick);
+  for(const [key,label] of [['jump','Pular'],['run','Correr'],['crouch','Agachar'],['interact','Interagir']]){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set(key,true);};b.onpointerup=b.onpointercancel=()=>input.set(key,false);this.controls.append(b);
+  }
+  root.append(this.hud,this.overlay,this.controls);this.controls.hidden=true;
+ }
+ message(text:string){if(this.hud.textContent!==text)this.hud.textContent=text;}
+ panel(title:string,body:string,buttons:[string,()=>void][]){
+  this.overlay.replaceChildren();this.overlay.hidden=false;this.controls.hidden=true;
+  const card=document.createElement('div');card.className='forest-card';
+  const eyebrow=document.createElement('small');eyebrow.textContent='MAIS TRILHA · MENOS ESTRESSE';
+  const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.textContent=body;card.append(eyebrow,h,p);
+  for(const [label,action] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;card.append(b);}
+  this.overlay.append(card);
+ }
+ play(){this.overlay.hidden=true;this.controls.hidden=false;this.input.clear();this.root.focus({preventScroll:true});}
+ settings(settings:Settings,changed:()=>void,back:()=>void){
+  this.panel('Configurações','A/D ou setas: caminhar · Shift: correr · Espaço: pular · S: agachar · W/S: escada · E: interagir · E + direção: mover caixa · Esc: pausa.',[['Voltar',back]]);
+  const card=this.overlay.firstElementChild!;
+  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='.05';volume.value=String(settings.volume);volume.setAttribute('aria-label','Volume');volume.oninput=()=>{settings.volume=Number(volume.value);changed();};
+  const label=document.createElement('label');label.textContent='Volume';label.append(volume);card.append(label);
+  const quality=document.createElement('select');quality.setAttribute('aria-label','Qualidade gráfica');for(const [value,name] of [['low','Baixa'],['medium','Média'],['high','Alta']]){const o=document.createElement('option');o.value=value;o.textContent=name;quality.append(o);}quality.value=settings.quality;quality.onchange=()=>{settings.quality=quality.value as Settings['quality'];changed();};card.append(quality);
+  const subtitle=document.createElement('button');subtitle.textContent=`Legendas: ${settings.subtitles?'ligadas':'desligadas'}`;subtitle.onclick=()=>{settings.subtitles=!settings.subtitles;changed();subtitle.textContent=`Legendas: ${settings.subtitles?'ligadas':'desligadas'}`;};card.append(subtitle);
+ }
+ destroy(){this.overlay.remove();this.hud.remove();this.controls.remove();}
+}

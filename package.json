@@ -4,6 +4,9 @@
   "author": "Wellington Ferreira de Oliveira",
   "private": true,
   "scripts": {
+    "game:assets": "node scripts/game-assets.mjs",
+    "game:build": "node scripts/game-build.mjs",
+    "game:preview": "vite preview --config game-web/vite.config.ts --port 3200",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -45,6 +48,7 @@
     "nodemailer": "^9.0.1",
     "pdf-lib": "^1.17.1",
     "pg": "^8.22.0",
+    "phaser": "^3.90.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-hook-form": "^7.79.0",
@@ -68,6 +72,7 @@
     "obj2gltf": "^3.2.0",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "vite": "^8.3.1",
     "vitest": "^4.1.11"
   },
   "overrides": {
