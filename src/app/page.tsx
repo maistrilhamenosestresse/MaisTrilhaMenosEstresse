@@ -4,8 +4,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronRight, CirclePlay, Leaf, MapPin, Mountain, Search, Users } from "lucide-react";
-import CompassExperience from "@/components/site/CompassExperience";
-import InteractiveCompass from "@/components/site/InteractiveCompass";
 import { compassDestinations } from "@/components/site/compass-destinations";
 import { useAdventures } from "@/components/site/useAdventures";
 import { instagramUrl, siteAssets } from "@/components/site/site-data";
@@ -23,7 +21,6 @@ export default function LandingPage() {
         <Image src={siteAssets.heroLandscape} alt="Paisagem natural registrada em uma experiência Mais Trilha" fill priority sizes="100vw" className="site-home-hero-image" />
         <Image src={siteAssets.heroMobileEditorial} alt="" fill sizes="100vw" className="site-home-hero-image site-home-hero-image-mobile" />
         <div className="site-home-hero-shade" aria-hidden="true" />
-        <div className="site-home-route" aria-hidden="true"><i /><i /><i /><i /></div>
         <div className="site-container site-home-hero-content">
           <div className="site-home-copy">
             <p className="site-home-kicker"><span aria-hidden="true" /><b>NATUREZA REAL</b><b>EXPERIÊNCIAS REAIS</b></p>
@@ -42,8 +39,12 @@ export default function LandingPage() {
             <div><strong>Pico do Itacolomi</strong><span>1.772 m</span><small><MapPin size={14} /> Ouro Preto - MG</small></div>
             <Link href="/agenda" aria-label="Ver aventuras no Pico do Itacolomi"><ChevronRight size={19} /></Link>
           </aside>
+          <div className="site-home-hero-trail" aria-hidden="true">
+            <span>01</span><i /><span>02</span><i /><span>03</span>
+            <p>Seu próximo destino<br />começa com um passo.</p>
+          </div>
         </div>
-        <div className="site-home-mobile-route" aria-label="Explorar o mapa com a bússola interativa"><CompassExperience /></div>
+        <Link className="site-home-mobile-route site-home-mobile-map-link" href="/agenda">Explore o mapa <ArrowRight size={16} /></Link>
         <div className="site-home-hero-note" aria-hidden="true">Lá fora,<br />a vida faz<br />mais sentido.<i /></div>
       </section>
 
@@ -61,10 +62,17 @@ export default function LandingPage() {
       </div></section>
 
       <section id="comunidade" className="site-home-community" aria-labelledby="community-title">
-        <div className="site-home-compass-stage"><div className="site-home-compass-glow" aria-hidden="true" /><InteractiveCompass /></div>
+        <div className="site-home-community-visual">
+          <Image src={siteAssets.destinationItacolomi} alt="Trilha em meio às montanhas de Minas Gerais" fill sizes="(max-width: 767px) 100vw, 54vw" />
+          <div className="site-home-community-visual-shade" aria-hidden="true" />
+          <div className="site-home-community-route" aria-hidden="true"><span>01</span><i /><span>02</span><i /><span>03</span></div>
+          <p><small>CAMINHOS QUE CONECTAM</small>Natureza, presença<br />e histórias reais.</p>
+        </div>
         <Image className="site-home-organic-relief" src={siteAssets.organicRelief} alt="" width={768} height={1152} sizes="(max-width: 767px) 45vw, 0px" loading="eager" />
-        <div className="site-home-community-copy"><p className="site-home-section-label">MAIS QUE VIAGENS</p><h2 id="community-title">Uma comunidade<br />que <em>se move</em></h2><p>Acreditamos no poder da natureza de conectar pessoas, transformar perspectivas e criar histórias que ficam para sempre.</p><Link href="/sobre" className="site-home-community-cta">Fazer parte da comunidade <ArrowRight size={17} /></Link></div>
-        <ul className="site-home-values"><li><Users /><div><strong>Pessoas reais</strong><span>Encontros que viram amizade.</span></div></li><li><Mountain /><div><strong>Natureza de verdade</strong><span>Destinos que inspiram.</span></div></li><li><Leaf /><div><strong>Experiências que transformam</strong><span>Mais trilha, menos rotina.</span></div></li></ul>
+        <div className="site-home-community-content">
+          <div className="site-home-community-copy"><p className="site-home-section-label">MAIS QUE VIAGENS</p><h2 id="community-title">Uma comunidade<br />que <em>se move</em></h2><p>Acreditamos no poder da natureza de conectar pessoas, transformar perspectivas e criar histórias que ficam para sempre.</p><Link href="/sobre" className="site-home-community-cta">Fazer parte da comunidade <ArrowRight size={17} /></Link></div>
+          <ul className="site-home-values"><li><Users /><div><strong>Pessoas reais</strong><span>Encontros que viram amizade.</span></div></li><li><Mountain /><div><strong>Natureza de verdade</strong><span>Destinos que inspiram.</span></div></li><li><Leaf /><div><strong>Experiências que transformam</strong><span>Mais trilha, menos rotina.</span></div></li></ul>
+        </div>
       </section>
 
       <section className="site-home-explore" aria-label="Mais histórias da comunidade"><div className="site-container site-home-explore-inner"><p className="site-home-scroll-note"><span aria-hidden="true" />Role para descobrir</p><strong aria-hidden="true">EXPLORE</strong><div className="site-home-mini-gallery">{editorialDestinations.map((destination) => <Image key={`mini-${destination.id}`} src={destination.image} alt="" width={68} height={62} sizes="68px" />)}</div><a href={instagramUrl} target="_blank" rel="noreferrer" className="site-home-video-link"><span><CirclePlay size={28} /></span> Acompanhe<br />nossas aventuras</a></div></section>

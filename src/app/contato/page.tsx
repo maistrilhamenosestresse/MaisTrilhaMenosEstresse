@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { AtSign, ChevronDown, Mail, MessageCircle } from "lucide-react";
 import { instagramUrl, siteAssets, whatsappUrl } from "@/components/site/site-data";
-import InteractiveCompass from "@/components/site/InteractiveCompass";
 
 const questions = [
   ["Posso ir na minha primeira trilha?", "Sim. Cada aventura informa o nível e os requisitos. Se estiver em dúvida, fale com a equipe antes de reservar para escolher uma experiência adequada ao seu momento."],
@@ -31,8 +30,9 @@ export default function ContatoPage() {
         </div>
         <p className="site-contact-note" aria-hidden="true">Mais natureza<br />para dias melhores<i /></p>
       </div>
-      <aside className="site-compass-poster" aria-label="Bússola ilustrativa">
-        <InteractiveCompass />
+      <aside className="site-compass-poster site-contact-editorial" aria-label="Paisagem de montanha">
+        <Image src={siteAssets.destinationItacolomi} alt="Montanhas iluminadas pelo nascer do sol" fill sizes="(max-width: 767px) 100vw, 48vw" />
+        <div className="site-contact-editorial-route" aria-hidden="true"><span>01</span><i /><span>02</span><i /><span>03</span></div>
         <p>Natureza conecta.<br /><strong>Equilibra. Transforma.</strong></p>
       </aside>
       </div>

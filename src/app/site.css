@@ -816,3 +816,84 @@
   .site-checkout-compass{right:-18px;bottom:-34px;width:128px;height:128px;border:1px solid #ffffffc4;background:radial-gradient(circle at 46% 38%,#213846 0,#0b2131 52%,#06121d 100%);box-shadow:0 16px 32px #020b11aa,inset 0 0 0 5px #ffffff0b;transform:rotate(-8deg)}
   .site-checkout-compass>div{inset:20px;border-color:#ffffff70}.site-checkout-compass span{font-size:8px;color:#fff}.site-checkout-compass span:nth-child(1){color:#ff8a4c}.site-checkout-compass span:nth-child(1){top:6px}.site-checkout-compass span:nth-child(2){right:6px}.site-checkout-compass span:nth-child(3){bottom:6px}.site-checkout-compass span:nth-child(4){left:6px}.site-checkout-compass i{width:12px;height:43px;background:linear-gradient(#ff7428 0 50%,#e7e4da 50%);filter:drop-shadow(0 2px 3px #0008)}
 }
+
+/* Composição editorial sem objetos 3D. */
+.site-home-hero-trail{display:none}
+.site-home-community-visual{position:relative;min-height:560px;overflow:hidden;isolation:isolate;background:#0a1b28;color:#fff}
+.site-home-community-visual>img{z-index:-2;object-fit:cover;object-position:center}
+.site-home-community-visual-shade{position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#07172412 16%,#071724df 100%),linear-gradient(90deg,#07172455,transparent 60%)}
+.site-home-community-visual>p{position:absolute;left:clamp(28px,5vw,76px);bottom:54px;margin:0;font:600 clamp(24px,2.5vw,38px)/1.08 "Segoe Print","Bradley Hand",cursive;transform:rotate(-2deg);text-shadow:0 3px 18px #06111c}
+.site-home-community-visual>p small{display:block;margin-bottom:12px;color:#ff8a45;font:800 10px/1.2 Arial,sans-serif;letter-spacing:.24em}
+.site-home-community-route{position:absolute;right:44px;top:42px;bottom:44px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.site-home-community-route span,.site-home-hero-trail span,.site-contact-editorial-route span,.site-about-journey-line span{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffffa3;border-radius:50%;background:#071724c9;color:#fff;font-size:10px;font-weight:800}
+.site-home-community-route i{width:1px;flex:1;background:#ffffff75}
+.site-home-community-content{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(260px,.88fr);align-items:center}
+.site-about-journey-strip{display:grid;grid-template-columns:1fr minmax(250px,.7fr) auto;gap:42px;align-items:center;padding:40px 0 74px}
+.site-about-journey-strip h3{font-size:clamp(27px,2.7vw,40px);line-height:1.02;letter-spacing:-.04em}
+.site-about-journey-strip .site-eyebrow{margin-bottom:10px;color:#c4591f}
+.site-about-journey-strip>a{display:inline-flex;align-items:center;gap:12px;padding:14px 20px;border:1px solid #132431;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap}
+.site-about-journey-line{display:flex;align-items:center}
+.site-about-journey-line span{flex:0 0 34px;border-color:#8c7a69;background:#f7f2e9;color:#132431}
+.site-about-journey-line i{height:1px;flex:1;background:repeating-linear-gradient(90deg,#c7642c 0 6px,transparent 6px 11px)}
+.site-contact-editorial>img{opacity:1!important;object-position:center!important}
+.site-contact-editorial::before{display:none!important}
+.site-contact-editorial::after{z-index:0!important;background:linear-gradient(180deg,#07172410 18%,#071724e6 100%)!important}
+.site-contact-editorial-route{position:absolute;z-index:1;right:28px;top:28px;bottom:100px;display:flex;flex-direction:column;align-items:center}
+.site-contact-editorial-route i{width:1px;flex:1;background:#ffffff7a}
+.site-checkout-compass{display:none!important}
+
+@media(min-width:768px){
+  .site-home-hero{min-height:min(840px,calc(100vh - 24px))}
+  .site-home-hero-content{min-height:min(840px,calc(100vh - 24px));align-items:center}
+  .site-home-copy{max-width:660px;padding-top:18px}
+  .site-home-copy h1{font-size:clamp(64px,6.4vw,104px)}
+  .site-home-copy>p:not(.site-home-kicker){max-width:470px;font-size:19px}
+  .site-home-stats{margin-top:52px}
+  .site-home-featured-trip{right:7%;top:9.5%;width:370px}
+  .site-home-hero-note{right:9%;bottom:12%;font-size:20px}
+  .site-home-mobile-route{display:none!important}
+  .site-home-hero-trail{position:absolute;right:7%;top:31%;bottom:25%;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+  .site-home-hero-trail i{width:1px;flex:1;background:#ffffff5c}
+  .site-home-hero-trail p{position:absolute;right:52px;bottom:-10px;width:180px;color:#fff;font:600 16px/1.25 "Segoe Print","Bradley Hand",cursive;text-align:right;transform:rotate(-4deg)}
+  .site-home-community{grid-template-columns:minmax(520px,1.08fr) minmax(620px,.92fr);min-height:560px}
+  .site-home-community-content{min-width:0}
+  .site-home-community-copy{padding:54px clamp(36px,4vw,68px)}
+  .site-home-community-copy h2{font-size:clamp(43px,4vw,67px)}
+  .site-home-values{padding:42px clamp(28px,3vw,54px) 42px 0;border-left:0}
+  .site-home-explore{padding:18px 0}
+  .site-home-explore-inner{grid-template-columns:145px 1fr auto;min-height:78px}
+  .site-home-explore-inner>strong{display:none}
+  .site-home-mini-gallery{justify-self:end}
+  .site-about .site-about-hero{min-height:650px;background:#f4f1e9}
+  .site-about .site-about-hero-background{left:42%!important;width:58%!important;object-position:52% center}
+  .site-about .site-about-hero::before{z-index:-2;background:linear-gradient(90deg,#f4f1e9 0%,#f4f1e9 39%,#f4f1e9db 47%,transparent 66%),linear-gradient(0deg,#0717245c,transparent 48%)}
+  .site-about .site-about-hero::after{display:none}
+  .site-about-hero-copy{min-height:650px;padding-block:74px 62px}
+  .site-about-hero-copy h1{max-width:610px;font-size:clamp(54px,5vw,76px)}
+  .site-about-note{right:4%;bottom:48px}
+  .site-about-origin{grid-template-columns:minmax(300px,.72fr) minmax(520px,1.28fr);padding-block:76px 82px}
+  .site-about-origin-copy{position:sticky;top:120px;padding-right:28px}
+  .site-about-full-story{padding-left:56px;border-left:1px solid #d6c8b8}
+  .site-about-full-story p{margin:0 0 18px;color:#42525b;font-size:16px;line-height:1.72}
+  .site-about-values-band .site-values{grid-template-columns:260px 1fr;padding-top:18px}
+  .site-contact-stage .site-compass-poster{overflow:hidden;border-radius:28px;box-shadow:0 28px 60px #07172445}
+}
+
+@media(max-width:1100px) and (min-width:768px){
+  .site-home-community{grid-template-columns:1fr}
+  .site-home-community-visual{min-height:430px}
+  .site-home-community-content{grid-template-columns:1fr 1fr}
+  .site-about-hero-copy h1{max-width:520px;font-size:54px}
+}
+
+@media(max-width:767px){
+  .site-checkout-grid .site-order-summary{padding-bottom:24px}
+  .site-home-mobile-map-link{top:auto!important;right:24px!important;bottom:132px!important;width:auto!important;height:auto!important;display:inline-flex!important;align-items:center;gap:8px;padding:11px 16px;border:1px solid #ffffff7a;border-radius:999px;background:#071b2ab8;color:#fff;font-size:12px;font-weight:800;backdrop-filter:blur(8px)}
+  .site-home-community-visual{display:none}
+  .site-home-community-content{display:block}
+  .site-about-journey-strip{display:block;width:100%;padding:18px 0 44px}
+  .site-about-journey-line{margin:22px 0}
+  .site-about-journey-strip>a{white-space:normal}
+  .site-contact-stage .site-contact-editorial{min-height:330px;margin-top:24px;overflow:hidden;border-radius:22px}
+  .site-contact-editorial-route{bottom:82px}
+}

@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Leaf, Mountain, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import InteractiveBoot from "@/components/site/InteractiveBoot";
 
 const milestones: Array<[LucideIcon, string, string]> = [
   [Mountain, "O primeiro passo", "Uma trilha, uma conversa e a certeza de que havia mais por viver."],
@@ -42,7 +41,11 @@ export default function SobrePage() {
         <header><p className="site-eyebrow">Nossos valores</p><h2>O que nos move<br />em cada trilha.</h2></header>
         <div>{values.map(([image, title, text]) => <article key={title}><Image className="site-about-value-object" src={image} alt="" width={512} height={512} /><h3>{title}</h3><p>{text}</p></article>)}</div>
       </div>
-      <div className="site-container"><InteractiveBoot /></div>
+      <div className="site-container site-about-journey-strip">
+        <div><p className="site-eyebrow">Feito para caminhar junto</p><h3>O próximo capítulo<br />também pode ser seu.</h3></div>
+        <div className="site-about-journey-line" aria-hidden="true"><span>01</span><i /><span>02</span><i /><span>03</span></div>
+        <Link href="/agenda">Encontrar minha próxima trilha <ArrowRight size={18} /></Link>
+      </div>
     </section>
 
     <section className="site-about-cta-visual">
