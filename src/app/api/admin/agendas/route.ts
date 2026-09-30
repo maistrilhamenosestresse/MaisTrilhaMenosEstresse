@@ -16,11 +16,11 @@ export async function POST(request: Request) {
   const auth = await requireAdminUser();
   if (auth.response) return auth.response;
 
-  const parsed = await readJsonBody<AgendaMutationInput>(request, 100_000);
+  const parsed = await readJsonBody<AgendaMutationInput>(request, 2_000_000);
   if (parsed.response) return parsed.response;
 
   try {
-    const agenda = parseAgendaMutation(parsed.data);
+    const agenda = parseAgendaMutation(parsed.data, { requireComplete: true });
     if (isArchivedTrailDate(agenda.date)) {
       return NextResponse.json(
         { error: "Não é permitido cadastrar uma nova trilha com data encerrada" },
@@ -39,6 +39,15 @@ export async function POST(request: Request) {
         { error: "Não foi possível cadastrar a trilha" },
         { status: 400 },
       );
+    }
+
+    const { error: gpxError } = await supabase.from("trilha_gpx").insert({
+      agenda_id: data.id,
+      geojson: parsed.data.gpx_geojson,
+    });
+    if (gpxError) {
+      await supabase.from("agendas").delete().eq("id", data.id);
+      return NextResponse.json({ error: "Não foi possível salvar o mapa GPX da trilha" }, { status: 400 });
     }
 
     await supabase.from("audit_logs").insert({

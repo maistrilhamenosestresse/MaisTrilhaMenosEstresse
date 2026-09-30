@@ -455,6 +455,8 @@
   .site-home-featured-trip{animation:home-content-enter .6s .1s ease-out both}
 }
 @media(hover:hover){.site-home-destination-card{transition:transform .2s ease}.site-home-destination-card:hover{transform:translateY(-4px)}}
+.site-home-destination-placeholder{position:absolute!important;inset:0!important;display:grid!important;place-items:center;background:radial-gradient(circle at 50% 35%,#315064,#132a3a 64%,#071925);color:#f47c2c}
+.site-home-destination-placeholder svg{width:58px;height:58px;opacity:.8}
 
 /* Recorte do quadrante fotográfico do flyer público de Acuruí; o texto do cartaz fica fora da área visível. */
 .site-home-photo-crop{display:block;flex-shrink:0;background-position:right top;background-size:240% auto;background-repeat:no-repeat}
@@ -661,6 +663,7 @@
 .compass-feedback{display:grid;place-items:center;min-height:88px;margin-top:2px}.compass-feedback>p{margin:0;color:#c3ccd1;font-size:13px;text-align:center}.compass-discovery{display:grid;grid-template-columns:54px minmax(0,1fr) 42px;gap:11px;align-items:center;width:100%;padding:10px;border:1px solid #ffffff26;border-radius:18px;background:#ffffff0b;animation:compass-result-in .35s ease-out both}.compass-discovery>img{width:54px;height:54px;border-radius:12px;object-fit:cover}.compass-discovery small,.compass-discovery strong,.compass-discovery p{display:block}.compass-discovery small{color:#ff995e;font-size:8px;font-weight:900;letter-spacing:.13em}.compass-discovery strong{margin-top:3px;font-size:15px}.compass-discovery p{margin:3px 0 0;color:#b9c4ca;font-size:10px;line-height:1.3}.compass-discovery>a{display:grid;place-items:center;width:40px;height:40px;border:1px solid #ffffff48;border-radius:50%;color:#fff}.compass-discovery>a svg{width:17px}.compass-discovery.is-secret{grid-template-columns:1fr auto;padding:15px}.compass-discovery.is-secret strong{font-size:19px}.compass-discovery.is-secret p{font-size:12px}.compass-discovery.is-secret>a{display:flex;width:auto;min-width:98px;padding:0 12px;gap:7px;border-color:#ff8e50;color:#fff;font-size:12px;font-weight:800}.compass-discovery.is-secret>a svg{width:14px}
 .compass-controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.compass-controls button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px;border:1px solid #ffffff30;border-radius:22px;color:#fff;font-size:11px;font-weight:800}.compass-controls button:first-child{background:#f46f27;border-color:#f46f27}.compass-controls button:disabled{opacity:.6}.compass-controls svg{width:16px}.compass-privacy{margin:10px 8px 0;color:#82919a;font-size:9px;line-height:1.35;text-align:center}
 @keyframes compass-overlay-in{from{opacity:0}to{opacity:1}}@keyframes compass-panel-in{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}@keyframes compass-result-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes compass-pivot-pulse{50%{transform:translate(-50%,-50%) translateZ(16px) scale(1.18)}}@keyframes compass-secret-pulse{50%{box-shadow:inset 0 0 0 4px #07131d,inset 0 0 0 7px #ffffff1a,0 0 24px #ff6a2294}}
+.compass-discovery.is-secret>button{display:flex;width:auto;min-width:98px;height:40px;align-items:center;justify-content:center;padding:0 12px;gap:7px;border:1px solid #ff8e50;border-radius:20px;background:#f46f27;color:#fff;font-size:12px;font-weight:800}.compass-discovery.is-secret>button svg{width:14px}.compass-discovery.is-secret>button:disabled{opacity:.65}
 
 @media(max-width:767px){
   .site-home-mobile-route{z-index:8}
@@ -984,7 +987,7 @@
   .site-home-stats{margin-top:52px}
   .site-home-featured-trip{right:7%;top:9.5%;width:370px}
   .site-home-hero-note{right:9%;bottom:12%;font-size:20px}
-  .site-home-mobile-route{display:none!important}
+  .site-home-mobile-route{display:block!important}
   .site-home-hero-trail{position:absolute;right:7%;top:31%;bottom:25%;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
   .site-home-hero-trail i{width:1px;flex:1;background:#ffffff5c}
   .site-home-hero-trail p{position:absolute;right:52px;bottom:-10px;width:180px;color:#fff;font:600 16px/1.25 "Segoe Print","Bradley Hand",cursive;text-align:right;transform:rotate(-4deg)}

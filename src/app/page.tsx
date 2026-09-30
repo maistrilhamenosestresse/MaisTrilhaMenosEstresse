@@ -4,14 +4,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CirclePlay, Leaf, MapPin, Mountain, Search, Users } from "lucide-react";
-import { compassDestinations } from "@/components/site/compass-destinations";
 import { useAdventures } from "@/components/site/useAdventures";
+import { useHomeSummary } from "@/components/site/useHomeSummary";
+import CompassExperience from "@/components/site/CompassExperience";
 import { siteAssets } from "@/components/site/site-data";
 
-const editorialDestinations = compassDestinations.map(({ id, name, description, image }) => ({ id, title: name, description, image }));
+const formatCount = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
 
 export default function LandingPage() {
   const { adventures, error, retry } = useAdventures();
+  const { summary, error: summaryError, retry: retrySummary } = useHomeSummary();
   const months = [...new Set(adventures.map((item) => item.date.slice(0, 7)))];
   const levels = [...new Set(adventures.map((item) => item.difficulty).filter(Boolean))];
 
@@ -29,27 +31,28 @@ export default function LandingPage() {
             <div className="site-home-actions"><Link href="/agenda" className="site-button">Explorar aventuras <ArrowRight size={18} /></Link><Link href="/sobre" className="site-home-history"><CirclePlay size={21} /> Nossa história</Link></div>
             <div className="site-home-mobile-visual-spacer" aria-hidden="true" />
             <dl className="site-home-stats" aria-label="Sobre a comunidade">
-              <div><dt>Comunidade</dt><dd>+1.2K</dd><span>Aventureiros</span></div>
-              <div><dt>Destinos</dt><dd>+50</dd><span>Destinos reais</span></div>
-              <div><dt>Avaliação</dt><dd>4.9 ★</dd><span>Avaliação média</span></div>
+              <div><dt>Comunidade</dt><dd>{summary ? formatCount(summary.stats.adventurers) : "—"}</dd><span>Aventureiros cadastrados</span></div>
+              <div><dt>Destinos</dt><dd>{summary ? formatCount(summary.stats.destinations) : "—"}</dd><span>Destinos cadastrados</span></div>
+              <div><dt>Avaliação</dt><dd>{summary?.stats.averageRating != null ? `${summary.stats.averageRating.toFixed(1)} ★` : "—"}</dd><span>{summary?.stats.reviewCount ? `${summary.stats.reviewCount} avaliações` : "Avaliação média"}</span></div>
             </dl>
           </div>
         </div>
-        <Link className="site-home-mobile-route site-home-mobile-map-link" href="/agenda">Explore o mapa <ArrowRight size={16} /></Link>
+        <div className="site-home-mobile-route" aria-label="Explorar o mapa com a bússola interativa"><CompassExperience /></div>
         <div className="site-home-hero-note" aria-hidden="true">Lá fora,<br />a vida faz<br />mais sentido.<i /></div>
       </section>
 
       <section className="site-home-destinations" aria-labelledby="destinations-title"><div className="site-container">
         <div className="site-home-destination-intro"><div><p className="site-home-section-label">ESCOLHA O PRÓXIMO PASSO</p><h2 id="destinations-title"><span className="site-home-destination-title-desktop">Descubra destinos extraordinários</span><span className="site-home-destination-title-mobile">Destinos em destaque</span></h2></div><p>Trilhas, cachoeiras, montanhas e pessoas reais. Escolha seu próximo destino e viva o que realmente importa.</p><Link href="/agenda"><span className="site-home-destination-link-desktop">Ver todas as aventuras</span><span className="site-home-destination-link-mobile">Ver todos</span> <ArrowRight size={17} /></Link></div>
         <div className="site-home-destination-list" role="list" aria-label="Destinos em destaque">
-          {editorialDestinations.map((destination, index) => <article key={destination.id} role="listitem" className="site-home-destination-card">
-            <Image src={destination.image} alt={`Paisagem de ${destination.title}`} fill sizes="(max-width: 720px) calc(100vw - 44px), 390px" />
-            <span className="site-home-destination-count" aria-hidden="true">{String(index + 1).padStart(2, "0")} / 03</span>
+          {(summary?.featured || []).map((destination, index, items) => <article key={destination.id} role="listitem" className="site-home-destination-card">
+            {destination.image ? <Image src={destination.image} alt={`Foto real de ${destination.title}`} fill sizes="(max-width: 720px) calc(100vw - 44px), 390px" /> : <div className="site-home-destination-placeholder" aria-hidden="true"><Mountain /></div>}
+            <span className="site-home-destination-count" aria-hidden="true">{String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
             <div><small><MapPin size={12} /> MINAS GERAIS</small><strong>{destination.title}</strong><span>{destination.description}</span></div>
-            <Link href="/agenda" aria-label={`Ver aventuras em ${destination.title}`}><ArrowRight size={17} /></Link>
+            <Link href={`/agenda/${destination.id}`} aria-label={`Ver a aventura ${destination.title}`}><ArrowRight size={17} /></Link>
           </article>)}
         </div>
         {error && <div className="site-home-data-notice" role="status"><span>{error}</span><button type="button" onClick={retry}>Tentar novamente</button></div>}
+        {summaryError && <div className="site-home-data-notice" role="status"><span>{summaryError}</span><button type="button" onClick={retrySummary}>Tentar novamente</button></div>}
       </div></section>
 
       <section id="comunidade" className="site-home-community" aria-labelledby="community-title">

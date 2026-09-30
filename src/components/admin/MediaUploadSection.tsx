@@ -7,9 +7,11 @@ import { gpxTextToGeoJson, normalizeTrailGeoJson } from "@/lib/trail-map";
 
 interface MediaUploadSectionProps {
   agendaId: string;
+  requiredForCreation?: boolean;
+  onPreparedGeoJson?: (geojson: unknown | null) => void;
 }
 
-export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
+export function MediaUploadSection({ agendaId, requiredForCreation = false, onPreparedGeoJson }: MediaUploadSectionProps) {
   const [gpxFile, setGpxFile] = useState<File | null>(null);
   const [gpxLoading, setGpxLoading] = useState(false);
   const [gpxSuccess, setGpxSuccess] = useState(false);
@@ -46,6 +48,13 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
       if (!normalizeTrailGeoJson(geojson)) {
         alert("O arquivo não contém um percurso ou ponto geográfico válido.");
         setGpxLoading(false);
+        return;
+      }
+
+      if (!agendaId) {
+        onPreparedGeoJson?.(geojson);
+        setGpxSuccess(true);
+        setGpxFile(null);
         return;
       }
 
@@ -108,7 +117,7 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
         {!gpxFile ? (
           <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group">
             <Map className="w-8 h-8 text-gray-300 group-hover:text-blue-500 transition-colors" />
-            <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa</span>
+            <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa{requiredForCreation ? " *" : ""}</span>
           </button>
         ) : (
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center justify-between">
@@ -116,7 +125,7 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
               <Map className="w-6 h-6 text-blue-600 shrink-0" />
               <span className="text-sm font-bold text-gray-700 truncate">{gpxFile.name}</span>
             </div>
-            <button type="button" onClick={() => setGpxFile(null)} className="p-1 text-gray-400 hover:text-red-500 shrink-0"><X className="w-4 h-4"/></button>
+            <button type="button" onClick={() => { setGpxFile(null); onPreparedGeoJson?.(null); setGpxSuccess(false); }} className="p-1 text-gray-400 hover:text-red-500 shrink-0"><X className="w-4 h-4"/></button>
           </div>
         )}
 
@@ -133,7 +142,7 @@ export function MediaUploadSection({ agendaId }: MediaUploadSectionProps) {
           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {gpxLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
-          {gpxLoading ? "Salvando no Banco..." : "Enviar Arquivo GPX"}
+          {gpxLoading ? "Preparando mapa..." : agendaId ? "Enviar Arquivo GPX" : "Validar e anexar GPX"}
         </button>
       </div>
     </div>

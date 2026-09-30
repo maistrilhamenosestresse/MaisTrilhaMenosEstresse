@@ -4,6 +4,7 @@
 
 
 import { AdminAgendasTab } from '@/components/admin/AdminAgendasTab';
+import { HiddenTrailEditor } from '@/components/admin/HiddenTrailEditor';
 import { AdminFinancesTab } from '@/components/admin/AdminFinancesTab';
 import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
@@ -11,7 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   DollarSign, FileText, Send, Image as ImageIcon, Video, Loader2, Trash2,
   CalendarDays, Edit2, Sparkles, CheckCircle2, FileUp, Mic, Square, Navigation, 
-  X, Plus, ShieldCheck, Users, Bell, LogOut, ExternalLink, Trophy, Gift, CreditCard, TrendingUp, Images, Landmark
+  X, Plus, ShieldCheck, Users, Bell, LogOut, ExternalLink, Trophy, Gift, CreditCard, TrendingUp, Images
 } from "lucide-react";
 import { PinModal } from "@/components/PinModal";
 import LojaDashboard from "@/components/admin/LojaDashboard";
@@ -77,6 +78,7 @@ export default function AdminPage() {
   const [globalViews, setGlobalViews] = useState<number>(0);
   const [clients, setClients] = useState<any[]>([]);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<string[]>(['PIX', 'CREDIT_CARD']);
+  const [pendingGpxGeoJson, setPendingGpxGeoJson] = useState<unknown | null>(null);
   
   const getReservaNetProfit = (reserva: any, agenda: any) => {
     const received = Number(reserva?.valor_pago || 0);
@@ -764,7 +766,7 @@ export default function AdminPage() {
   };
 
   const cancelEdit = () => {
-    setEditingAgenda(null); reset(); setIsFormModalOpen(false);
+    setEditingAgenda(null); setPendingGpxGeoJson(null); reset(); setIsFormModalOpen(false);
     setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']);
   };
 
@@ -886,6 +888,28 @@ export default function AdminPage() {
       alert("Selecione pelo menos uma forma de pagamento.");
       return;
     }
+    if (!editingAgenda) {
+      const missingData = [
+        [data.title, "título"], [data.date, "data"], [data.price, "valor"],
+        [data.max_capacity, "vagas"], [data.duration_hours, "duração"],
+        [data.distance_km, "distância"], [data.difficulty, "dificuldade"],
+      ].filter(([value]) => !String(value || "").trim()).map(([, label]) => label);
+      if (missingData.length) {
+        setActiveTab('geral');
+        alert(`Preencha os campos obrigatórios: ${missingData.join(', ')}.`);
+        return;
+      }
+      if (!data.meeting_point?.trim() || !data.description?.trim()) {
+        setActiveTab('textos');
+        alert("Preencha o ponto de encontro e o roteiro da trilha.");
+        return;
+      }
+      if (!data.flyer?.length || !data.images?.length || !data.video?.length || !pendingGpxGeoJson) {
+        setActiveTab('midias');
+        alert("Adicione o flyer principal, a galeria comercial, o vídeo promocional e valide o arquivo GPX.");
+        return;
+      }
+    }
     setIsLoading(true);
     try {
       let imageUrls: string[] = editingAgenda ? editingAgenda.images || [] : [];
@@ -943,6 +967,7 @@ export default function AdminPage() {
         difficulty: data.difficulty,
         images: imageUrls, video_url: videoUrl, flyer_url: flyerUrl,
         accepted_payment_methods: acceptedPaymentMethods,
+        gpx_geojson: pendingGpxGeoJson,
         taxa_gratis: false
       };
 
@@ -970,6 +995,7 @@ export default function AdminPage() {
       setIsFormModalOpen(false);
       reset();
       setEditingAgenda(null);
+      setPendingGpxGeoJson(null);
       await fetchAgendasAndCleanup();
     } catch (error: any) {
       alert(`Erro: ${error.message}`);
@@ -1057,14 +1083,6 @@ export default function AdminPage() {
             Álbuns e fotos
           </button>
 
-          <button
-            type="button"
-            onClick={() => router.push('/admin/inea')}
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold text-gray-500 transition-all hover:bg-blue-50 hover:text-[#0B2540]"
-          >
-            <Landmark className="h-5 w-5" />
-            Termos do INEA
-          </button>
           
           <button 
             onClick={() => setMainTab('clientes')}
@@ -1260,6 +1278,7 @@ export default function AdminPage() {
                     <span className={`mt-2 block text-[10px] font-bold ${isMaintenance ? 'text-amber-700' : 'text-emerald-700'}`}>{isMaintenance ? 'Colocar no ar' : 'Pausar para edição'}</span>
                   </button>
                 </section>
+                <HiddenTrailEditor agendas={agendas} />
                 <AdminAgendasTab
                   agendas={agendas}
                   whatsappLink={whatsappLink}
@@ -1526,6 +1545,7 @@ export default function AdminPage() {
           onClick={() => {
             reset();
             setEditingAgenda(null);
+            setPendingGpxGeoJson(null);
             setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']);
             setValue("taxa_gratis", "false");
             setIsFormModalOpen(true);
@@ -1553,7 +1573,6 @@ export default function AdminPage() {
                 <div className="flex-1 overflow-y-auto p-4 space-y-2">
                   <button onClick={() => { setMainTab('trilhas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'trilhas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CalendarDays className="h-5 w-5" /> Trilhas</button>
                   <button type="button" onClick={() => router.push('/admin/albuns')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"><Images className="h-5 w-5" /> Álbuns e fotos</button>
-                  <button type="button" onClick={() => router.push('/admin/inea')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-blue-50 hover:text-[#0B2540]"><Landmark className="h-5 w-5" /> Termos do INEA</button>
                   <button onClick={() => { setMainTab('clientes'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'clientes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><FileText className="h-5 w-5" /> Clientes</button>
                   <button onClick={() => { setMainTab('reservas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'reservas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CheckCircle2 className="h-5 w-5" /> Reservas</button>
                   <button onClick={() => { setMainTab('financas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'financas' ? 'bg-green-50 text-[#25D366]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><DollarSign className="h-5 w-5" /> Finanças</button>
@@ -1661,8 +1680,8 @@ export default function AdminPage() {
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div><label className="block text-sm font-bold mb-1">Duração (h)</label><input type="number" step="0.5" {...register("duration_hours")} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="4.5" /></div>
-                    <div><label className="block text-sm font-bold mb-1">Distância (km)</label><input type="number" step="0.1" {...register("distance_km")} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="12" /></div>
+                    <div><label className="block text-sm font-bold mb-1">Duração (h) *</label><input type="number" min="0.1" step="0.5" {...register("duration_hours", { required: !editingAgenda })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="4.5" /></div>
+                    <div><label className="block text-sm font-bold mb-1">Distância (km) *</label><input type="number" min="0.1" step="0.1" {...register("distance_km", { required: !editingAgenda })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="12" /></div>
                     <div>
                       <label className="block text-sm font-bold mb-1">Dificuldade</label>
                       <select {...register("difficulty")} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]">
@@ -1779,7 +1798,7 @@ export default function AdminPage() {
                     <div className="border-2 border-dashed border-[#F17B37] bg-[#F17B37]/5 hover:bg-[#F17B37]/10 transition-colors rounded-2xl p-6 text-center relative group">
                       <FileUp className="mx-auto h-8 w-8 text-[#F17B37] mb-2" />
                       <p className="font-bold text-gray-700">{editingAgenda?.flyer_url ? 'Substituir Flyer' : 'Adicionar Flyer Principal'}</p>
-                      <input type="file" accept="image/*" {...register("flyer")} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <input type="file" accept="image/*" {...register("flyer", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
                   </div>
 
@@ -1819,7 +1838,7 @@ export default function AdminPage() {
                     <div className="border-2 border-dashed border-orange-200 bg-orange-50/50 hover:bg-orange-50 transition-colors rounded-2xl p-6 text-center relative">
                       <ImageIcon className="mx-auto h-8 w-8 text-orange-400 mb-2" />
                       <p className="font-bold text-gray-700">Adicionar fotos para a página de venda</p>
-                      <input type="file" multiple accept="image/*" {...register("images")} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <input type="file" multiple accept="image/*" {...register("images", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
                   </div>
 
@@ -1835,13 +1854,13 @@ export default function AdminPage() {
                       <Video className="mx-auto h-8 w-8 text-blue-400 mb-2" />
                       <p className="font-bold text-gray-700">{editingAgenda?.video_url ? 'Substituir Vídeo Promocional' : 'Upload de Vídeo'}</p>
                       <p className="text-xs font-bold text-blue-600 mt-2 bg-white inline-block px-3 py-1 rounded-full shadow-sm">
-                        {selectedVideo && selectedVideo.length > 0 ? 'Vídeo selecionado' : 'Opcional (Máx 15MB recomendado)'}
+                        {selectedVideo && selectedVideo.length > 0 ? 'Vídeo selecionado' : editingAgenda ? 'Substituição opcional' : 'Obrigatório (Máx 15MB recomendado)'}
                       </p>
-                      <input type="file" accept="video/*" {...register("video")} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+                      <input type="file" accept="video/*" {...register("video", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
                   </div>
 
-                  <MediaUploadSection agendaId={editingAgenda?.id || ''} />
+                  <MediaUploadSection agendaId={editingAgenda?.id || ''} requiredForCreation={!editingAgenda} onPreparedGeoJson={setPendingGpxGeoJson} />
 
                 </div>
               </div>

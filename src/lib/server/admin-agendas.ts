@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { hasAdminSensitiveUnlock } from "@/lib/server/admin-sensitive-session";
 import { requireServerEnv } from "@/lib/server/env";
 import { isArchivedTrailDate } from "@/lib/trails";
+import { normalizeTrailGeoJson } from "@/lib/trail-map";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,6 +29,7 @@ export type AgendaMutationInput = {
   flyer_url?: unknown;
   accepted_payment_methods?: unknown;
   taxa_gratis?: unknown;
+  gpx_geojson?: unknown;
 };
 
 function cleanText(value: unknown, maxLength: number) {
@@ -59,7 +61,7 @@ export function isValidAgendaId(id: string) {
   return UUID_PATTERN.test(id);
 }
 
-export function parseAgendaMutation(input: AgendaMutationInput) {
+export function parseAgendaMutation(input: AgendaMutationInput, options: { requireComplete?: boolean } = {}) {
   const title = cleanText(input.title, 180);
   const date = cleanText(input.date, 10);
   const description = cleanText(input.description, 20_000);
@@ -91,6 +93,16 @@ export function parseAgendaMutation(input: AgendaMutationInput) {
     ? input.images.slice(0, 100).map(optionalAwsMediaUrl).filter(Boolean)
     : [];
 
+  const videoUrl = optionalAwsMediaUrl(input.video_url);
+  const flyerUrl = optionalAwsMediaUrl(input.flyer_url);
+  if (options.requireComplete && (
+    !description || !meetingPoint || durationHours === null || durationHours <= 0 ||
+    distanceKm === null || distanceKm <= 0 || !images.length || !videoUrl || !flyerUrl ||
+    !normalizeTrailGeoJson(input.gpx_geojson)
+  )) {
+    throw new Error("Preencha todos os dados, flyer, galeria, vídeo promocional e mapa GPX antes de cadastrar a trilha");
+  }
+
   return {
     title,
     date,
@@ -103,8 +115,8 @@ export function parseAgendaMutation(input: AgendaMutationInput) {
     distance_km: distanceKm,
     difficulty,
     images,
-    video_url: optionalAwsMediaUrl(input.video_url),
-    flyer_url: optionalAwsMediaUrl(input.flyer_url),
+    video_url: videoUrl,
+    flyer_url: flyerUrl,
     accepted_payment_methods: methods,
     taxa_gratis: Boolean(input.taxa_gratis),
   };
