@@ -25,6 +25,10 @@ export class GameUI {
   this.overlay.append(card);
  }
  play(){this.overlay.hidden=true;this.controls.hidden=false;this.input.clear();this.root.focus({preventScroll:true});}
+ reward(code:string,percent:number,validUntil:string,back:()=>void){
+  this.panel('Desconto desbloqueado!',`Seu desconto de ${percent}%:\n${code}${validUntil?`\n\nVálido até ${new Date(validUntil).toLocaleDateString('pt-BR')}.`:''}`,[['Copiar desconto',()=>void navigator.clipboard.writeText(code)],['Conhecer as trilhas',()=>window.open('/agenda','_self')],['Voltar ao menu',back]]);
+  this.overlay.firstElementChild?.classList.add('forest-reward');
+ }
  settings(settings:Settings,changed:()=>void,back:()=>void){
   this.panel('Configurações','A/D ou setas: caminhar · Shift: correr · Espaço: pular · S: agachar · W/S: escada · E: interagir · E + direção: mover caixa · Esc: pausa.',[['Voltar',back]]);
   const card=this.overlay.firstElementChild!;

@@ -1,0 +1,10 @@
+{
+  "game": "Nívea em Busca do Elixir — A Cerveja Sagrada",
+  "assets": [
+    {"name":"Nívea procedural","path":"runtime://actor-nivea","size":"96x128","animations":24,"frames":"4-12","speed":"10-20 fps","origin":"referência Mais Trilha","direction":"perfil com espelhamento"},
+    {"name":"Lobo corrompido procedural","path":"runtime://actor-lobo","size":"96x128","animations":24,"frames":"4-12","speed":"10-20 fps","origin":"arte procedural original","direction":"perfil com espelhamento"},
+    {"name":"Floresta distante","path":"/game2d/optimized/scene-01.webp","size":"1475x540","animations":0,"frames":1,"speed":"parallax 0.15","origin":"acervo fornecido","direction":"horizontal"},
+    {"name":"Estação abandonada","path":"/game2d/optimized/scene-11.webp","size":"1475x540","animations":0,"frames":1,"speed":"parallax 0.35","origin":"acervo fornecido","direction":"horizontal"},
+    {"name":"Clareira do elixir","path":"/game2d/optimized/scene-12.webp","size":"1475x540","animations":0,"frames":1,"speed":"parallax 0.15","origin":"acervo fornecido","direction":"horizontal"}
+  ]
+}

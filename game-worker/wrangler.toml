@@ -1,0 +1,11 @@
+name = "mais-trilha-game-reward"
+main = "src/index.ts"
+compatibility_date = "2026-09-30"
+
+[[kv_namespaces]]
+binding = "GAME_REWARDS"
+id = "CONFIGURE_KV_NAMESPACE_ID"
+
+[vars]
+DISCOUNT_PERCENT = "10"
+DISCOUNT_VALID_DAYS = "30"

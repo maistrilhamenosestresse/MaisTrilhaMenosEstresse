@@ -48,7 +48,7 @@ export class TrailScene extends Phaser.Scene {
   for(const task of this.level.tasks)this.makeProp(task);
   if(this.level.chase || this.level.stealth){for(const x of this.level.stealth?[1600]:[150,1430]){const s=this.physics.add.sprite(x,450,'actor-lobo','IDLE-1-0').setDepth(10).setBodySize(65,36).setOffset(17,82).setCollideWorldBounds(true);this.physics.add.collider(s,this.platforms);this.enemies.push({sprite:s,mode:'patrol',home:x});}}
   for(const role of this.ctx.save.party)this.addFriend(role);
-  if(this.level.boss||this.level.stealth||this.ctx.save.level===10){this.witch=this.add.sprite(1840,427,'actor-bruxa','IDLE-1-0').setScale(1.5).setDepth(9);this.witch.play('bruxa-BREATHE--1');}
+  if(this.level.stealth){this.witch=this.add.sprite(1840,427,'actor-lobo','IDLE-1-0').setScale(1.25).setDepth(9);this.witch.play('lobo-BREATHE--1');}
   if(this.ctx.save.level===7){const bus=this.add.graphics().setDepth(1);bus.fillStyle(0x263738);bus.fillRoundedRect(800,353,360,142,12);bus.fillStyle(0x080f15);for(let i=0;i<6;i++)bus.fillRect(820+i*51,370,39,44);bus.fillStyle(0x080b0d);bus.fillCircle(855,490,23);bus.fillCircle(1100,490,23);}
   if(this.ctx.save.level===8){this.add.rectangle(1500,492,1850,3,0x768080);this.add.rectangle(800,477,120,18,0x586660);}
   if(this.ctx.save.level>=14){const machine=this.add.circle(1700,260,145,0x182b32).setStrokeStyle(12,0x547079);const turbine=this.add.star(1700,260,10,32,128,0x87a2a0,.45);this.tweens.add({targets:turbine,angle:360,duration:13000,repeat:-1});this.tweens.add({targets:machine,alpha:.5,duration:1100,yoyo:true,repeat:-1});}
@@ -67,6 +67,8 @@ export class TrailScene extends Phaser.Scene {
   this.tweens.add({targets:light,alpha:.25,duration:700+task.x%400,yoyo:true,repeat:-1});
   if(task.role||task.kind==='wolf'){rect.setVisible(false);arm.setVisible(false);const role=task.role||'lobo';const s=this.add.sprite(0,-38,`actor-${role}`,`IDLE--1-0`);s.play(`${role}-BREATHE--1`);c.add(s);}
   if(task.kind==='cable'){const line=this.add.graphics();line.lineStyle(3,0x879080);line.lineBetween(0,-30,15,-135);c.add(line);this.tweens.add({targets:line,angle:5,duration:2200,yoyo:true,repeat:-1});}
+  if(task.kind==='map'){rect.setDisplaySize(42,31).setFillStyle(0xd8c8a4);arm.setVisible(false);light.setFillStyle(0xff9b43).setRadius(5);}
+  if(task.kind==='elixir'){rect.setDisplaySize(18,38).setFillStyle(0xd87821).setStrokeStyle(2,0xffd879);arm.setVisible(false);light.setFillStyle(0xffd071).setRadius(14).setAlpha(.65);this.tweens.add({targets:[rect,light],y:'-=8',alpha:{from:.55,to:1},duration:950,yoyo:true,repeat:-1,ease:'Sine.inOut'});}
   const id=`${this.ctx.save.level}:${task.id}`;const done=this.ctx.save.solved.includes(id);if(done)c.setAlpha(.35);this.props.push({task,visual:c,done});
  }
  private addFriend(role:Role){if(this.friends.some(s=>s.getData('role')===role))return;const s=this.add.sprite(this.player.x-70-this.friends.length*40,436,`actor-${role}`,`IDLE-1-0`).setDepth(9);s.setData('role',role);this.friends.push(s);}
@@ -80,6 +82,7 @@ export class TrailScene extends Phaser.Scene {
   if(task.role){const list:Role[]=task.role==='mulher'?['mulher','homem']:[task.role];for(const role of list){if(!this.ctx.save.party.includes(role))this.ctx.save.party.push(role);this.addFriend(role);}}
   if(task.kind==='memory'){this.cameras.main.flash(1700,180,208,192);this.witch?.play('bruxa-CHECKPOINT--1');this.hint='Antes da máquina, ela protegia a vida que agora a aprisiona.';this.subtitleUntil=this.time.now+6000;}
   if(task.kind==='choice'){this.ctx.save.ending=task.value||'machine';this.cameras.main.flash(700,task.value==='leave'?120:190,180,180);}
+  if(task.kind==='elixir'){this.ctx.save.ending='elixir-found';this.cameras.main.zoomTo(1.22,900,'Sine.easeInOut');this.cameras.main.flash(900,255,167,55);this.cameras.main.shake(550,.004);this.hint='Elixir encontrado! Volte para a saída à esquerda.';this.subtitleUntil=this.time.now+7000;this.ctx.audio.tone('checkpoint');this.time.delayedCall(1200,()=>this.cameras.main.zoomTo(1,800));}
   this.ctx.save.x=Math.min(task.x+40,2250);this.checkpointX=this.ctx.save.x;this.ctx.checkpoint();this.atmosphere.burst(task.x,prop.visual.y-40,0xc6e8df);this.checkComplete();
  }
  update(time:number,delta:number){
@@ -124,7 +127,9 @@ export class TrailScene extends Phaser.Scene {
   for(let i=0;i<this.bridges.length;i++){const b=this.bridges[i];if(Math.abs(this.player.x-b.x)<80&&!this.bridgeTriggered.has(i)){this.bridgeTriggered.add(i);this.cameras.main.shake(350,.004);this.time.delayedCall(600,()=>{b.disableBody();this.tweens.add({targets:b,y:760,angle:30,duration:700});});}}
   if(this.level.boss)this.updateBoss(time);
   if(this.player.x>1200&&this.checkpointX<1100&&!this.level.bridge){this.checkpointX=1200;this.ctx.save.x=1200;this.ctx.checkpoint();}
-  if(this.player.x>2380&&this.checkComplete())this.next();
+  const complete=this.checkComplete();
+  if(this.ctx.save.level===levels.length-1&&complete&&this.player.x<82){this.ctx.finish();return;}
+  if(this.ctx.save.level<levels.length-1&&this.player.x>2380&&complete)this.next();
   const objective=this.level.tasks.find(task=>!this.props.find(p=>p.task===task)?.done)?.label;
   const message=near?`[ E ]  ${near.task.label}`:time<this.subtitleUntil&&this.ctx.save.settings.subtitles?`${this.ctx.save.level+1} · ${this.level.title}\n${this.hint}`:this.energy<.95?`Fôlego ${Math.round(this.energy*100)}%`:objective?`◇ ${objective}`:'→ Siga para a saída';
   this.ctx.ui.message(message);
@@ -159,5 +164,5 @@ export class TrailScene extends Phaser.Scene {
   if(body.blocked.down&&(body.blocked.right||danger||(x>285&&x<325))){input.set('jump',false);input.set('jump',true);}else if(body.velocity.y>=0)input.set('jump',false);
   if(this.level.boss&&this.time.now%3800>700&&this.time.now%3800<1400&&body.blocked.down){input.set('jump',false);input.set('jump',true);}
  }
- private next(){this.transition=true;this.ctx.input.clear();this.cameras.main.fadeOut(650,4,12,18);this.time.delayedCall(700,()=>{if(this.ctx.save.level===17){this.ctx.finish();return;}this.ctx.save.level++;this.ctx.save.x=100;this.ctx.checkpoint();this.scene.restart({context:this.ctx});});}
+ private next(){this.transition=true;this.ctx.input.clear();this.cameras.main.fadeOut(650,4,12,18);this.time.delayedCall(700,()=>{if(this.ctx.save.level>=levels.length-1){this.ctx.finish();return;}this.ctx.save.level++;this.ctx.save.x=100;this.ctx.checkpoint();this.scene.restart({context:this.ctx});});}
 }

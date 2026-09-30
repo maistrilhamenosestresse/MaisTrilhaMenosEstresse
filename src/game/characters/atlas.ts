@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { frames, type Role, type Action } from '../data';
 
-export const roles:Role[]=['nivea','estagiario','motorista','mulher','homem','bruxa','lobo'];
+export const roles:Role[]=['nivea','lobo'];
 const W=96,H=128;
 const configs:Record<Role,{pants:string;pack:string;hair:string;wide:number;height:number;hat:boolean}>= {
  nivea:{pants:'#9b927b',pack:'#9e3e62',hair:'#67452e',wide:1,height:1,hat:true},
