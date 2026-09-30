@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/api/', '/checkout', '/carrinho', '/album/dashboard'],
+      disallow: ['/admin', '/api/', '/checkout', '/carrinho', '/album/dashboard', '/jogo2d'],
     },
     sitemap: 'https://www.maistrilhasmenosestresse.com/sitemap.xml',
   }

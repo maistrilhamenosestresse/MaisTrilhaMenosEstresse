@@ -80,11 +80,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="site-home-elixir" aria-labelledby="home-elixir-title">
-        <div><p>UMA AVENTURA SECRETA</p><h2 id="home-elixir-title">Nívea em Busca<br />do <em>Elixir.</em></h2><span>Entre na floresta, encontre a Cerveja Sagrada e desbloqueie uma recompensa.</span><Link href="/jogo2d"><Play /> Começar aventura <ArrowRight /></Link></div>
-        <aside aria-hidden="true"><i /><b>MISSÃO 01</b><span>O caminho está aberto.</span></aside>
-      </section>
-
       <form action="/agenda" className="site-home-search" aria-label="Buscar aventuras"><div className="site-container site-home-search-inner">
         <label>Destino<input type="search" name="destino" list="home-destinations" placeholder="Para onde vamos?" autoComplete="off" /></label><datalist id="home-destinations">{adventures.map((item) => <option value={item.title} key={item.id} />)}</datalist>
         <label>Mês<select name="mes" defaultValue="todos"><option value="todos">Todas as datas</option>{months.map((month) => <option value={month} key={month}>{new Date(`${month}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</option>)}</select></label>
