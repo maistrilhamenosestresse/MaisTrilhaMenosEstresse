@@ -33,6 +33,14 @@ export default function OlharesPage() {
       <div className="olhares-frame-count" aria-hidden="true"><b>01</b><i /><span>05</span></div>
     </section>
 
+    <section className="olhares-gaze-mosaic" aria-label="Olhares de pessoas que vivem as trilhas">
+      <div className="olhares-gaze-glow" aria-hidden="true" />
+      {chapters.map((chapter, index) => <motion.figure key={`gaze-${chapter.image}`} initial={{ opacity: 0, scaleX: .82 }} whileInView={{ opacity: 1, scaleX: 1 }} viewport={{ once: true, amount: .35 }} transition={{ duration: 1.05, delay: index * .12, ease: [.16, 1, .3, 1] }}>
+        <img src={chapter.image} alt="Olhar registrado durante uma experiência Mais Trilha" loading="lazy" />
+      </motion.figure>)}
+      <i className="olhares-gaze-spark spark-one" aria-hidden="true" /><i className="olhares-gaze-spark spark-two" aria-hidden="true" /><i className="olhares-gaze-spark spark-three" aria-hidden="true" />
+    </section>
+
     <section className="olhares-prologue" id="primeiro-olhar">
       <p>HISTÓRIAS ESCRITAS EM CADA PASSO</p>
       <h2>Cada trilha é feita de paisagens.<br />Mas são as pessoas que dão sentido a elas.</h2>
