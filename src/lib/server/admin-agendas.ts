@@ -37,7 +37,7 @@ function cleanText(value: unknown, maxLength: number) {
 }
 
 function finiteNumber(value: unknown, min: number, max: number) {
-  const number = Number(value);
+  const number = Number(typeof value === "string" ? value.trim().replace(",", ".") : value);
   return Number.isFinite(number) && number >= min && number <= max
     ? number
     : null;

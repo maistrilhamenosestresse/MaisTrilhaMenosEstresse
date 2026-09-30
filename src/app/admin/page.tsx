@@ -40,6 +40,13 @@ type ChatMessage = { sender: 'user' | 'bot'; text: string; };
 
 const formatCurrency = (val: number | string) => Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const csvCell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+const parseDecimal = (value: unknown) => Number(String(value ?? '').trim().replace(',', '.'));
+const parseDurationHours = (value: unknown) => {
+  const normalized = String(value ?? '').trim().toLowerCase().replace(',', '.');
+  const clock = normalized.match(/^(\d{1,3})\s*(?:h|:)\s*([0-5]?\d)(?:\s*m(?:in)?)?$/);
+  if (clock) return Number(clock[1]) + Number(clock[2]) / 60;
+  return Number(normalized.replace(/\s*h(?:oras?)?$/, ''));
+};
 const agendaMutationPayload = (agenda: any) => ({
   title: agenda.title,
   date: agenda.date,
@@ -910,6 +917,18 @@ export default function AdminPage() {
         return;
       }
     }
+    const durationHours = parseDurationHours(data.duration_hours);
+    const distanceKm = parseDecimal(data.distance_km);
+    if (!Number.isFinite(durationHours) || durationHours <= 0) {
+      setActiveTab('geral');
+      alert("Informe uma duração válida. Exemplos: 4,5 ou 4h30.");
+      return;
+    }
+    if (!Number.isFinite(distanceKm) || distanceKm <= 0) {
+      setActiveTab('geral');
+      alert("Informe uma distância válida em quilômetros. Exemplo: 12,5.");
+      return;
+    }
     setIsLoading(true);
     try {
       let imageUrls: string[] = editingAgenda ? editingAgenda.images || [] : [];
@@ -962,8 +981,8 @@ export default function AdminPage() {
         price: data.price ? parseFloat(String(data.price).replace(',', '.')) : 0,
         description: data.description, meeting_point: data.meeting_point,
         requirements: data.requirements, max_capacity: parseInt(String(data.max_capacity)) || 0,
-        duration_hours: data.duration_hours ? parseFloat(String(data.duration_hours).replace(',', '.')) : null,
-        distance_km: data.distance_km ? parseFloat(String(data.distance_km).replace(',', '.')) : null,
+        duration_hours: durationHours,
+        distance_km: distanceKm,
         difficulty: data.difficulty,
         images: imageUrls, video_url: videoUrl, flyer_url: flyerUrl,
         accepted_payment_methods: acceptedPaymentMethods,
@@ -1680,7 +1699,7 @@ export default function AdminPage() {
                   </div>
                   
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div><label className="block text-sm font-bold mb-1">Duração (h) *</label><input type="number" min="0.1" step="0.5" {...register("duration_hours", { required: !editingAgenda })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="4.5" /></div>
+                    <div><label className="block text-sm font-bold mb-1">Tempo de trilha *</label><input type="text" inputMode="decimal" {...register("duration_hours", { required: !editingAgenda })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="4,5 ou 4h30" /><p className="mt-1 text-[10px] text-gray-500">Aceita horas decimais ou horas e minutos.</p></div>
                     <div><label className="block text-sm font-bold mb-1">Distância (km) *</label><input type="number" min="0.1" step="0.1" {...register("distance_km", { required: !editingAgenda })} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-2 focus:ring-[#F17B37]" placeholder="12" /></div>
                     <div>
                       <label className="block text-sm font-bold mb-1">Dificuldade</label>
