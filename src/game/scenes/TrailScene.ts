@@ -24,9 +24,9 @@ export class TrailScene extends Phaser.Scene {
  preload(){const n=String(this.level.background).padStart(2,'0');if(!this.textures.exists(`bg-${n}`))this.load.image(`bg-${n}`,`/game2d/optimized/scene-${n}.webp`);if(!this.textures.exists('bg-valley-far'))this.load.image('bg-valley-far','/game/backgrounds/mountain-valley-far.webp');if(!this.textures.exists('bg-forest-mid'))this.load.image('bg-forest-mid','/game/backgrounds/forest-rail-mid.webp');preloadNiveaSprites(this);if(!this.textures.exists('environment-atlas'))this.load.spritesheet('environment-atlas','/game/environment/forest-industrial-atlas.png',{frameWidth:128,frameHeight:128,endFrame:11});if(!this.textures.exists('wolf-real'))this.load.spritesheet('wolf-real','/game/sprites/wolf/corrupted-wolf.png',{frameWidth:128,frameHeight:128,endFrame:11});}
  create(){
   buildAtlases(this);buildNiveaAnimations(this);this.buildWolfAnimations();const n=String(this.level.background).padStart(2,'0');
-  this.add.tileSprite(0,0,2500,540,'bg-valley-far').setOrigin(0).setScrollFactor(.06).setDepth(-30).setAlpha(.92);
-  this.add.tileSprite(0,0,2500,540,'bg-forest-mid').setOrigin(0).setScrollFactor(.18).setDepth(-27).setAlpha(.62).setTint(this.ctx.save.level>8?0x8796a0:0xb3bdad);
-  this.add.image(0,0,`bg-${n}`).setOrigin(0).setDisplaySize(1475,540).setScrollFactor(.34).setDepth(-24).setAlpha(.16);
+  this.add.tileSprite(0,0,2500,540,'bg-valley-far').setOrigin(0).setScrollFactor(.06).setDepth(-30).setAlpha(1);
+  this.add.tileSprite(0,0,2500,540,'bg-forest-mid').setOrigin(0).setScrollFactor(.18).setDepth(-27).setAlpha(.9).setTint(this.ctx.save.level>8?0xa8b0b5:0xd2d5c8);
+  this.add.image(0,0,`bg-${n}`).setOrigin(0).setDisplaySize(1475,540).setScrollFactor(.34).setDepth(-24).setAlpha(.08);
   this.buildEnvironment();
   this.atmosphere=new Atmosphere(this,this.level);
   this.physics.world.setBounds(0,0,2500,760);
@@ -68,13 +68,13 @@ export class TrailScene extends Phaser.Scene {
   for(const clip of clips)for(const direction of [-1,1]){const key=`wolf-real-${clip.key}-${direction}`;if(!this.anims.exists(key))this.anims.create({key,frames:clip.frames.map(frame=>({key:'wolf-real',frame})),frameRate:clip.rate,repeat:-1});}
  }
  private buildEnvironment(){
-  const distant=[[180,360,0,.72],[620,355,1,.68],[1080,360,2,.76],[1580,355,3,.72],[2130,360,1,.7]] as const;
-  for(const [x,y,frame,scale] of distant)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(.15).setDepth(-18).setAlpha(.58).setTint(0x526c70);
+  const distant=[[180,350,0,1.7],[650,350,1,1.55],[1110,350,2,1.8],[1600,350,3,1.65],[2180,350,1,1.6]] as const;
+  for(const [x,y,frame,scale] of distant)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(.15).setDepth(-18).setAlpha(.9).setTint(0x71817d);
   const rocks=[[420,465,4,.62],[890,470,5,.5],[1320,468,6,.58],[1980,468,7,.62]] as const;
   for(const [x,y,frame,scale] of rocks)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setDepth(3).setAlpha(.9);
   if(this.ctx.save.level>0){const iron=[[540,430,8,.72],[1130,425,9,.7],[1740,430,10,.7],[2210,425,11,.74]] as const;for(const [x,y,frame,scale] of iron)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(.72).setDepth(-2).setAlpha(.76);}
-  const foreground=[[-110,410,0,1.15],[920,410,2,1.1],[1900,410,3,1.2],[2460,410,1,1.15]] as const;
-  for(const [x,y,frame,scale] of foreground)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(1.12).setDepth(28).setAlpha(.46).setTint(0x172a31);
+  const foreground=[[-135,375,0,2.55],[920,380,2,2.35],[1900,375,3,2.65],[2480,380,1,2.45]] as const;
+  for(const [x,y,frame,scale] of foreground)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(1.08).setDepth(28).setAlpha(.82).setTint(0x344945);
   this.add.rectangle(1250,270,2500,540,0x02070c,.16).setScrollFactor(0).setDepth(8).setBlendMode(Phaser.BlendModes.MULTIPLY);
   const amber=this.add.circle(this.ctx.save.level===2?2070:1500,350,this.ctx.save.level===2?180:95,0xd86820,this.ctx.save.level===2?.16:.06).setDepth(5).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:amber,alpha:{from:amber.alpha*.55,to:amber.alpha},scale:{from:.88,to:1.08},duration:1800,yoyo:true,repeat:-1,ease:'Sine.inOut'});
  }
