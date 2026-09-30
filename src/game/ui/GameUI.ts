@@ -10,8 +10,8 @@ export class GameUI {
   const move=(e:PointerEvent)=>{const r=stick.getBoundingClientRect();input.axis=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/(r.width/2)));stick.firstElementChild?.setAttribute('style',`transform:translateX(${input.axis*26}px)`);};
   stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);move(e);};stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))move(e);};
   stick.onpointerup=stick.onpointercancel=()=>{input.axis=0;stick.firstElementChild?.removeAttribute('style');};this.controls.append(stick);
-  for(const [key,label] of [['jump','Pular'],['run','Correr'],['crouch','Agachar'],['interact','Interagir']]){
-   const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set(key,true);};b.onpointerup=b.onpointercancel=()=>input.set(key,false);this.controls.append(b);
+  for(const [key,label,icon] of [['run','Correr','»'],['crouch','Agachar','↓'],['interact','Interagir','E'],['jump','Pular','↑']]){
+   const b=document.createElement('button');b.type='button';b.className=`forest-control-${key}`;b.innerHTML=`<strong>${icon}</strong><span>${label}</span>`;b.setAttribute('aria-label',label);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);input.set(key,true);};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>input.set(key,false);this.controls.append(b);
   }
   root.append(this.hud,this.overlay,this.controls);this.controls.hidden=true;
  }
@@ -24,7 +24,7 @@ export class GameUI {
   for(const [label,action] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;card.append(b);}
   this.overlay.append(card);
  }
- play(){this.overlay.hidden=true;this.controls.hidden=false;this.input.clear();this.root.focus({preventScroll:true});}
+ play(){this.overlay.hidden=true;this.controls.hidden=false;this.root.classList.add('is-playing');this.input.clear();this.root.focus({preventScroll:true});}
  reward(code:string,percent:number,validUntil:string,back:()=>void){
   this.panel('Desconto desbloqueado!',`Seu desconto de ${percent}%:\n${code}${validUntil?`\n\nVálido até ${new Date(validUntil).toLocaleDateString('pt-BR')}.`:''}`,[['Copiar desconto',()=>void navigator.clipboard.writeText(code)],['Conhecer as trilhas',()=>window.open('/agenda','_self')],['Voltar ao menu',back]]);
   this.overlay.firstElementChild?.classList.add('forest-reward');

@@ -23,6 +23,7 @@ export function mountGame(root:HTMLElement){
  const fetchNonce=async()=>{try{const response=await fetch(`/api/game/win?sessionId=${encodeURIComponent(ctx.save.sessionId)}`,{cache:'no-store'});const data=await response.json() as {nonce?:string};if(data.nonce)ctx.save.nonce=data.nonce}catch{/* O jogo continua; o prêmio pode ser tentado novamente. */}};
  const settings=(back:()=>void)=>ui.settings(ctx.save.settings,()=>{audio.volume(ctx.save.settings.volume);writeSave(ctx.save)},back);
  const start=async(reset:boolean)=>{
+  if(matchMedia('(max-width: 650px)').matches&&!document.fullscreenElement){void root.requestFullscreen().then(()=>{const orientation=screen.orientation as ScreenOrientation&{lock?:(value:'landscape')=>Promise<void>};return orientation.lock?.('landscape')}).catch(()=>{/* O CSS ainda entrega tela cheia quando a API não está disponível. */})}
   if(reset){const settings=ctx.save.settings;ctx.save=fresh();ctx.save.settings=settings;await fetchNonce()}
   else if(!ctx.save.nonce)await fetchNonce();
   try{await audio.start(ctx.save.settings.volume)}catch{ui.message('Áudio indisponível; a aventura pode continuar.')}
