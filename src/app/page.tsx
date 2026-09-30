@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CirclePlay, Leaf, MapPin, Mountain, Search, Users } from "lucide-react";
+import { ArrowRight, Camera, CirclePlay, Leaf, MapPin, Mountain, Play, Search, Users } from "lucide-react";
 import { useAdventures } from "@/components/site/useAdventures";
 import { useHomeSummary } from "@/components/site/useHomeSummary";
 import CompassExperience from "@/components/site/CompassExperience";
@@ -65,6 +65,18 @@ export default function LandingPage() {
         <div className="site-home-community-content">
           <div className="site-home-community-copy"><p className="site-home-section-label">MAIS QUE VIAGENS</p><h2 id="community-title">Uma comunidade<br />que <em>se move</em></h2><p>Acreditamos no poder da natureza de conectar pessoas, transformar perspectivas e criar histórias que ficam para sempre.</p><Link href="/sobre" className="site-home-community-cta">Fazer parte da comunidade <ArrowRight size={17} /></Link></div>
           <ul className="site-home-values"><li><Users /><div><strong>Pessoas reais</strong><span>Encontros que viram amizade.</span></div></li><li><Mountain /><div><strong>Natureza de verdade</strong><span>Destinos que inspiram.</span></div></li><li><Leaf /><div><strong>Experiências que transformam</strong><span>Mais trilha, menos rotina.</span></div></li></ul>
+        </div>
+      </section>
+
+      <section className="site-home-olhares" aria-labelledby="home-olhares-title">
+        <div className="site-home-olhares-film" aria-hidden="true"><span>24</span><i /><span>FPS</span></div>
+        <div className="site-home-olhares-image" />
+        <div className="site-home-olhares-shade" />
+        <div className="site-home-olhares-copy">
+          <p><Camera /> ENSAIO CINEMATOGRÁFICO</p>
+          <h2 id="home-olhares-title">Toda trilha deixa<br /><em>um olhar.</em></h2>
+          <span>Histórias reais, contadas por quem viveu cada passo.</span>
+          <Link href="/olhares"><Play /> Conhecer Olhares <ArrowRight /></Link>
         </div>
       </section>
 
