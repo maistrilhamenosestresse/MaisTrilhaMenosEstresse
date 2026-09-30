@@ -4,7 +4,6 @@
 import Script from "next/script";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Compass, Layers, Maximize2, Minus, Mountain, Pause, Play, Plus, RotateCcw, Square } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { normalizeTrailGeoJson, type TrailCoordinate, type TrailMapData, type TrailPoint } from "@/lib/trail-map";
 
 type AdventureOption = { id: string; title: string };
@@ -145,14 +144,9 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
   }, []);
 
   useEffect(() => {
-    // Maps 3D relies on WebGL and is still experimental on mobile web. Start
-    // with the equivalent satellite route on touch-sized devices so an iPhone
-    // never waits behind an unavailable 3D renderer; the user can still opt in.
-    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-    const narrowViewport = window.matchMedia("(max-width: 767px)").matches;
     const canvas = document.createElement("canvas");
     const hasWebGl2 = Boolean(canvas.getContext("webgl2"));
-    setPreferSatellite((coarsePointer && narrowViewport) || !hasWebGl2);
+    setPreferSatellite(!hasWebGl2);
   }, []);
 
   useEffect(() => {
@@ -187,20 +181,18 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     setError("");
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    supabase
-      .from("trilha_gpx")
-      .select("agenda_id,geojson")
-      .in("agenda_id", adventureKey.split(","))
-      .abortSignal(controller.signal)
-      .then(({ data, error: queryError }) => {
+    fetch(`/api/trails/map?ids=${encodeURIComponent(adventureKey)}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
         if (!active) return;
         window.clearTimeout(timeout);
-        if (queryError) {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
           setError("Não foi possível consultar o percurso agora.");
           setLoadingData(false);
           return;
         }
-        const byAgenda = new Map((data || []).map((row) => [String(row.agenda_id), row.geojson]));
+        const data = result.routes || [];
+        const byAgenda = new Map((data as Array<{ agenda_id: string; geojson: unknown }>).map((row) => [String(row.agenda_id), row.geojson]));
         const available = adventures.flatMap((adventure) => {
           const normalized = normalizeTrailGeoJson(byAgenda.get(adventure.id));
           return normalized ? [{ ...adventure, ...normalized }] : [];
@@ -474,7 +466,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     <section id="explore-o-relevo" ref={wrapperRef} className={`trail-map-shell ${compact ? "trail-map-compact" : ""}`} aria-labelledby={`trail-map-title-${adventureKey}`}>
       <header className="trail-map-heading">
         <div><span><Mountain size={17} /> Percurso oficial</span><h2 id={`trail-map-title-${adventureKey}`}>Explore o relevo</h2></div>
-        {routes.length > 1 && <label>Trilha<select value={selectedRoute?.id || ""} onChange={(event) => { stopTour(false); setSelectedId(event.target.value); }}>{routes.map((route) => <option key={route.id} value={route.id}>{route.title}</option>)}</select></label>}
+        <div className="trail-map-heading-actions">{activated && routes.length > 0 && <div className="trail-map-view-switch" aria-label="Visualização do mapa"><button type="button" aria-pressed={mapMode === "3d"} onClick={() => { setError(""); setFallbackReason(""); setMapMode("3d"); }}><Mountain /> Relevo 3D</button><button type="button" aria-pressed={mapMode === "2d"} onClick={() => { stopTour(); setError(""); setFallbackReason("Visualização em satélite do percurso confirmado."); setMapMode("2d"); }}><Layers /> Satélite</button></div>}{routes.length > 1 && <label>Trilha<select value={selectedRoute?.id || ""} onChange={(event) => { stopTour(false); setSelectedId(event.target.value); }}>{routes.map((route) => <option key={route.id} value={route.id}>{route.title}</option>)}</select></label>}</div>
       </header>
 
       {!activated ? (
@@ -529,7 +521,6 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
             <div className="trail-map-tour">
               {tourState !== "playing" ? <button type="button" onClick={startTour} disabled={reducedMotion || !mapReady || mapMode === "2d"}><Play />{tourState === "paused" ? "Continuar passeio" : "Explorar percurso"}</button> : <button type="button" onClick={pauseTour}><Pause />Pausar</button>}
               <button type="button" onClick={() => stopTour()} disabled={tourState === "idle"}><Square />Interromper</button>
-              {mapMode === "3d" && <button type="button" className="trail-map-mode-toggle" onClick={() => { stopTour(); setFallbackReason("Visualização em satélite do percurso confirmado."); setMapMode("2d"); }}><Layers />Ver em satélite</button>}
               {reducedMotion && <small>Passeio automático desativado pela preferência de movimento reduzido.</small>}
             </div>
             {selectedPoint && <article className="trail-map-point" aria-live="polite">

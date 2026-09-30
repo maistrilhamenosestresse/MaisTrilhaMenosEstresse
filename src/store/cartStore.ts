@@ -25,11 +25,13 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
+  coupon: { code: string; agendaId: string; trailTitle: string; discountPercent: number } | null;
   addItem: (item: CartItem) => void;
   removeItem: (agendaId: string) => void;
   updateQuantity: (agendaId: string, quantity: number) => void;
   updateDependent: (agendaId: string, dependentIndex: number, field: 'name' | 'cpf' | 'phone', value: string) => void;
   clearCart: () => void;
+  setCoupon: (coupon: CartState['coupon']) => void;
   getTotalQuantity: () => number;
   getTotalPrice: () => number;
 }
@@ -38,6 +40,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      coupon: null,
       addItem: (item) => {
         set((state) => {
           const existingItem = state.items.find((i) => i.agendaId === item.agendaId);
@@ -69,6 +72,7 @@ export const useCartStore = create<CartState>()(
       removeItem: (agendaId) => {
         set((state) => ({
           items: state.items.filter((i) => i.agendaId !== agendaId),
+          coupon: state.coupon?.agendaId === agendaId ? null : state.coupon,
         }));
       },
       updateQuantity: (agendaId, requestedQuantity) => {
@@ -106,7 +110,8 @@ export const useCartStore = create<CartState>()(
           }),
         }));
       },
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], coupon: null }),
+      setCoupon: (coupon) => set({ coupon }),
       getTotalQuantity: () => get().items.reduce((total, item) => total + item.quantity, 0),
       getTotalPrice: () => get().items.reduce((total, item) => total + item.price * item.quantity, 0),
     }),
@@ -118,6 +123,7 @@ export const useCartStore = create<CartState>()(
           // Dados de dependentes não devem permanecer indefinidamente no aparelho.
           dependents: [],
         })),
+        coupon: state.coupon,
       }),
     }
   )

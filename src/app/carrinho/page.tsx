@@ -8,13 +8,16 @@ import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { whatsappUrl } from "@/components/site/site-data";
-import { ShoppingCart, Trash2, ChevronLeft, ShieldCheck, MapPin, Users, ChevronDown, ChevronUp, Backpack } from "lucide-react";
+import { ShoppingCart, Trash2, ChevronLeft, ShieldCheck, MapPin, Users, ChevronDown, ChevronUp, Backpack, TicketPercent, Loader2, X } from "lucide-react";
 
 export default function CarrinhoPage() {
   const router = useRouter();
-  const { items, updateQuantity, removeItem, updateDependent, getTotalPrice, getTotalQuantity } = useCartStore();
+  const { items, coupon, setCoupon, updateQuantity, removeItem, updateDependent, getTotalPrice, getTotalQuantity } = useCartStore();
   const [mounted, setMounted] = useState(false);
   const [expandedDeps, setExpandedDeps] = useState<Record<string, boolean>>({});
+  const [couponInput, setCouponInput] = useState("");
+  const [couponMessage, setCouponMessage] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -60,7 +63,21 @@ export default function CarrinhoPage() {
   );
 
   const cartNetTotal = getTotalPrice();
-  const cartTotalGross = cartNetTotal;
+  const couponBase = coupon ? items.filter((item) => item.agendaId === coupon.agendaId).reduce((sum, item) => sum + item.price * item.quantity, 0) : 0;
+  const couponDiscount = Math.round(couponBase * (coupon?.discountPercent || 0)) / 100;
+  const cartTotalGross = Math.max(0, cartNetTotal - couponDiscount);
+
+  const applyCoupon = async () => {
+    setCouponLoading(true); setCouponMessage("");
+    try {
+      const response = await fetch("/api/hidden-trail/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: couponInput, agendaIds: items.map((item) => item.agendaId) }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível aplicar o cupom.");
+      setCoupon({ code: data.code, agendaId: data.agendaId, trailTitle: data.trailTitle, discountPercent: data.discountPercent });
+      setCouponInput(""); setCouponMessage("Cupom aplicado com sucesso.");
+    } catch (error) { setCoupon(null); setCouponMessage(error instanceof Error ? error.message : "Cupom inválido."); }
+    finally { setCouponLoading(false); }
+  };
 
   return (
     <div className="site-page site-cart min-h-screen bg-[#F4F1E9] text-[#132431] font-sans pb-20">
@@ -246,6 +263,11 @@ export default function CarrinhoPage() {
             <div className="lg:col-span-1">
               <div className="site-order-summary">
                 <h3 className="text-xl font-bold mb-6">Resumo da reserva</h3>
+                <div className="mb-5 rounded-2xl border border-dashed border-orange-300 bg-orange-50/60 p-4">
+                  <label className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#132431]"><TicketPercent className="h-4 w-4 text-[#F47C2C]" /> Cupom de desconto</label>
+                  {coupon ? <div className="flex items-center justify-between gap-3 rounded-xl bg-white p-3"><div><strong className="block text-sm">{coupon.code} · {coupon.discountPercent}% OFF</strong><small className="text-[#53615D]">Válido para {coupon.trailTitle}</small></div><button type="button" onClick={() => setCoupon(null)} aria-label="Remover cupom" className="p-2 text-slate-500"><X className="h-4 w-4" /></button></div> : <div className="flex gap-2"><input value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="MT-XXXXXXXX" className="min-w-0 flex-1 rounded-xl border border-[#DEDCD4] bg-white px-3 py-3 text-sm font-bold uppercase outline-none focus:border-[#F47C2C]" /><button type="button" onClick={() => void applyCoupon()} disabled={couponLoading || !couponInput.trim()} className="rounded-xl bg-[#132431] px-4 text-sm font-bold text-white disabled:opacity-50">{couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Aplicar"}</button></div>}
+                  {couponMessage && <p className="mt-2 text-xs font-bold text-[#D96224]">{couponMessage}</p>}
+                </div>
                 
                 <div className="hidden lg:flex justify-between items-center mb-4 text-[#53615D] text-sm">
                   <span>Valor das trilhas ({getTotalQuantity()} itens)</span>
@@ -253,6 +275,7 @@ export default function CarrinhoPage() {
                 </div>
                 
                 <div className="hidden lg:block border-t border-[#DEDCD4] my-4"></div>
+                {couponDiscount > 0 && <div className="mb-4 flex justify-between text-sm font-bold text-emerald-700"><span>Desconto ({coupon?.discountPercent}%)</span><span>− R$ {couponDiscount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>}
 
                 <div className="flex items-center justify-between gap-8 mb-6">
                   <div>

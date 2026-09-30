@@ -15,9 +15,12 @@ import Link from "next/link";
 
 function CheckoutAuthContent() {
   const router = useRouter();
-  const { items, clearCart } = useCartStore();
+  const { items, coupon, clearCart } = useCartStore();
 
-  const cartNetTotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const cartGrossTotal = items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const couponBase = coupon ? items.filter((item) => item.agendaId === coupon.agendaId).reduce((sum, item) => sum + item.price * item.quantity, 0) : 0;
+  const couponDiscount = Math.round(couponBase * (coupon?.discountPercent || 0)) / 100;
+  const cartNetTotal = Math.max(0, cartGrossTotal - couponDiscount);
   const [acceptedCancellation, setAcceptedCancellation] = useState(false);
   
   const [step, setStep] = useState<'email' | 'otp' | 'cart' | 'edit' | 'payment' | 'success'>('email');
@@ -186,6 +189,7 @@ function CheckoutAuthContent() {
         body: JSON.stringify({
           reserva_ids: reservaIds,
           payment_method: 'INFINITEPAY',
+          coupon_code: coupon?.code || undefined,
         })
       });
 

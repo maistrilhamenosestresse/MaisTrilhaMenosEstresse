@@ -2,7 +2,6 @@
 
 import { useState, useRef } from "react";
 import { X, UploadCloud, Map, Loader2, CheckCircle2 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
 import { gpxTextToGeoJson, normalizeTrailGeoJson } from "@/lib/trail-map";
 
 interface MediaUploadSectionProps {
@@ -58,28 +57,13 @@ export function MediaUploadSection({ agendaId, requiredForCreation = false, onPr
         return;
       }
 
-      // Avoid 'upsert' without a unique constraint on 'agenda_id'
-      const { data: existing } = await supabase
-        .from('trilha_gpx')
-        .select('id')
-        .eq('agenda_id', agendaId)
-        .maybeSingle();
-
-      let error;
-      if (existing) {
-        const res = await supabase
-          .from('trilha_gpx')
-          .update({ geojson })
-          .eq('agenda_id', agendaId);
-        error = res.error;
-      } else {
-        const res = await supabase
-          .from('trilha_gpx')
-          .insert({ agenda_id: agendaId, geojson });
-        error = res.error;
-      }
-
-      if (error) throw error;
+      const response = await fetch(`/api/admin/agendas/${encodeURIComponent(agendaId)}/gpx`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ geojson }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Não foi possível salvar o mapa.");
       setGpxSuccess(true);
       setGpxFile(null);
     } catch (e: any) {
@@ -110,15 +94,15 @@ export function MediaUploadSection({ agendaId, requiredForCreation = false, onPr
           type="file" 
           ref={fileInputRef} 
           onChange={handleGpxSelect}
-          accept=".gpx,.geojson,.json,application/gpx+xml,application/geo+json,application/json"
+          accept=".gpx,.geojson,.json"
           className="hidden" 
         />
         
         {!gpxFile ? (
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group">
+          <label className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group" onClick={() => fileInputRef.current?.click()}>
             <Map className="w-8 h-8 text-gray-300 group-hover:text-blue-500 transition-colors" />
             <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa{requiredForCreation ? " *" : ""}</span>
-          </button>
+          </label>
         ) : (
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center justify-between">
             <div className="flex items-center gap-3 overflow-hidden">

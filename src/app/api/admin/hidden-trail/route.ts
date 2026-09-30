@@ -27,14 +27,15 @@ export async function PUT(request: Request) {
   const phone = String(parsed.data.whatsapp_number || "").replace(/\D/g, "").slice(0, 15);
   const message = String(parsed.data.whatsapp_message || "").trim().slice(0, 500);
   const discountLabel = String(parsed.data.discount_label || "").trim().slice(0, 120);
-  if (!agendaId || !Number.isInteger(limit) || limit < 1 || !contactName || phone.length < 10 || !message || !discountLabel) {
+  const discountPercent = Number(parsed.data.discount_percent);
+  if (!agendaId || !Number.isInteger(limit) || limit < 1 || !Number.isFinite(discountPercent) || discountPercent <= 0 || discountPercent > 99 || !contactName || phone.length < 10 || !message || !discountLabel) {
     return NextResponse.json({ error: "Preencha corretamente todos os dados da trilha escondida." }, { status: 400 });
   }
   const supabase = createSupabaseAdmin();
   const { data: agenda } = await supabase.from("agendas").select("id").eq("id", agendaId).maybeSingle();
   if (!agenda) return NextResponse.json({ error: "Selecione uma trilha cadastrada válida." }, { status: 400 });
   const { data: current } = await supabase.from("hidden_trail_campaigns").select("id").order("updated_at", { ascending: false }).limit(1).maybeSingle();
-  const payload = { agenda_id: agendaId, active: Boolean(parsed.data.active), redemption_limit: limit, contact_name: contactName, whatsapp_number: phone, whatsapp_message: message, discount_label: discountLabel, updated_at: new Date().toISOString() };
+  const payload = { agenda_id: agendaId, active: Boolean(parsed.data.active), redemption_limit: limit, discount_percent: discountPercent, contact_name: contactName, whatsapp_number: phone, whatsapp_message: message, discount_label: discountLabel, updated_at: new Date().toISOString() };
   const result = current
     ? await supabase.from("hidden_trail_campaigns").update(payload).eq("id", current.id).select("*").single()
     : await supabase.from("hidden_trail_campaigns").insert(payload).select("*").single();

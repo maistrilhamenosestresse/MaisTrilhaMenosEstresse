@@ -2,8 +2,9 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CalendarDays, Send, Loader2, CheckCircle2, ShieldCheck, LockKeyhole, Eye, ChevronDown, ChevronUp, Edit2, Trash2 } from "lucide-react";
+import { CalendarDays, Send, Loader2, CheckCircle2, ShieldCheck, LockKeyhole, Eye, ChevronDown, ChevronUp, Edit2, Trash2, X } from "lucide-react";
 
 interface AdminAgendasTabProps {
   agendas: any[];
@@ -36,6 +37,18 @@ export function AdminAgendasTab({
   handleEdit,
   deleteAgenda
 }: AdminAgendasTabProps) {
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const activeAgendas = agendas.filter((agenda) => !isArchivedTrailDate(agenda.date));
+  const archivedAgendas = agendas.filter((agenda) => isArchivedTrailDate(agenda.date));
+  const displayedAgendas = archivedOpen ? archivedAgendas : activeAgendas;
+
+  useEffect(() => {
+    if (!archivedOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [archivedOpen]);
+
   return (
     <div className="space-y-6">
       {/* Banner de Enviar Calendário e Modo Manutenção */}
@@ -76,10 +89,10 @@ export function AdminAgendasTab({
               <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
                 {agendas.filter((agenda) => !isArchivedTrailDate(agenda.date)).length} próximas
               </span>
-              <span className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-gray-500">
+              <button type="button" onClick={() => setArchivedOpen(true)} className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-gray-600 transition hover:bg-gray-200">
                 <LockKeyhole className="h-3 w-3" />
                 {agendas.filter((agenda) => isArchivedTrailDate(agenda.date)).length} encerradas
-              </span>
+              </button>
             </div>
           </div>
           {globalViews > 0 && (
@@ -98,8 +111,10 @@ export function AdminAgendasTab({
             <p className="text-gray-500 font-medium">Nenhuma aventura planejada.</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {agendas.map((agenda) => {
+          <div className={archivedOpen ? "fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-[#F7F5EF] p-4 sm:p-6" : "space-y-3"}>
+            {archivedOpen && <div className="mx-auto mb-5 flex max-w-3xl items-center justify-between"><div><p className="text-[10px] font-black uppercase tracking-[.2em] text-orange-600">Arquivo</p><h2 className="text-2xl font-black text-[#071829]">Trilhas encerradas</h2><p className="text-sm text-slate-500">{archivedAgendas.length} trilhas disponíveis para consulta e edição.</p></div><button type="button" onClick={() => setArchivedOpen(false)} aria-label="Fechar trilhas encerradas" className="grid h-11 w-11 place-items-center rounded-full bg-white shadow"><X /></button></div>}
+            <div className={archivedOpen ? "mx-auto max-h-[calc(100dvh-7rem)] max-w-3xl space-y-3 overflow-y-auto overscroll-contain pr-1" : "space-y-3"}>
+            {displayedAgendas.map((agenda) => {
               const occupied = agenda.reservas ? agenda.reservas.filter((r: any) => r.status_pagamento === 'pago' || r.status_pagamento === 'pendente').length : 0;
               const maxCap = agenda.max_capacity || 15;
               const isFull = occupied >= maxCap;
@@ -157,6 +172,8 @@ export function AdminAgendasTab({
                 </div>
               );
             })}
+            {!displayedAgendas.length && <div className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500">Nenhuma trilha nesta lista.</div>}
+            </div>
           </div>
         )}
       </div>

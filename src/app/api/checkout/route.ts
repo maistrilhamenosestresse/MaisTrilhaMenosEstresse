@@ -22,6 +22,7 @@ type CheckoutBody = {
   checkout_source?: "site" | "app";
   use_cashback?: boolean;
   use_points?: boolean;
+  coupon_code?: string;
 };
 
 type ReservationCheckoutRow = {
@@ -142,23 +143,46 @@ export async function POST(request: Request) {
     );
   }
 
-  const netTotal = reservations.reduce((sum, reservation) => {
+  const grossTotal = reservations.reduce((sum, reservation) => {
     const agenda = agendas.find((item) => item.id === reservation.agenda_id);
     return sum + Number(agenda?.price || 0);
   }, 0);
-  if (!Number.isFinite(netTotal) || netTotal <= 0) {
+  if (!Number.isFinite(grossTotal) || grossTotal <= 0) {
     return NextResponse.json({ error: "Preço inválido" }, { status: 400 });
   }
 
-  const originalValueUpdates = await Promise.all(reservations.map((reservation) => {
+  let couponAgendaId: string | null = null;
+  let couponPercent = 0;
+  let couponClaimId: string | null = null;
+  const couponCode = String(parsed.data.coupon_code || "").trim().toUpperCase();
+  if (couponCode) {
+    const redeemed = await supabase.rpc("redeem_hidden_trail_coupon", { p_claim_code: couponCode, p_agenda_ids: agendaIds });
+    if (redeemed.error || !redeemed.data?.valid) {
+      const reason = redeemed.data?.reason;
+      return NextResponse.json({ error: reason === "redeemed" ? "Este cupom já foi utilizado." : reason === "wrong_trail" ? "Este cupom não pertence às trilhas deste carrinho." : "Cupom inválido." }, { status: 409 });
+    }
+    couponAgendaId = String(redeemed.data.agendaId);
+    couponPercent = Number(redeemed.data.discountPercent);
+    couponClaimId = String(redeemed.data.claimId);
+  }
+
+  const reservationSaleValue = (reservation: ReservationCheckoutRow) => {
     const agenda = agendas.find((item) => item.id === reservation.agenda_id);
+    const price = Number(agenda?.price || 0);
+    return reservation.agenda_id === couponAgendaId ? Math.round(price * (100 - couponPercent)) / 100 : price;
+  };
+  const netTotal = reservations.reduce((sum, reservation) => sum + reservationSaleValue(reservation as ReservationCheckoutRow), 0);
+  if (!Number.isFinite(netTotal) || netTotal <= 0) return NextResponse.json({ error: "O desconto resultou em um valor inválido." }, { status: 400 });
+
+  const originalValueUpdates = await Promise.all(reservations.map((reservation) => {
     return supabase
       .from("reservas")
-      .update({ valor_original: Number(agenda?.price || 0) })
+      .update({ valor_original: reservationSaleValue(reservation as ReservationCheckoutRow) })
       .eq("id", reservation.id)
       .eq("status_pagamento", "pendente");
   }));
   if (originalValueUpdates.some((result) => result.error)) {
+    if (couponClaimId) await supabase.rpc("release_hidden_trail_coupon", { p_claim_id: couponClaimId });
     return NextResponse.json(
       { error: "Não foi possível registrar o valor da venda" },
       { status: 500 },
@@ -274,6 +298,7 @@ export async function POST(request: Request) {
       orderNsu: checkout.orderNsu,
       netAmount: checkout.netAmount,
       benefits: benefitSummary,
+      coupon: couponCode ? { code: couponCode, discountPercent: couponPercent, discountValue: grossTotal - netTotal } : null,
     });
   } catch (error: any) {
     if (claimed) {
@@ -284,6 +309,9 @@ export async function POST(request: Request) {
     }
     if (benefitId) {
       await supabase.rpc("release_app_trail_checkout", { p_benefit_id: benefitId });
+    }
+    if (couponClaimId) {
+      await supabase.rpc("release_hidden_trail_coupon", { p_claim_id: couponClaimId });
     }
     await failInfinitePayCheckout(infinitePayOrderNsu);
     console.error("Erro no checkout InfinitePay:", error);
