@@ -91,17 +91,18 @@ export function MediaUploadSection({ agendaId, requiredForCreation = false, onPr
         </div>
 
         <input 
+          id="trail-map-file"
           type="file" 
           ref={fileInputRef} 
           onChange={handleGpxSelect}
-          accept=".gpx,.geojson,.json"
-          className="hidden" 
+          className="sr-only"
         />
         
         {!gpxFile ? (
-          <label className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group" onClick={() => fileInputRef.current?.click()}>
+          <label htmlFor="trail-map-file" className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group">
             <Map className="w-8 h-8 text-gray-300 group-hover:text-blue-500 transition-colors" />
             <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa{requiredForCreation ? " *" : ""}</span>
+            <small className="text-center text-xs font-medium text-gray-400">Aceita GPX baixado no celular, GeoJSON ou JSON</small>
           </label>
         ) : (
           <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex items-center justify-between">
