@@ -29,6 +29,10 @@ export class GameUI {
   this.panel('Desconto desbloqueado!',`Seu desconto de ${percent}%:\n${code}${validUntil?`\n\nVálido até ${new Date(validUntil).toLocaleDateString('pt-BR')}.`:''}`,[['Copiar desconto',()=>void navigator.clipboard.writeText(code)],['Conhecer as trilhas',()=>window.open('/agenda','_self')],['Voltar ao menu',back]]);
   this.overlay.firstElementChild?.classList.add('forest-reward');
  }
+ cutscene(lines:string[],done:()=>void){
+  this.overlay.replaceChildren();this.overlay.hidden=false;this.controls.hidden=true;const scene=document.createElement('div');scene.className='forest-victory-scene';const actor=document.createElement('div');actor.className='forest-victory-actor';const glow=document.createElement('i');const caption=document.createElement('blockquote');caption.textContent=lines[0];const skip=document.createElement('button');skip.type='button';skip.textContent='Pular cena';scene.append(glow,actor,caption,skip);this.overlay.append(scene);
+  let frame=0;const advance=()=>{actor.style.backgroundPosition=`-${(frame%4)*128}px -${Math.floor(frame/4)*128}px`;caption.textContent=lines[Math.min(lines.length-1,Math.floor(frame/4))];frame++;if(frame>=12)finish()};const timer=window.setInterval(advance,650);const finish=()=>{window.clearInterval(timer);done()};skip.onclick=finish;advance();
+ }
  settings(settings:Settings,changed:()=>void,back:()=>void){
   this.panel('Configurações','A/D ou setas: caminhar · Shift: correr · Espaço: pular · S: agachar · W/S: escada · E: interagir · E + direção: mover caixa · Esc: pausa.',[['Voltar',back]]);
   const card=this.overlay.firstElementChild!;

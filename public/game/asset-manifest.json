@@ -1,7 +1,16 @@
 {
   "game": "Nívea em Busca do Elixir — A Cerveja Sagrada",
   "assets": [
-    {"name":"Nívea procedural","path":"runtime://actor-nivea","size":"96x128","animations":24,"frames":"4-12","speed":"10-20 fps","origin":"referência Mais Trilha","direction":"perfil com espelhamento"},
+    {"name":"Nívea — parada e respiração","path":"/game/sprites/nivea/idle.png","size":"4x3 quadros de 128x128","animations":2,"frames":12,"speed":"3 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — caminhada","path":"/game/sprites/nivea/walk.png","size":"4x3 quadros de 128x128","animations":1,"frames":12,"speed":"8 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — corrida","path":"/game/sprites/nivea/run.png","size":"4x3 quadros de 128x128","animations":2,"frames":12,"speed":"14-19 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — salto e queda","path":"/game/sprites/nivea/jump.png","size":"4x3 quadros de 128x128","animations":3,"frames":12,"speed":"5-9 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — interação","path":"/game/sprites/nivea/interact.png","size":"4x3 quadros de 128x128","animations":4,"frames":12,"speed":"6-8 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — escalada","path":"/game/sprites/nivea/climb.png","size":"4x3 quadros de 128x128","animations":2,"frames":12,"speed":"7 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — agachar, empurrar e puxar","path":"/game/sprites/nivea/crouch-push.png","size":"4x3 quadros de 128x128","animations":5,"frames":12,"speed":"4-8 fps","origin":"imagens fornecidas pela equipe","direction":"perfil com espelhamento"},
+    {"name":"Nívea — cutscene da Cerveja Sagrada","path":"/game/sprites/nivea/victory.png","size":"4x3 quadros de 128x128","animations":1,"frames":12,"speed":"650 ms por quadro","origin":"geração visual baseada nas referências fornecidas","direction":"três quartos"},
+    {"name":"Lobo corrompido preto e laranja","path":"/game/sprites/wolf/corrupted-wolf.png","size":"4x3 quadros de 128x128","animations":7,"frames":12,"speed":"4-13 fps","origin":"arte original gerada para o jogo","direction":"perfil com espelhamento"},
+    {"name":"Árvores, rochas e ferragens","path":"/game/environment/forest-industrial-atlas.png","size":"4x3 quadros de 128x128","animations":0,"frames":12,"speed":"parallax 0.15-1.12","origin":"arte original gerada para o jogo","direction":"lateral"},
     {"name":"Lobo corrompido procedural","path":"runtime://actor-lobo","size":"96x128","animations":24,"frames":"4-12","speed":"10-20 fps","origin":"arte procedural original","direction":"perfil com espelhamento"},
     {"name":"Floresta distante","path":"/game2d/optimized/scene-01.webp","size":"1475x540","animations":0,"frames":1,"speed":"parallax 0.15","origin":"acervo fornecido","direction":"horizontal"},
     {"name":"Estação abandonada","path":"/game2d/optimized/scene-11.webp","size":"1475x540","animations":0,"frames":1,"speed":"parallax 0.35","origin":"acervo fornecido","direction":"horizontal"},

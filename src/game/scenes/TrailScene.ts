@@ -4,9 +4,10 @@ import { buildAtlases } from '../characters/atlas';
 import { Atmosphere } from '../systems/Atmosphere';
 import type { GameContext } from '../GameContext';
 import { AtmosphericPipeline } from '../shaders/AtmosphericPipeline';
+import {buildNiveaAnimations,preloadNiveaSprites} from '../characters/niveaSprites';
 
 type Prop = {task:Task; visual:Phaser.GameObjects.Container;done:boolean};
-type Enemy = {sprite:Phaser.Physics.Arcade.Sprite;mode:'patrol'|'observe'|'chase'|'retreat';home:number};
+type Enemy = {sprite:Phaser.Physics.Arcade.Sprite;mode:'patrol'|'sniff'|'warn'|'chase'|'attack'|'retreat';home:number;direction:number;pauseUntil:number;lastSeen:number;attackReady:number};
 export class TrailScene extends Phaser.Scene {
  private ctx!:GameContext;private level=levels[0];private player!:Phaser.Physics.Arcade.Sprite;
  private platforms!:Phaser.Physics.Arcade.StaticGroup;private gate!:Phaser.Physics.Arcade.Sprite;
@@ -16,12 +17,14 @@ export class TrailScene extends Phaser.Scene {
  private crate!:Phaser.Physics.Arcade.Sprite;private witch?:Phaser.GameObjects.Sprite;private attackAt=0;private rootWarning?:Phaser.GameObjects.Rectangle;
  private bridges:Phaser.Physics.Arcade.Sprite[]=[];private bridgeTriggered=new Set<number>();private elevators:Phaser.Physics.Arcade.Sprite[]=[];
  private ladderXs:number[]=[];private subtitleUntil=0;private hint='';private particlesAt=0;
+ private wolvesHowled=false;
  constructor(){super('trail');}
  init(data:{context:GameContext}){this.ctx=data.context;this.level=levels[this.ctx.save.level];this.props=[];this.enemies=[];this.friends=[];this.bridges=[];this.bridgeTriggered=new Set();this.elevators=[];this.ladderXs=[];this.state='IDLE';this.energy=1;this.runTime=0;this.transition=false;this.active=true;this.stateUntil=0;this.invulnerable=0;this.attackAt=0;this.witch=undefined;this.checkpointX=this.ctx.save.x;}
- preload(){const n=String(this.level.background).padStart(2,'0');if(!this.textures.exists(`bg-${n}`))this.load.image(`bg-${n}`,`/game2d/optimized/scene-${n}.webp`);}
+ preload(){const n=String(this.level.background).padStart(2,'0');if(!this.textures.exists(`bg-${n}`))this.load.image(`bg-${n}`,`/game2d/optimized/scene-${n}.webp`);preloadNiveaSprites(this);if(!this.textures.exists('environment-atlas'))this.load.spritesheet('environment-atlas','/game/environment/forest-industrial-atlas.png',{frameWidth:128,frameHeight:128,endFrame:11});if(!this.textures.exists('wolf-real'))this.load.spritesheet('wolf-real','/game/sprites/wolf/corrupted-wolf.png',{frameWidth:128,frameHeight:128,endFrame:11});}
  create(){
-  buildAtlases(this);const n=String(this.level.background).padStart(2,'0');
+  buildAtlases(this);buildNiveaAnimations(this);this.buildWolfAnimations();const n=String(this.level.background).padStart(2,'0');
   this.add.image(0,0,`bg-${n}`).setOrigin(0).setDisplaySize(1475,540).setScrollFactor(.28).setDepth(-25).setAlpha(.95);
+  this.buildEnvironment();
   this.atmosphere=new Atmosphere(this,this.level);
   this.physics.world.setBounds(0,0,2500,760);
   this.cameras.main.setBounds(0,0,2500,540);this.cameras.main.fadeIn(700,3,10,15);
@@ -39,14 +42,14 @@ export class TrailScene extends Phaser.Scene {
   if(this.level.bridge){for(const x of [780,990,1280])this.bridges.push(this.platform(x,472,145,20));}
   if(this.level.climb){this.platform(740,350,300,22);this.platform(1460,350,560,22);this.ladder(760);this.ladder(1510);const lift=this.physics.add.sprite(1250,455,'pixel').setDisplaySize(150,15).setImmovable(true).setTint(0x566565);(lift.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);this.elevators.push(lift);this.tweens.add({targets:lift,y:330,duration:3200,yoyo:true,repeat:-1,ease:'Sine.inOut'});}
   this.crate=this.physics.add.sprite(360,450,'pixel').setDisplaySize(45,45).setTint(0x586056).setDragX(800).setCollideWorldBounds(true);this.physics.add.collider(this.crate,this.platforms);
-  this.player=this.physics.add.sprite(Math.max(70,Math.min(this.ctx.save.x,2350)),415,'actor-nivea','IDLE-1-0').setDepth(10);
-  this.player.setBodySize(24,83).setOffset(36,35).setMaxVelocity(410,800).setDragX(1100).setCollideWorldBounds(true);
+  this.player=this.physics.add.sprite(Math.max(70,Math.min(this.ctx.save.x,2350)),415,'nivea-real-idle',8).setDepth(10);
+  this.player.setBodySize(25,82).setOffset(51,38).setMaxVelocity(410,800).setDragX(1100).setCollideWorldBounds(true);
   this.health=3;this.physics.add.collider(this.player,this.platforms,undefined,()=>this.state!=='CLIMB');this.physics.add.collider(this.player,this.crate);
   for(const lift of this.elevators)this.physics.add.collider(this.player,lift);
   this.gate=this.physics.add.sprite(2310,430,'pixel').setDisplaySize(24,140).setTint(0x56646a).setImmovable(true);(this.gate.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);this.physics.add.collider(this.player,this.gate);
   this.add.text(2240,320,'SAÍDA  →',{fontSize:'14px',color:'#afbcb7'});
   for(const task of this.level.tasks)this.makeProp(task);
-  if(this.level.chase || this.level.stealth){for(const x of this.level.stealth?[1600]:[150,1430]){const s=this.physics.add.sprite(x,450,'actor-lobo','IDLE-1-0').setDepth(10).setBodySize(65,36).setOffset(17,82).setCollideWorldBounds(true);this.physics.add.collider(s,this.platforms);this.enemies.push({sprite:s,mode:'patrol',home:x});}}
+  if(this.level.chase || this.level.stealth){for(const x of this.level.stealth?[1600]:[310,1430]){const s=this.physics.add.sprite(x,445,'wolf-real',0).setDepth(10).setBodySize(76,43).setOffset(24,69).setCollideWorldBounds(true);this.physics.add.collider(s,this.platforms);this.enemies.push({sprite:s,mode:'patrol',home:x,direction:x<800?1:-1,pauseUntil:0,lastSeen:-9999,attackReady:0});}}
   for(const role of this.ctx.save.party)this.addFriend(role);
   if(this.level.stealth){this.witch=this.add.sprite(1840,427,'actor-lobo','IDLE-1-0').setScale(1.25).setDepth(9);this.witch.play('lobo-BREATHE--1');}
   if(this.ctx.save.level===7){const bus=this.add.graphics().setDepth(1);bus.fillStyle(0x263738);bus.fillRoundedRect(800,353,360,142,12);bus.fillStyle(0x080f15);for(let i=0;i<6;i++)bus.fillRect(820+i*51,370,39,44);bus.fillStyle(0x080b0d);bus.fillCircle(855,490,23);bus.fillCircle(1100,490,23);}
@@ -56,6 +59,21 @@ export class TrailScene extends Phaser.Scene {
   this.subtitleUntil=this.game.loop.time+8000;this.hint=this.level.intro;this.ctx.ui.play();
   this.ctx.qa?.report(`Cena ${this.ctx.save.level+1}: iniciada`);
   this.events.once('shutdown',()=>{this.ctx.input.clear();});this.checkComplete();
+ }
+ private buildWolfAnimations(){
+  const clips:{key:string;frames:number[];rate:number}[]=[{key:'IDLE',frames:[0,1,2,3],rate:4},{key:'SNIFF',frames:[2,1,2,3],rate:5},{key:'WALK',frames:[4,5,6],rate:8},{key:'RUN',frames:[4,5,6,7],rate:13},{key:'WARN',frames:[8,10],rate:5},{key:'ATTACK',frames:[8,9],rate:11},{key:'RETREAT',frames:[11,7,6],rate:8}];
+  for(const clip of clips)for(const direction of [-1,1]){const key=`wolf-real-${clip.key}-${direction}`;if(!this.anims.exists(key))this.anims.create({key,frames:clip.frames.map(frame=>({key:'wolf-real',frame})),frameRate:clip.rate,repeat:-1});}
+ }
+ private buildEnvironment(){
+  const distant=[[180,360,0,.72],[620,355,1,.68],[1080,360,2,.76],[1580,355,3,.72],[2130,360,1,.7]] as const;
+  for(const [x,y,frame,scale] of distant)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(.15).setDepth(-18).setAlpha(.58).setTint(0x526c70);
+  const rocks=[[420,465,4,.62],[890,470,5,.5],[1320,468,6,.58],[1980,468,7,.62]] as const;
+  for(const [x,y,frame,scale] of rocks)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setDepth(3).setAlpha(.9);
+  if(this.ctx.save.level>0){const iron=[[540,430,8,.72],[1130,425,9,.7],[1740,430,10,.7],[2210,425,11,.74]] as const;for(const [x,y,frame,scale] of iron)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(.72).setDepth(-2).setAlpha(.76);}
+  const foreground=[[-110,410,0,1.15],[920,410,2,1.1],[1900,410,3,1.2],[2460,410,1,1.15]] as const;
+  for(const [x,y,frame,scale] of foreground)this.add.sprite(x,y,'environment-atlas',frame).setScale(scale).setScrollFactor(1.12).setDepth(28).setAlpha(.46).setTint(0x172a31);
+  this.add.rectangle(1250,270,2500,540,0x02070c,.24).setScrollFactor(0).setDepth(8).setBlendMode(Phaser.BlendModes.MULTIPLY);
+  const amber=this.add.circle(this.ctx.save.level===2?2070:1500,350,this.ctx.save.level===2?180:95,0xd86820,this.ctx.save.level===2?.16:.06).setDepth(5).setBlendMode(Phaser.BlendModes.ADD);this.tweens.add({targets:amber,alpha:{from:amber.alpha*.55,to:amber.alpha},scale:{from:.88,to:1.08},duration:1800,yoyo:true,repeat:-1,ease:'Sine.inOut'});
  }
  private platform(x:number,y:number,w:number,h:number){const p=this.platforms.create(x+w/2,y+h/2,'pixel') as Phaser.Physics.Arcade.Sprite;p.setDisplaySize(w,h).setTint(0x233438).refreshBody();this.add.rectangle(x+w/2,y+2,w,3,0x65796f,.7).setDepth(2);return p;}
  private ladder(x:number){this.ladderXs.push(x);const g=this.add.graphics();g.lineStyle(3,0x657572);g.lineBetween(x-14,340,x-14,498);g.lineBetween(x+14,340,x+14,498);for(let y=345;y<499;y+=17)g.lineBetween(x-14,y,x+14,y);}
@@ -113,13 +131,13 @@ export class TrailScene extends Phaser.Scene {
    if(!wasGrounded&&this.grounded){this.state='LAND';this.stateUntil=time+170;this.cameras.main.shake(90,.002);this.atmosphere.burst(this.player.x,this.player.y+52);}
   } else this.player.setAccelerationX(0).setVelocityX(0);
   // Keep feet stationary while the crouched collision shape shrinks.
-  body.setSize(24,crouch?47:83,false);body.setOffset(36,crouch?71:35);
+  body.setSize(25,crouch?47:82,false);body.setOffset(51,crouch?71:38);
   if(axis)this.facing=axis<0?-1:1;
   if(input.held.has('interact')&&Math.abs(this.player.x-this.crate.x)<85&&axis){this.crate.setVelocityX(axis*100);this.state=axis===this.facing?'PUSH':'PULL';}
   const near=this.props.find(p=>!p.done&&Math.abs(p.task.x-this.player.x)<85&&Math.abs(p.visual.y-(this.player.y+45))<110);
   if(input.take('interact')&&near&&!locked)this.interact(near);
   if(this.ctx.save.level===1&&this.player.x>1660&&!this.props[0].done){this.props[0].done=true;this.ctx.save.solved.push('1:wolf');this.checkComplete();}
-  this.player.play(`nivea-${this.state}-${this.facing}`,true);
+  this.player.setFlipX(this.facing<0).play(`nivea-${this.state}-${this.facing}`,true);
   if(Math.abs(body.velocity.x)>60&&this.grounded&&time>this.nextStep){this.ctx.audio.tone(wet?'water':'step');this.nextStep=time+(this.state==='SPRINT'?160:290);}
   if(Math.abs(body.velocity.x)>210&&time>this.particlesAt){this.atmosphere.burst(this.player.x,this.player.y+52,wet?0xa6c5cc:0x899589);this.particlesAt=time+180;}
   for(let i=0;i<this.friends.length;i++){const s=this.friends[i],target=this.player.x-this.facing*(75+i*45);const dx=target-s.x;s.x+=Phaser.Math.Clamp(dx,-180*dt,180*dt);s.y=Phaser.Math.Linear(s.y,this.player.y,.05);const role=s.getData('role') as Role;s.play(`${role}-${Math.abs(dx)>25?'WALK':'IDLE'}-${this.facing}`,true);}
@@ -135,13 +153,16 @@ export class TrailScene extends Phaser.Scene {
   this.ctx.ui.message(message);
  }
  private updateEnemies(time:number,dt:number,crouch:boolean){
-  for(const enemy of this.enemies){const s=enemy.sprite,dx=this.player.x-s.x;const protectedByLight=this.props.some(p=>p.done&&p.task.kind==='generator'&&Math.abs(this.player.x-p.task.x)<250);
-   enemy.mode=protectedByLight?'retreat':Math.abs(dx)<540&&!(this.level.stealth&&crouch)?'chase':Math.abs(dx)<650?'observe':'patrol';
-   const vx=enemy.mode==='chase'?Math.sign(dx)*205:enemy.mode==='retreat'?-Math.sign(dx)*130:enemy.mode==='patrol'?Math.sin(time*.0007+enemy.home)*40:0;
-   s.setVelocityX(vx);s.play(`lobo-${Math.abs(vx)>100?'RUN':Math.abs(vx)>10?'WALK':'IDLE'}-${vx<0?-1:1}`,true);
-   const b=s.body as Phaser.Physics.Arcade.Body;if((b.blocked.left||b.blocked.right||(s.x>950&&s.x<1160))&&b.blocked.down)b.setVelocityY(-400);
+  for(const enemy of this.enemies){const s=enemy.sprite,dx=this.player.x-s.x,distance=Math.abs(dx);const protectedByLight=this.props.some(p=>p.done&&p.task.kind==='generator'&&Math.abs(s.x-p.task.x)<310);const detection=crouch?270:560;
+   if(protectedByLight)enemy.mode='retreat';
+   else if(distance<58&&time>enemy.attackReady){enemy.mode='attack';enemy.attackReady=time+1900;enemy.pauseUntil=time+380;}
+   else if(distance<detection){enemy.lastSeen=time;if(enemy.mode==='patrol'||enemy.mode==='sniff'){enemy.mode='warn';enemy.pauseUntil=time+650;if(!this.wolvesHowled){this.wolvesHowled=true;this.ctx.audio.tone('wolf');this.cameras.main.shake(320,.004);this.hint='Um uivo atravessa a mata. O lobo percebeu seu movimento.';this.subtitleUntil=time+3500;}}else if(enemy.mode==='warn'&&time>enemy.pauseUntil)enemy.mode='chase';else if(enemy.mode!=='warn'&&enemy.mode!=='attack')enemy.mode='chase';}
+   else if(time-enemy.lastSeen<2200)enemy.mode='sniff';else if(time>enemy.pauseUntil){enemy.mode='patrol';if(Math.abs(s.x-enemy.home)>260)enemy.direction=s.x>enemy.home?-1:1;else if(Math.random()<.004){enemy.direction*=-1;enemy.pauseUntil=time+700;}}
+   let vx=0;if(enemy.mode==='chase')vx=Math.sign(dx)*205;else if(enemy.mode==='attack')vx=Math.sign(dx)*330;else if(enemy.mode==='retreat')vx=-Math.sign(dx||enemy.direction)*155;else if(enemy.mode==='patrol'&&time>enemy.pauseUntil)vx=enemy.direction*48;
+   const direction=vx?Math.sign(vx):Math.sign(dx||enemy.direction);s.setFlipX(direction<0).setVelocityX(vx);const animation=enemy.mode==='attack'?'ATTACK':enemy.mode==='warn'?'WARN':enemy.mode==='retreat'?'RETREAT':enemy.mode==='sniff'?'SNIFF':Math.abs(vx)>120?'RUN':Math.abs(vx)>5?'WALK':'IDLE';s.play(`wolf-real-${animation}-${direction}`,true);
+   const b=s.body as Phaser.Physics.Arcade.Body;if((b.blocked.left||b.blocked.right||(s.x>950&&s.x<1160))&&b.blocked.down){b.setVelocityY(-340);enemy.direction*=-1;}
    if(s.y>700){s.setPosition(enemy.home,420);s.setVelocityY(0);}
-   if(Math.abs(dx)<45&&Math.abs(this.player.y-s.y)<55&&time>this.invulnerable){this.ctx.audio.tone('wolf');this.hurt(time);}
+   if(enemy.mode==='attack'&&distance<55&&Math.abs(this.player.y-s.y)<58&&time>this.invulnerable){this.ctx.audio.tone('wolf');this.hurt(time);enemy.mode='retreat';enemy.pauseUntil=time+900;}
    void dt;
   }
  }
