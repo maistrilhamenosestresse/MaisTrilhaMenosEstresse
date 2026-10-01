@@ -24,9 +24,10 @@ function summaryText(value: string) {
 
 export async function GET() {
   const supabase = createSupabaseAdmin();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const [clientsResult, agendasResult, reviewsResult] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }),
-    supabase.from("agendas").select("id,title,date,description,meeting_point,images,flyer_url").order("date", { ascending: false }),
+    supabase.from("agendas").select("id,title,date,description,meeting_point,images,flyer_url").order("date", { ascending: true }),
     supabase.from("avaliacoes").select("rating").eq("approved", true),
   ]);
 
@@ -36,12 +37,10 @@ export async function GET() {
 
   const agendas = (agendasResult.data || []) as FeaturedAdventure[];
   const uniqueDestinations = new Set(agendas.map((agenda) => normalizedDestination(agenda.title)).filter(Boolean));
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  const completed = agendas.filter((agenda) => agenda.date < today && (agenda.flyer_url || agenda.images?.[0]));
-  const upcoming = agendas.filter((agenda) => agenda.date >= today && (agenda.flyer_url || agenda.images?.[0])).reverse();
   const featured: FeaturedAdventure[] = [];
   const featuredTitles = new Set<string>();
-  for (const agenda of [...completed, ...upcoming]) {
+  for (const agenda of agendas.filter((item) => item.date >= today)) {
+    if (!agenda.flyer_url && !agenda.images?.[0]) continue;
     const key = normalizedDestination(agenda.title);
     if (!key || featuredTitles.has(key)) continue;
     featuredTitles.add(key);
