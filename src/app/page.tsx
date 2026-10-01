@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Camera, CirclePlay, Leaf, MapPin, Mountain, Play, Search, Users } from "lucide-react";
+import { ArrowRight, Camera, CirclePlay, Leaf, Mountain, Play, Search, Users } from "lucide-react";
 import { useAdventures } from "@/components/site/useAdventures";
 import { useHomeSummary } from "@/components/site/useHomeSummary";
 import CompassExperience from "@/components/site/CompassExperience";
@@ -31,7 +31,7 @@ export default function LandingPage() {
             <div className="site-home-actions"><Link href="/agenda" className="site-button">Explorar aventuras <ArrowRight size={18} /></Link><Link href="/sobre" className="site-home-history"><CirclePlay size={21} /> Nossa história</Link></div>
             <div className="site-home-mobile-visual-spacer" aria-hidden="true" />
             <dl className="site-home-stats" aria-label="Sobre a comunidade">
-              <div><dt>Comunidade</dt><dd>{summary ? formatCount(summary.stats.adventurers) : "—"}</dd><span>Aventureiros cadastrados</span></div>
+              <div><dt>Comunidade</dt><dd>{summary ? `+${formatCount(summary.stats.adventurers)}` : "—"}</dd><span>Aventureiros cadastrados</span></div>
               <div><dt>Destinos</dt><dd>{summary ? formatCount(summary.stats.destinations) : "—"}</dd><span>Destinos cadastrados</span></div>
               <div><dt>Avaliação</dt><dd>{summary?.stats.averageRating != null ? `${summary.stats.averageRating.toFixed(1)} ★` : "—"}</dd><span>{summary?.stats.reviewCount ? `${summary.stats.reviewCount} avaliações` : "Avaliação média"}</span></div>
             </dl>
@@ -47,7 +47,7 @@ export default function LandingPage() {
           {(summary?.featured || []).map((destination, index, items) => <article key={destination.id} role="listitem" className="site-home-destination-card">
             {destination.image ? <Image src={destination.image} alt={`Foto real de ${destination.title}`} fill sizes="(max-width: 720px) calc(100vw - 44px), 390px" /> : <div className="site-home-destination-placeholder" aria-hidden="true"><Mountain /></div>}
             <span className="site-home-destination-count" aria-hidden="true">{String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}</span>
-            <div><small><MapPin size={12} /> MINAS GERAIS</small><strong>{destination.title}</strong><span>{destination.description}</span></div>
+            <div><strong>{destination.title}</strong></div>
             <Link href={`/agenda/${destination.id}`} aria-label={`Ver a aventura ${destination.title}`}><ArrowRight size={17} /></Link>
           </article>)}
         </div>
