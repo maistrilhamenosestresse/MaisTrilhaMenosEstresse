@@ -6,11 +6,10 @@ import { gpxTextToGeoJson, normalizeTrailGeoJson } from "@/lib/trail-map";
 
 interface MediaUploadSectionProps {
   agendaId: string;
-  requiredForCreation?: boolean;
   onPreparedGeoJson?: (geojson: unknown | null) => void;
 }
 
-export function MediaUploadSection({ agendaId, requiredForCreation = false, onPreparedGeoJson }: MediaUploadSectionProps) {
+export function MediaUploadSection({ agendaId, onPreparedGeoJson }: MediaUploadSectionProps) {
   const [gpxFile, setGpxFile] = useState<File | null>(null);
   const [gpxLoading, setGpxLoading] = useState(false);
   const [gpxSuccess, setGpxSuccess] = useState(false);
@@ -87,7 +86,7 @@ export function MediaUploadSection({ agendaId, requiredForCreation = false, onPr
 
       <div className="p-6 space-y-4">
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-4">
-          <p className="text-xs text-blue-700">Envie o GPX original do guia ou um GeoJSON. Trilhas, rotas e pontos marcados no arquivo (início, cachoeiras, mirantes e chegada) serão preservados no mapa 3D. Use somente fotos autorizadas nos pontos.</p>
+          <p className="text-xs text-blue-700">Opcional no cadastro: você pode salvar a trilha agora e anexar o GPX depois. Envie o GPX original do guia ou um GeoJSON para exibir rotas e pontos no mapa 3D.</p>
         </div>
 
         <input 
@@ -101,7 +100,7 @@ export function MediaUploadSection({ agendaId, requiredForCreation = false, onPr
         {!gpxFile ? (
           <label htmlFor="trail-map-file" className="w-full border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2 hover:bg-gray-50 hover:border-blue-300 transition-colors cursor-pointer group">
             <Map className="w-8 h-8 text-gray-300 group-hover:text-blue-500 transition-colors" />
-            <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa{requiredForCreation ? " *" : ""}</span>
+            <span className="text-sm font-bold text-gray-600 group-hover:text-blue-600">Selecionar Arquivo de Mapa (opcional)</span>
             <small className="text-center text-xs font-medium text-gray-400">Aceita GPX baixado no celular, GeoJSON ou JSON</small>
           </label>
         ) : (

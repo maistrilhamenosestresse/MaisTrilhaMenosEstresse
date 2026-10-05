@@ -9,6 +9,7 @@ import { requireAdminUser } from "@/lib/server/auth";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { isArchivedTrailDate } from "@/lib/trails";
+import { normalizeTrailGeoJson } from "@/lib/trail-map";
 
 export async function POST(request: Request) {
   const originError = assertSameOrigin(request);
@@ -20,7 +21,25 @@ export async function POST(request: Request) {
   if (parsed.response) return parsed.response;
 
   try {
-    const agenda = parseAgendaMutation(parsed.data, { requireComplete: true });
+    const agenda = parseAgendaMutation(parsed.data);
+    if (
+      !agenda.description || !agenda.meeting_point ||
+      agenda.duration_hours === null || agenda.duration_hours <= 0 ||
+      agenda.distance_km === null || agenda.distance_km <= 0 ||
+      !agenda.images.length || !agenda.video_url || !agenda.flyer_url ||
+      !String(parsed.data.difficulty ?? "").trim()
+    ) {
+      return NextResponse.json(
+        { error: "Preencha todos os dados obrigatórios da trilha, flyer, galeria e vídeo promocional. O GPX pode ser anexado depois." },
+        { status: 400 },
+      );
+    }
+    if (
+      parsed.data.gpx_geojson != null && parsed.data.gpx_geojson !== "" &&
+      !normalizeTrailGeoJson(parsed.data.gpx_geojson)
+    ) {
+      return NextResponse.json({ error: "O arquivo GPX enviado não contém um percurso válido." }, { status: 400 });
+    }
     if (isArchivedTrailDate(agenda.date)) {
       return NextResponse.json(
         { error: "Não é permitido cadastrar uma nova trilha com data encerrada" },
@@ -41,13 +60,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const { error: gpxError } = await supabase.from("trilha_gpx").insert({
-      agenda_id: data.id,
-      geojson: parsed.data.gpx_geojson,
-    });
-    if (gpxError) {
-      await supabase.from("agendas").delete().eq("id", data.id);
-      return NextResponse.json({ error: "Não foi possível salvar o mapa GPX da trilha" }, { status: 400 });
+    if (parsed.data.gpx_geojson != null && parsed.data.gpx_geojson !== "") {
+      const { error: gpxError } = await supabase.from("trilha_gpx").insert({
+        agenda_id: data.id,
+        geojson: parsed.data.gpx_geojson,
+      });
+      if (gpxError) {
+        await supabase.from("agendas").delete().eq("id", data.id);
+        return NextResponse.json({ error: "Não foi possível salvar o mapa GPX da trilha" }, { status: 400 });
+      }
     }
 
     await supabase.from("audit_logs").insert({

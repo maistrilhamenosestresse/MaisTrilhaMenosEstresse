@@ -911,9 +911,9 @@ export default function AdminPage() {
         alert("Preencha o ponto de encontro e o roteiro da trilha.");
         return;
       }
-      if (!data.flyer?.length || !data.images?.length || !data.video?.length || !pendingGpxGeoJson) {
+      if (!data.flyer?.length || !data.images?.length || !data.video?.length) {
         setActiveTab('midias');
-        alert("Adicione o flyer principal, a galeria comercial, o vídeo promocional e valide o arquivo GPX.");
+        alert("Adicione o flyer principal, a galeria comercial e o vídeo promocional. O mapa GPX pode ser anexado depois.");
         return;
       }
     }
@@ -1879,7 +1879,7 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <MediaUploadSection agendaId={editingAgenda?.id || ''} requiredForCreation={!editingAgenda} onPreparedGeoJson={setPendingGpxGeoJson} />
+                  <MediaUploadSection agendaId={editingAgenda?.id || ''} onPreparedGeoJson={setPendingGpxGeoJson} />
 
                 </div>
               </div>
