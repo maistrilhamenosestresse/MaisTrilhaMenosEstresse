@@ -38,6 +38,9 @@ export async function POST(request:Request) {
   if (process.env.NIVI_META_INBOX_ENABLED !== "true") return plain("Event processing not enabled",503);
   const phoneId = process.env.NIVI_META_PHONE_NUMBER_ID;
   if (!phoneId) return plain("Phone not configured",503);
+  // Keep delivery retryable until both sending and encrypted storage are configured.
+  if (!process.env.NIVI_META_ACCESS_TOKEN) return plain("Message sender not configured",503);
+  if ((process.env.AI_DATA_ENCRYPTION_KEY || "").length < 32) return plain("Encrypted inbox not configured",503);
   let payload:unknown;
   try { payload=JSON.parse(raw); } catch { return plain("Invalid JSON",400); }
   try {
