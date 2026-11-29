@@ -1,6 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from 'next/server';
+import { recordNewCorridaReferral,corridaPhone } from '@/lib/server/corrida-referral';
 import type { ContractType } from '@/lib/contracts';
 import { signClientContracts } from '@/lib/server/client-contracts';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
@@ -11,6 +12,7 @@ import { enforceRateLimit } from '@/lib/server/rate-limit';
 import { validateRegistrationInput } from '@/lib/registration-validation';
 
 type RegistrationBody = {
+  corrida_ref?: string;
   full_name?: string;
   email?: string;
   cpf?: string;
@@ -24,6 +26,7 @@ type RegistrationBody = {
   image_authorization?: boolean;
   signature_url?: string;
   accepted_terms?: boolean;
+  whatsapp_marketing_consent?: boolean;
 };
 
 export async function POST(request: Request) {
@@ -71,6 +74,21 @@ export async function POST(request: Request) {
     supabase.from('clients').select('id').ilike('email', email).limit(1).maybeSingle(),
   ]);
 
+  // Referral points are reserved for genuinely new clients, never existing accounts.
+  const corridaRef = String(input.corrida_ref || '').trim().toUpperCase();
+  if (corridaRef) {
+    if (!/^[A-Z0-9]{8,16}$/.test(corridaRef)) return NextResponse.json({error:'Link de indicação inválido.'},{status:400});
+    const allPhones: {id:string;phone:string|null}[]=[];
+    for(let offset=0;;offset+=500){
+      const {data:page,error:phoneError}=await supabase.from("clients").select("id,phone").order("id").range(offset,offset+499);
+      if(phoneError)return NextResponse.json({error:"Não foi possível validar o WhatsApp."},{status:503});
+      allPhones.push(...(page||[]));
+      if((page||[]).length<500)break;
+    }
+    if ((allPhones||[]).some(c=>corridaPhone(String(c.phone||''))===corridaPhone(phone))) {
+      return NextResponse.json({error:'Este WhatsApp já possui cadastro. Indicações de participantes existentes não pontuam.',existing:true},{status:409});
+    }
+  }
   let existingDependentId: string | null = null;
 
   if (cpfMatch && !cpfMatch.email) {
@@ -131,7 +149,23 @@ export async function POST(request: Request) {
     }, { status: 400 });
   }
 
+  await supabase.from('iva_commercial_consents').upsert({
+    client_id: client.id,
+    whatsapp_marketing: input.whatsapp_marketing_consent === true,
+    source: 'registration',
+    evidence_id: `registration:${client.id}:whatsapp-offers-v1`,
+    consented_at: input.whatsapp_marketing_consent === true ? new Date().toISOString() : null,
+    revoked_at: null,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'client_id' });
+
+  let corridaReferral: {recorded:boolean;reason:string}|null=null;
+  if (corridaRef && !existingDependentId) {
+    try { corridaReferral=await recordNewCorridaReferral({ref:corridaRef,clientId:client.id,name,phone}); }
+    catch(error) { console.error('[corrida] referral registration failed',error); corridaReferral={recorded:false,reason:'server_error'}; }
+  }
   return NextResponse.json({
+    corridaReferral,
     success: true,
     client,
     notificationToken: signRegistrationNotification(client.id),

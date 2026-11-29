@@ -1,14 +1,11 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowLeft, BarChart3, Cookie, Database, Globe2, Radio, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { CookieSettingsButton } from "@/components/site/SiteFooter";
 
-export const metadata: Metadata = {
-  title: "Política de Cookies | Mais Trilha Menos Estresse",
-  description: "Saiba como cookies e armazenamento local são utilizados e controle suas preferências.",
-};
+export const metadata = publicMetadata("/politica-de-cookies","Política de Cookies | Mais Trilha Menos Estresse","Saiba como cookies e armazenamento local são utilizados e controle suas preferências.",{index:false});
 
 const VERSION = "2026.07.29-2";
 

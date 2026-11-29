@@ -8,6 +8,8 @@ import { requireServerEnv } from "@/lib/server/env";
 import { isArchivedTrailDate } from "@/lib/trails";
 import { normalizeTrailGeoJson } from "@/lib/trail-map";
 
+import { parseSaleOptions } from "@/lib/infinitepay-sale-options";
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const PAYMENT_METHODS = new Set(["PIX", "CREDIT_CARD", "BOLETO"]);
@@ -29,6 +31,7 @@ export type AgendaMutationInput = {
   flyer_url?: unknown;
   accepted_payment_methods?: unknown;
   taxa_gratis?: unknown;
+  infinitepay_options?: unknown;
   gpx_geojson?: unknown;
 };
 
@@ -119,6 +122,7 @@ export function parseAgendaMutation(input: AgendaMutationInput, options: { requi
     flyer_url: flyerUrl,
     accepted_payment_methods: methods,
     taxa_gratis: Boolean(input.taxa_gratis),
+    ...(input.infinitepay_options !== undefined ? { infinitepay_options: input.infinitepay_options === null ? null : parseSaleOptions(input.infinitepay_options) } : {}),
   };
 }
 

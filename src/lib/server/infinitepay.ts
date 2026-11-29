@@ -10,6 +10,8 @@ const CHECKOUT_HOSTS = new Set([
   "checkout.infinitepay.io",
 ]);
 
+import type { SaleOptions } from "@/lib/infinitepay-sale-options";
+
 type InfinitePayItem = {
   quantity: number;
   price: number;
@@ -48,6 +50,7 @@ export async function createInfinitePayLink(input: {
   webhookUrl: string;
   items: InfinitePayItem[];
   customer?: InfinitePayCustomer;
+  saleOptions?: SaleOptions;
 }) {
   if (!input.orderNsu || !input.items.length) {
     throw new Error("Pedido InfinitePay inválido");
@@ -62,12 +65,15 @@ export async function createInfinitePayLink(input: {
     throw new Error("Itens InfinitePay inválidos");
   }
 
+  const apiKey = process.env.INFINITEPAY_API_KEY?.trim();
+  if (input.saleOptions && !apiKey) throw new Error("Configure INFINITEPAY_API_KEY antes de usar condições personalizadas");
   const response = await infinitePayRequest("/links", {
     handle: getInfinitePayHandle(),
     redirect_url: assertPublicHttpsUrl(input.redirectUrl),
     webhook_url: assertPublicHttpsUrl(input.webhookUrl),
     order_nsu: input.orderNsu,
     items,
+    ...(apiKey && input.saleOptions ? { options: { assured_installments: input.saleOptions.assured_installments, require_delivery_address: false, single_payment: true, valid_until: new Date(Date.now()+input.saleOptions.valid_minutes*60_000).toISOString(), payment_methods_enabled: input.saleOptions.pix_enabled ? ["credit_card","pix"] : ["credit_card"], discounts: { ...(input.saleOptions.pix_enabled && input.saleOptions.pix_discount>0 ? {pix:input.saleOptions.pix_discount}:{}), ...(input.saleOptions.card_discount>0 ? {credit_card:input.saleOptions.card_discount}:{}) } } } : {}),
     ...(input.customer
       ? {
           customer: {
@@ -107,11 +113,12 @@ export async function checkInfinitePayPayment(input: {
     installments: Number(data.installments || 1),
     capture_method: captureMethod as InfinitePayPaymentCheck["capture_method"],
   };
+  if (!result.success || !result.paid) return result;
   if (
     !Number.isInteger(result.amount) ||
     !Number.isInteger(result.paid_amount) ||
     result.amount <= 0 ||
-    result.paid_amount < result.amount ||
+    result.paid_amount <= 0 ||
     !Number.isInteger(result.installments) ||
     result.installments < 1 ||
     result.installments > 12 ||
@@ -136,6 +143,7 @@ async function infinitePayRequest(path: string, body: Record<string, unknown>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(process.env.INFINITEPAY_API_KEY?.trim() ? {"X-Api-Key":process.env.INFINITEPAY_API_KEY.trim()} : {}),
       "User-Agent": "MaisTrilhaMenosEstresse/1.0",
     },
     body: JSON.stringify(body),

@@ -1,0 +1,162 @@
+[
+  {
+    "sticker_id": "oi",
+    "intent": "saudacao",
+    "emotion": "alegre",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "bora",
+    "intent": "convite",
+    "emotion": "animada",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "cafe",
+    "intent": "cafe",
+    "emotion": "brincalhona",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "duvidas",
+    "intent": "ajuda_geral",
+    "emotion": "curiosa",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "trilhas",
+    "intent": "agenda_proximas",
+    "emotion": "empolgada",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "obrigada",
+    "intent": "agradecimento",
+    "emotion": "grata",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "partiu",
+    "intent": "inscricao",
+    "emotion": "euforica",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "hmm",
+    "intent": "trilha_detalhes",
+    "emotion": "pensativa",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "ate_mais",
+    "intent": "despedida",
+    "emotion": "carinhosa",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  },
+  {
+    "sticker_id": "top",
+    "intent": "elogio",
+    "emotion": "aprovacao",
+    "file_path": null,
+    "enabled": false,
+    "needs_asset_import": true,
+    "cooldown_seconds": 600,
+    "avoid_in": [
+      "moderacao",
+      "reclamacao",
+      "pagamentos",
+      "urgent",
+      "admin"
+    ]
+  }
+]

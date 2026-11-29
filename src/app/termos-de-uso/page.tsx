@@ -34,6 +34,7 @@ const TERMS_SECTIONS = [
     title: "2. Cadastro, elegibilidade e segurança da conta",
     paragraphs: [
       "O usuário deve fornecer dados verdadeiros, completos e atualizados, proteger o acesso ao e-mail cadastrado e comunicar uso não autorizado. A conta é pessoal; atos realizados após autenticação poderão ser associados ao respectivo cadastro, sem prejuízo da apuração de fraude ou erro.",
+      "O número informado no campo Número do WhatsApp deve corresponder ao número utilizado pelo participante no grupo. Em campanhas de indicação, a plataforma poderá comparar o número cadastrado com o número associado à entrada no grupo para confirmar indicações e calcular a classificação. Apenas entradas verificadas e não duplicadas geram pontos; identificações inconclusivas não serão pontuadas automaticamente. A participação na campanha e suas regras específicas devem ser informadas antes da adesão. O monitoramento de interações poderá gerar estatísticas mensais de participação, sem divulgação pública de números de telefone.",
       "O cadastro de criança, adolescente ou dependente deverá ser realizado ou autorizado por responsável legal. A participação poderá exigir idade mínima, aptidão, documentos, equipamentos, autorizações e aceite de condições específicas informadas na oferta.",
     ],
   },
@@ -200,6 +201,11 @@ export default function TermosDeUso() {
               title="Até 7 dias da compra on-line"
               badge="Direito legal"
               text="Quando aplicável o art. 49 do CDC, cancelamento sem multa e restituição integral, inclusive de contratos acessórios."
+            />
+            <CancellationRow
+              title="Taxa de reserva de vaga"
+              badge="Custos da reserva"
+              text="A taxa de reserva de vaga é destinada a garantir serviços como van, hospedagem e ingressos ou entradas pagas, conforme a oferta. Em caso de desistência do participante, não será devolvida a parcela correspondente a custos da sua vaga já assumidos, individualizáveis, comprováveis e não recuperáveis. Se esses custos consumirem todo o valor da taxa, ela poderá ser retida integralmente, sem cobrança em duplicidade dos mesmos gastos. Eventual saldo será restituído. Esta regra não afasta o direito de arrependimento quando aplicável nem as condições de restituição por cancelamento ou alteração essencial pela organização."
             />
             <CancellationRow
               title="Aviso com 7 dias ou mais"

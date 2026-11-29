@@ -6,7 +6,7 @@ import {buildNiveaAnimations,preloadNiveaSprites} from '../characters/niveaSprit
 export class OpeningScene extends Phaser.Scene {
  private atmosphere?:Atmosphere;
  constructor(){super('opening');}
- preload(){this.load.image('opening-background','/game2d/optimized/scene-01.webp');preloadNiveaSprites(this);}
+ preload(){this.load.image('opening-background','/game/backgrounds/forest-cave-level-01.png');preloadNiveaSprites(this);}
  create(){
   buildAtlases(this);buildNiveaAnimations(this);this.add.image(480,270,'opening-background').setDisplaySize(1400,540).setDepth(-25);this.atmosphere=new Atmosphere(this,levels[0]);
   const nivea=this.add.sprite(610,433,'nivea-real-idle',8).setScale(1.02).play('nivea-BREATHE-1');

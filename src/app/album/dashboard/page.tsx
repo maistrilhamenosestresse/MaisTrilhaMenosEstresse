@@ -358,6 +358,7 @@ export default function AlbumDashboard() {
     setShowScanner(true);
   };
 
+
   const closeAlbum = () => {
     setSelectedTour(null);
     setPhotos([]);

@@ -7,6 +7,8 @@ import { createInfinitePayLink } from "@/lib/server/infinitepay";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { requireServerEnv } from "@/lib/server/env";
 
+import { defaultSaleOptions, type SaleOptions } from "@/lib/infinitepay-sale-options";
+
 type CheckoutKind = "trail" | "store" | "recharge";
 
 type Customer = {
@@ -22,7 +24,10 @@ export async function createInfinitePayCheckout(input: {
   netAmount: number;
   description: string;
   customer: Customer;
+  saleOptions?: SaleOptions;
 }) {
+  if (input.kind === "trail" && !process.env.INFINITEPAY_API_KEY?.trim()) throw new Error("Configure a chave InfinitePay para garantir o repasse das taxas ao comprador.");
+  const effectiveOptions = input.kind === "trail" ? {...(input.saleOptions || defaultSaleOptions), assured_installments: 0} : input.saleOptions;
   const supabase = createSupabaseAdmin();
   const orderNsu = randomUUID();
   const expectedAmountCents = Math.round(Number(input.netAmount) * 100);
@@ -38,6 +43,7 @@ export async function createInfinitePayCheckout(input: {
     client_id: input.clientId,
     expected_amount_cents: expectedAmountCents,
     status: "creating",
+    ...(effectiveOptions ? { sale_options: effectiveOptions } : {}),
   });
   if (insertError) throw insertError;
 
@@ -45,6 +51,7 @@ export async function createInfinitePayCheckout(input: {
     const publicBaseUrl = getPublicBaseUrl();
     const link = await createInfinitePayLink({
       orderNsu,
+      saleOptions: effectiveOptions,
       redirectUrl: `${publicBaseUrl}/pagamento/infinitepay/retorno`,
       webhookUrl: `${publicBaseUrl}/api/webhooks/infinitepay`,
       customer: {

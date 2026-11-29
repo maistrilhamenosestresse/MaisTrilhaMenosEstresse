@@ -1,0 +1,17 @@
+{
+  "mode": "balanced",
+  "admin_wait_seconds": 300,
+  "spontaneous_group_cooldown_seconds": 900,
+  "max_spontaneous_per_group_hour": 3,
+  "sticker_cooldown_seconds": 600,
+  "direct_invocation": "respond_immediately_after_classification",
+  "human_answer": "cancel_only_if_related_and_sufficient",
+  "personal_data": "private_authenticated_channel_only",
+  "admin_identity": "verified_jid_or_lid_not_display_name",
+  "past_trails": "query_by_agenda_id_and_date",
+  "attendance": "requires_checkin_or_attendance_record",
+  "truthfulness": "never_invent_live_facts",
+  "stickers": "optional_contextual_only",
+  "worker": "persistent_queue_and_atomic_claim",
+  "moderation": "urgent_safety_events_do_not_wait_300s"
+}

@@ -31,8 +31,33 @@ export function assertSameOrigin(request: Request): NextResponse | null {
   const origin = request.headers.get("origin");
   if (!origin) return null;
 
+  let originUrl: URL;
+  try {
+    originUrl = new URL(origin);
+  } catch {
+    return NextResponse.json({ error: "Origem não permitida" }, { status: 403 });
+  }
+
   const requestUrl = new URL(request.url);
-  if (new URL(origin).host !== requestUrl.host) {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || requestUrl.protocol.replace(":", "");
+  const allowedOrigins = new Set([requestUrl.origin]);
+  if (forwardedHost) allowedOrigins.add(`${forwardedProto}://${forwardedHost}`);
+
+  for (const configured of [process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_BASE_URL]) {
+    if (!configured) continue;
+    try { allowedOrigins.add(new URL(configured).origin); } catch { /* configuração inválida não autoriza origem */ }
+  }
+
+  // O servidor de desenvolvimento pode construir request.url com "localhost"
+  // mesmo quando o navegador foi aberto via 127.0.0.1 (ou vice-versa).
+  if (process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(originUrl.hostname)) {
+    const requestPort = requestUrl.port || (requestUrl.protocol === "https:" ? "443" : "80");
+    const originPort = originUrl.port || (originUrl.protocol === "https:" ? "443" : "80");
+    if (requestPort === originPort && ["localhost", "127.0.0.1"].includes(requestUrl.hostname)) return null;
+  }
+
+  if (!allowedOrigins.has(originUrl.origin)) {
     return NextResponse.json({ error: "Origem não permitida" }, { status: 403 });
   }
 

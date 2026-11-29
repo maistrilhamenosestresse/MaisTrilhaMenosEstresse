@@ -1,0 +1,21 @@
+import {beforeEach,describe,expect,it,vi} from "vitest";
+vi.mock("server-only",()=>({}));
+const {db,session,consume}=vi.hoisted(()=>({db:vi.fn(),session:vi.fn(),consume:vi.fn()}));
+vi.mock("@/lib/server/supabase-admin",()=>({createSupabaseAdmin:db}));
+vi.mock("@/lib/server/whatsapp-ai",()=>({generateWhatsAppAiReply:vi.fn()}));
+vi.mock("./iva/whatsapp-admin-session",()=>({hasPersistentWhatsAppAdminSession:session,consumePersistentWhatsAppAdminGrant:consume}));
+vi.mock("./iva/admin-email-auth",()=>({parseAdminEmailCommand:(text:string)=>/^(?:IVa )?(?:senha |autorizar admin |codigo admin |código admin |acesso admin)/i.test(text),handleAdminEmailCommand:async()=>"Enviei um código de 8 dígitos ao e-mail administrativo cadastrado."}));
+vi.mock("@/lib/server/iva/library",()=>({classifyIvaIntent:()=>({intent:"unknown",category:"unknown",confidence:0,data_source:"none"})}));
+vi.mock("@/lib/server/iva/tools/agendas",()=>({agendaAvailability:vi.fn(),findAgendaCandidates:vi.fn(),formatAgendaChoices:vi.fn(),listPastAgendas:vi.fn()}));
+import {answerBot} from "./whatsapp-bot";
+const ctx={actorId:"owner@s.whatsapp.net",actorName:"Equipe",channel:"owner@s.whatsapp.net",isAdmin:true,adminIdentityVerified:true,adminRole:"owner" as const,siteUrl:"https://example.test"};
+beforeEach(()=>{vi.clearAllMocks();session.mockResolvedValue(false);consume.mockResolvedValue(true);});
+describe("comandos sensíveis",()=>{
+  it("não aceita senha antiga",async()=>{expect((await answerBot({...ctx,text:"senha teste"})).text).toContain("nunca a senha do painel");expect(session).not.toHaveBeenCalled();});
+  it("nega proprietário sem permissão financeira específica",async()=>{expect((await answerBot({...ctx,text:"relatório financeiro"})).text).toContain("código de 8 dígitos");expect(session).toHaveBeenCalledWith(ctx.actorId,"finance");expect(db).not.toHaveBeenCalled();});
+  it("nega outro participante mesmo que simule papel de suporte",async()=>{session.mockResolvedValue(true);expect((await answerBot({...ctx,adminRole:"support",text:"lista da van"})).text).toContain("restrita ao proprietário");expect(db).not.toHaveBeenCalled();});
+  it("nega consulta em grupo mesmo com sessão",async()=>{session.mockResolvedValue(true);expect((await answerBot({...ctx,channel:"grupo@g.us",text:"lista da van"})).text).toContain("privado");expect(db).not.toHaveBeenCalled();});
+  it("não mistura financeiro e listas operacionais",async()=>{session.mockResolvedValue(true);expect((await answerBot({...ctx,text:"lista de passageiros e relatório financeiro"})).text).toContain("separadamente");expect(db).not.toHaveBeenCalled();});
+  it("nega usuário sem identidade",async()=>{expect((await answerBot({...ctx,isAdmin:false,adminIdentityVerified:false,text:"lista de passageiros"})).text).toContain("restrita");expect(db).not.toHaveBeenCalled();});
+  it("não aceita credencial antiga pelo bot genérico",async()=>{const text="IVa autorizar admin "+"a".repeat(32);expect((await answerBot({...ctx,text})).text).toContain("código temporário enviado por e-mail");expect(consume).not.toHaveBeenCalled();});
+});

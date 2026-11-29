@@ -1,0 +1,123 @@
+{
+  "version": "2.0",
+  "mode": "equilibrado",
+  "wait_seconds": 300,
+  "event_driven_monitoring": true,
+  "polling_recommended": false,
+  "input_features": {
+    "message": [
+      "message_id",
+      "chat_jid",
+      "participant_jid",
+      "timestamp",
+      "text",
+      "media_type",
+      "reply_to_message_id",
+      "forwarded",
+      "edited",
+      "deleted",
+      "quoted_text",
+      "mentions",
+      "language",
+      "audio_transcription_confidence"
+    ],
+    "participants": [
+      "verified_role",
+      "is_admin",
+      "identity_verified",
+      "consent_status",
+      "previous_warnings_verified",
+      "member_since",
+      "reported_by",
+      "target_member_id"
+    ],
+    "conversation": [
+      "last_5_messages",
+      "last_20_messages",
+      "thread_replies",
+      "semantic_topic",
+      "active_question_id",
+      "unanswered_question_age_seconds",
+      "human_answer_status",
+      "time_since_last_intervention",
+      "conversation_tone",
+      "escalation_history"
+    ],
+    "safety": [
+      "target_identifiable",
+      "explicit_violence",
+      "immediacy",
+      "means_or_weapon",
+      "location_specificity",
+      "repetition",
+      "escalation",
+      "victim_fear",
+      "reporting_or_quotation",
+      "negation",
+      "figurative_language",
+      "laughter",
+      "consent_to_banter",
+      "power_imbalance",
+      "protected_class_targeting",
+      "sexual_harassment",
+      "spam_pattern",
+      "confidence",
+      "uncertainty"
+    ],
+    "operations": [
+      "needs_live_data",
+      "data_source",
+      "source_updated_at",
+      "permission_scope",
+      "group_or_dm",
+      "payment_verified_by_provider",
+      "booking_id",
+      "agenda_id",
+      "trail_date",
+      "archived_trail",
+      "attendance_verified",
+      "sticker_cooldown",
+      "outbound_idempotency_key"
+    ]
+  },
+  "decision_actions": [
+    "ignore",
+    "respond_now",
+    "wait_300s",
+    "cancel_wait",
+    "ask_clarification",
+    "support_victim",
+    "private_authenticated",
+    "human_review",
+    "urgent_escalation",
+    "temporary_restrict_after_verified_policy",
+    "no_action"
+  ],
+  "guardrails": {
+    "never_auto_lock_from_single_keyword": true,
+    "laughter_never_proves_safety": true,
+    "quoted_or_reported_text_not_direct_threat_by_default": true,
+    "imminent_credible_danger": "Escalar imediatamente a humanos; usar medidas automáticas somente se política, autorização e sinais corroborados permitirem; nunca atrasar emergência por 300 segundos.",
+    "hate_and_harassment": "Distinguir relato, citação, condenação, alvo, repetição e intenção; priorizar apoio à vítima e revisão humana.",
+    "group_restriction": "Medida excepcional, reversível, auditável e sujeita a revisão. Exigir múltiplos sinais corroborados e autorização/política explícita.",
+    "privacy": "Não publicar CPF, telefone, presença, listas ou financeiro em grupos; consultas privadas exigem autorização.",
+    "safety_confidence": "Não tratar confiança sintética como probabilidade calibrada; calibrar com dados reais anotados por humanos.",
+    "sticker": "Nunca enviar em denúncias, ameaças, racismo, assédio, emergências ou conflitos graves.",
+    "training": "Não ajustar modelo diretamente com rótulos heurísticos sem revisão, balanceamento e avaliação independente."
+  },
+  "runtime": {
+    "ingest": "webhook + durable queue",
+    "worker": "process events asynchronously, recheck pending questions at due_at",
+    "backfill": "optional controlled sync",
+    "no_busy_loop": true,
+    "deduplication": "unique provider message id",
+    "admin_unlock": "authorized authenticated operation only"
+  },
+  "thresholds_proposed_for_validation": {
+    "spontaneous_cooldown_seconds": 900,
+    "spontaneous_per_group_per_hour": 3,
+    "safety_review_immediate": true,
+    "auto_lock_default": false,
+    "sticker_cooldown_seconds": 600
+  }
+}

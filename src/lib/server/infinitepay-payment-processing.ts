@@ -6,6 +6,8 @@ import { checkInfinitePayPayment } from "@/lib/server/infinitepay";
 import { processConfirmedProviderPayment } from "@/lib/server/provider-payment-processing";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 
+
+
 type SupabaseAdmin = ReturnType<typeof createSupabaseAdmin>;
 
 export async function verifyAndProcessInfinitePayPayment(
@@ -66,11 +68,15 @@ export async function verifyAndProcessInfinitePayPayment(
       .neq("status", "paid");
     return { paid: false, duplicate: false };
   }
-  if (verification.amount !== checkout.expected_amount_cents) {
+  const options = checkout.sale_options;
+  const percent = Number(verification.capture_method === "pix" ? options?.pix_discount || 0 : options?.card_discount || 0);
+  const expected = Math.round(Number(checkout.expected_amount_cents) * (100-percent)/100);
+  if (verification.capture_method === "pix" && options?.pix_enabled === false) throw new Error("Pix não autorizado");
+  if (verification.amount !== Number(checkout.expected_amount_cents) || verification.paid_amount < expected || (verification.capture_method === "pix" && verification.paid_amount !== expected)) {
     throw new Error("Valor confirmado pela InfinitePay diverge do pedido");
   }
 
-  const paidValue = verification.amount / 100;
+  const paidValue = expected / 100;
   const customerChargedValue = verification.paid_amount / 100;
   const billingType =
     verification.capture_method === "pix"
@@ -83,6 +89,7 @@ export async function verifyAndProcessInfinitePayPayment(
     customerChargedValue,
     billingType,
     provider: "INFINITEPAY",
+    authorizedDiscountBase: percent > 0 ? Number(checkout.expected_amount_cents)/100 : undefined,
   });
 
   const receiptUrl = sanitizeReceiptUrl(input.receiptUrl);
@@ -102,6 +109,7 @@ export async function verifyAndProcessInfinitePayPayment(
     })
     .eq("id", checkout.id);
   if (updateError) throw updateError;
+
 
   return {
     paid: true,

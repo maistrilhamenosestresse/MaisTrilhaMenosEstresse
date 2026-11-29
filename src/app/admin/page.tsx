@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { PinModal } from "@/components/PinModal";
 import LojaDashboard from "@/components/admin/LojaDashboard";
-import GamificacaoDashboard from "@/components/admin/GamificacaoDashboard";
 import AssistenteFinanceiroView from "@/components/admin/AssistenteFinanceiroView";
+import AiOperationsDashboard from "@/components/admin/AiOperationsDashboard";
 import { MediaUploadSection } from "@/components/admin/MediaUploadSection";
 import { ReservationPaymentEditor } from "@/components/admin/ReservationPaymentEditor";
 import { AdminReservationsTab } from "@/components/admin/AdminReservationsTab";
@@ -26,7 +26,12 @@ import { supabase } from "@/lib/supabase";
 import imageCompression from 'browser-image-compression';
 import { uploadMediaToAws } from '@/lib/upload-media-client';
 import { isArchivedTrailDate } from "@/lib/trails";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import RecurringPayments from "@/components/admin/RecurringPayments";
+
+import { SaleCoupons } from "@/components/admin/SaleCoupons";
+import { InfinitePaySimulator } from "@/components/admin/InfinitePaySimulator";
+import { defaultSaleOptions, type SaleOptions } from "@/lib/infinitepay-sale-options";
 
 type AgendaForm = {
   title: string; location: string; date: string; price: string;
@@ -65,6 +70,7 @@ const agendaMutationPayload = (agenda: any) => ({
     ? agenda.accepted_payment_methods
     : ["PIX"],
   taxa_gratis: Boolean(agenda.taxa_gratis),
+  ...(agenda.infinitepay_options != null ? { infinitepay_options: agenda.infinitepay_options } : {}),
 });
 
 const formatPaymentMethod = (method?: string) => {
@@ -84,6 +90,7 @@ export default function AdminPage() {
   const [agendas, setAgendas] = useState<any[]>([]);
   const [globalViews, setGlobalViews] = useState<number>(0);
   const [clients, setClients] = useState<any[]>([]);
+  const [saleOptions, setSaleOptions] = useState<SaleOptions | null>(null);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<string[]>(['PIX', 'CREDIT_CARD']);
   const [pendingGpxGeoJson, setPendingGpxGeoJson] = useState<unknown | null>(null);
   
@@ -112,7 +119,18 @@ export default function AdminPage() {
   const [isTogglingMaintenance, setIsTogglingMaintenance] = useState(false);
   
   // Novos estados para a UI tipo App
-  const [mainTab, setMainTab] = useState<'trilhas' | 'clientes' | 'reservas' | 'financas' | 'cobrancas' | 'loja' | 'gamificacao' | 'assistente'>('trilhas');
+  type MainTab = 'trilhas' | 'clientes' | 'reservas' | 'financas' | 'cobrancas' | 'loja' | 'assistente' | 'ia' | 'recorrentes';
+  const pathname = usePathname();
+  const [mainTab, updateMainTab] = useState<MainTab>(pathname === '/admin/pagamentos-recorrentes' ? 'recorrentes' : 'trilhas');
+  useEffect(() => {
+    if (pathname === '/admin/pagamentos-recorrentes') { updateMainTab('recorrentes'); return; }
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && ['trilhas','clientes','reservas','financas','cobrancas','loja','assistente','ia'].includes(tab)) updateMainTab(tab as MainTab);
+  }, [pathname]);
+  const setMainTab = (tab: MainTab) => {
+    updateMainTab(tab);
+    if (pathname === '/admin/pagamentos-recorrentes' && tab !== 'recorrentes') router.push('/admin?tab=' + tab);
+  };
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [clientesTab, setClientesTab] = useState<'todos' | 'listas' | 'avaliacoes'>('todos');
   const [clientSortMode, setClientSortMode] = useState<'recentes' | 'antigos' | 'az' | 'za'>('recentes');
@@ -199,6 +217,9 @@ export default function AdminPage() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const selectedVideo = watch("video");
+  const selectedFlyer = watch("flyer");
+  const selectedImages = watch("images");
+  const [mediaStatus,setMediaStatus]=useState<{label:string;percent:number;state:"working"|"done"|"error"}|null>(null);
 
   // --- Funções de Exportação (Excel/CSV) ---
   const handleExportCSV = (type: 'reservas' | 'relatorios') => {
@@ -721,6 +742,7 @@ export default function AdminPage() {
     setValue("difficulty", agenda.difficulty || 'easy');
     setValue("taxa_gratis", agenda.taxa_gratis ? 'true' : 'false');
     
+    setSaleOptions(agenda.infinitepay_options || null);
     // Configura os checks do payment methods baseados na agenda editada
     setAcceptedPaymentMethods(
       Array.isArray(agenda.accepted_payment_methods) && agenda.accepted_payment_methods.length
@@ -774,7 +796,7 @@ export default function AdminPage() {
 
   const cancelEdit = () => {
     setEditingAgenda(null); setPendingGpxGeoJson(null); reset(); setIsFormModalOpen(false);
-    setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']);
+    setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null);
   };
 
   const startRecording = async (type: 'meeting_point' | 'description' | 'assistant') => {
@@ -930,6 +952,7 @@ export default function AdminPage() {
       return;
     }
     setIsLoading(true);
+    setMediaStatus({label:"Preparando arquivos",percent:0,state:"working"});
     try {
       let imageUrls: string[] = editingAgenda ? editingAgenda.images || [] : [];
       let videoUrl: string | null = editingAgenda ? editingAgenda.video_url : null;
@@ -943,8 +966,10 @@ export default function AdminPage() {
       };
       
       // Helper para upload via API (S3)
-      const uploadToS3 = async (file: File | Blob, originalName: string): Promise<string> => {
-        const result = await uploadMediaToAws(file, originalName);
+      const uploadToS3 = async (file: File | Blob, originalName: string, label: string): Promise<string> => {
+        setMediaStatus({label,percent:0,state:"working"});
+        const result = await uploadMediaToAws(file, originalName, percent=>setMediaStatus({label,percent,state:"working"}));
+        setMediaStatus({label,percent:100,state:"done"});
         return result.url;
       };
 
@@ -955,7 +980,7 @@ export default function AdminPage() {
           file = await imageCompression(file as File, compressOptions);
         }
         const ext = file.type === 'image/webp' ? 'webp' : (data.flyer[0].name.split('.').pop() || 'jpg');
-        flyerUrl = await uploadToS3(file, `flyer_${Date.now()}.${ext}`);
+        flyerUrl = await uploadToS3(file, `flyer_${Date.now()}.${ext}`, "Flyer principal");
       }
       // Upload Images
       if (data.images && data.images.length > 0) {
@@ -966,16 +991,17 @@ export default function AdminPage() {
             file = await imageCompression(file as File, compressOptions);
           }
           const ext = file.type === 'image/webp' ? 'webp' : (data.images[i].name.split('.').pop() || 'jpg');
-          const url = await uploadToS3(file, `img_${Date.now()}_${i}.${ext}`);
+          const url = await uploadToS3(file, `img_${Date.now()}_${i}.${ext}`, `Foto ${i+1} de ${data.images.length}`);
           imageUrls.push(url);
         }
       }
 
       if (data.video && data.video.length > 0) {
         const file = data.video[0];
-        videoUrl = await uploadToS3(file, `vid_${Date.now()}.${file.name.split('.').pop()}`);
+        videoUrl = await uploadToS3(file, `vid_${Date.now()}.${file.name.split('.').pop()}`, "Vídeo promocional");
       }
 
+      setMediaStatus({label:"Salvando dados da aventura",percent:0,state:"working"});
       const payload = {
         title: data.title, date: data.date, 
         price: data.price ? parseFloat(String(data.price).replace(',', '.')) : 0,
@@ -985,7 +1011,8 @@ export default function AdminPage() {
         distance_km: distanceKm,
         difficulty: data.difficulty,
         images: imageUrls, video_url: videoUrl, flyer_url: flyerUrl,
-        accepted_payment_methods: acceptedPaymentMethods,
+        accepted_payment_methods: saleOptions ? (saleOptions.pix_enabled ? ["PIX","CREDIT_CARD"] : ["CREDIT_CARD"]) : acceptedPaymentMethods,
+        ...(saleOptions !== null || editingAgenda?.infinitepay_options ? { infinitepay_options: saleOptions } : {}),
         gpx_geojson: pendingGpxGeoJson,
         taxa_gratis: false
       };
@@ -1017,7 +1044,8 @@ export default function AdminPage() {
       setPendingGpxGeoJson(null);
       await fetchAgendasAndCleanup();
     } catch (error: any) {
-      alert(`Erro: ${error.message}`);
+      setMediaStatus({label:String(error.message || "Falha ao salvar"),percent:0,state:"error"});
+      setActiveTab("midias");
     } finally {
       setIsLoading(false);
     }
@@ -1093,6 +1121,7 @@ export default function AdminPage() {
             Trilhas
           </button>
 
+          <button type="button" onClick={() => router.push('/admin/pagamentos-recorrentes')} className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold transition-all ${mainTab === 'recorrentes' ? 'bg-[#FFF0E6] text-[#D96224]' : 'text-gray-500 hover:bg-orange-50 hover:text-orange-600'}`}><CreditCard className="h-5 w-5"/> Pagamentos recorrentes</button>
           <button
             type="button"
             onClick={() => router.push('/admin/albuns')}
@@ -1136,20 +1165,13 @@ export default function AdminPage() {
             </button>
 
             <button 
-              onClick={() => setMainTab('gamificacao')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${mainTab === 'gamificacao' ? 'bg-[#FFF0E6] text-[#D96224]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}
-            >
-              <Trophy className="h-5 w-5" />
-              Gamificação
-            </button>
-
-            <button 
               onClick={() => setMainTab('assistente')}
               className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${mainTab === 'assistente' ? 'bg-[#FFF0E6] text-[#D96224]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}
             >
               <TrendingUp className="h-5 w-5" />
               CFO Assistente
             </button>
+            <button onClick={() => setMainTab('ia')} className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${mainTab === 'ia' ? 'bg-emerald-50 text-emerald-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Sparkles className="h-5 w-5" /> IA Operacional</button>
         </nav>
 
         <div className="p-4 border-t border-gray-100 flex flex-col items-center shrink-0">
@@ -1183,9 +1205,10 @@ export default function AdminPage() {
               {mainTab === 'clientes' && 'Clientes e contratos'}
               {mainTab === 'reservas' && 'Reservas e pagamentos'}
               {mainTab === 'financas' && 'Financeiro'}
+              {mainTab === 'recorrentes' && 'Pagamentos recorrentes'}
               {mainTab === 'loja' && 'Loja'}
-              {mainTab === 'gamificacao' && 'Pontos e benefícios'}
               {mainTab === 'assistente' && 'CFO Assistente'}
+              {mainTab === 'ia' && 'IA Operacional'}
             </h2>
           </div>
           
@@ -1272,6 +1295,7 @@ export default function AdminPage() {
         <div className="max-w-7xl mx-auto w-full">
           
           <AnimatePresence mode="wait">
+            {mainTab === 'recorrentes' && <motion.div key="recorrentes" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><RecurringPayments /></motion.div>}
             {/* --- VISÃO DAS TRILHAS --- */}
             {mainTab === 'trilhas' && (
               <motion.div key="trilhas" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-6">
@@ -1298,6 +1322,7 @@ export default function AdminPage() {
                   </button>
                 </section>
                 <HiddenTrailEditor agendas={agendas} />
+                <SaleCoupons agendas={agendas} />
                 <AdminAgendasTab
                   agendas={agendas}
                   whatsappLink={whatsappLink}
@@ -1446,11 +1471,6 @@ export default function AdminPage() {
               )}
 
               {/* --- VISÃO DE GAMIFICAÇÃO --- */}
-              {mainTab === 'gamificacao' && (
-                <motion.div key="gamificacao" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="space-y-4">
-                  <GamificacaoDashboard />
-                </motion.div>
-              )}
 
               {mainTab === 'assistente' && (
                 <motion.div key="assistente" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-6">
@@ -1484,6 +1504,7 @@ export default function AdminPage() {
                   })()}
                 </motion.div>
               )}
+              {mainTab === 'ia' && <motion.div key="ia" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6"><AiOperationsDashboard /></motion.div>}
             </AnimatePresence>
 
             <section id="admin-print-report" className="hidden print:block">
@@ -1565,7 +1586,7 @@ export default function AdminPage() {
             reset();
             setEditingAgenda(null);
             setPendingGpxGeoJson(null);
-            setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']);
+            setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null);
             setValue("taxa_gratis", "false");
             setIsFormModalOpen(true);
           }}
@@ -1591,13 +1612,14 @@ export default function AdminPage() {
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-2">
                   <button onClick={() => { setMainTab('trilhas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'trilhas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CalendarDays className="h-5 w-5" /> Trilhas</button>
+                  <button type="button" onClick={() => { setIsMobileMenuOpen(false); router.push('/admin/pagamentos-recorrentes'); }} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold transition-all ${mainTab === 'recorrentes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-orange-50 hover:text-orange-600'}`}><CreditCard className="h-5 w-5"/> Pagamentos recorrentes</button>
                   <button type="button" onClick={() => router.push('/admin/albuns')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"><Images className="h-5 w-5" /> Álbuns e fotos</button>
                   <button onClick={() => { setMainTab('clientes'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'clientes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><FileText className="h-5 w-5" /> Clientes</button>
                   <button onClick={() => { setMainTab('reservas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'reservas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CheckCircle2 className="h-5 w-5" /> Reservas</button>
                   <button onClick={() => { setMainTab('financas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'financas' ? 'bg-green-50 text-[#25D366]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><DollarSign className="h-5 w-5" /> Finanças</button>
                   <button onClick={() => { setMainTab('loja'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'loja' ? 'bg-blue-50 text-blue-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Gift className="h-5 w-5" /> Loja Virtual</button>
-                  <button onClick={() => { setMainTab('gamificacao'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'gamificacao' ? 'bg-purple-50 text-purple-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Trophy className="h-5 w-5" /> Gamificação</button>
                   <button onClick={() => { setMainTab('assistente'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'assistente' ? 'bg-amber-50 text-amber-500' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><TrendingUp className="h-5 w-5" /> CFO Assistente</button>
+                  <button onClick={() => { setMainTab('ia'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'ia' ? 'bg-emerald-50 text-emerald-700' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><Sparkles className="h-5 w-5" /> IA Operacional</button>
                 </div>
               </motion.div>
             </>
@@ -1740,13 +1762,19 @@ export default function AdminPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                    <p className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                      <CreditCard className="h-4 w-4" /> Repasse automático das tarifas
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-emerald-700">
-                      O sistema calcula a tarifa da forma escolhida e acrescenta o valor necessário para preservar o preço líquido configurado.
-                    </p>
+                  <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4 space-y-4">
+                    <h3 className="font-bold text-lg">Configurações de venda · InfinitePay</h3>
+                    <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={saleOptions !== null} onChange={ev=>setSaleOptions(ev.target.checked ? {...defaultSaleOptions} : null)}/> Personalizar pagamento desta aventura</label>
+                    {saleOptions && <>
+                      <p className="text-xs text-gray-600">Requer API Key e migração do banco. Cartão permanece habilitado; não há limite máximo de parcelas por link.</p>
+                      <label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={saleOptions.pix_enabled} onChange={ev=>setSaleOptions({...saleOptions,pix_enabled:ev.target.checked})}/> Aceitar Pix</label>
+                      <label className="block text-sm font-bold">Parcelas com taxa absorvida<select className="mt-1 w-full rounded-xl border bg-white p-3" value={saleOptions.assured_installments} onChange={ev=>setSaleOptions({...saleOptions,assured_installments:Number(ev.target.value)})}>{Array.from({length:13},(_,i)=><option key={i} value={i}>{i===0?"Repassar taxas":`Até ${i}x sem repasse`}</option>)}</select></label>
+                      <label className="block text-sm font-bold">Validade do link<select className="mt-1 w-full rounded-xl border bg-white p-3" value={saleOptions.valid_minutes} onChange={ev=>setSaleOptions({...saleOptions,valid_minutes:Number(ev.target.value)})}>{[15,30,60,120,1440].map(i=><option key={i} value={i}>{i===1440?"24 horas":i+" minutos"}</option>)}</select></label>
+                      <div className="grid grid-cols-2 gap-3">{(["pix_discount","card_discount"] as const).map(key=><label key={key} className="text-sm font-bold">{key==="pix_discount"?"Desconto Pix (%)":"Desconto cartão (%)"}<input type="number" min="0" max="99" step="0.01" className="mt-1 w-full rounded-xl border bg-white p-3" value={saleOptions[key]} onChange={ev=>setSaleOptions({...saleOptions,[key]:Number(ev.target.value)})}/></label>)}</div>
+                      <p className="text-xs text-amber-800">Descontos por modalidade são aplicados na InfinitePay; requer configuração e migração ativa.</p>
+                      <InfinitePaySimulator price={Number(String(watch("price") || 0).replace(",", "."))} options={saleOptions} />
+                      <p className="text-sm font-bold text-emerald-800">Sem endereço de entrega · link de pagamento único</p>
+                    </>}
                   </div>
                 </div>
               </div>
@@ -1817,6 +1845,7 @@ export default function AdminPage() {
                     <div className="border-2 border-dashed border-[#F17B37] bg-[#F17B37]/5 hover:bg-[#F17B37]/10 transition-colors rounded-2xl p-6 text-center relative group">
                       <FileUp className="mx-auto h-8 w-8 text-[#F17B37] mb-2" />
                       <p className="font-bold text-gray-700">{editingAgenda?.flyer_url ? 'Substituir Flyer' : 'Adicionar Flyer Principal'}</p>
+                      {selectedFlyer?.length>0 && <p className="mt-2 text-xs font-bold text-green-700">{selectedFlyer[0].name} · pronto para envio</p>}
                       <input type="file" accept="image/*" {...register("flyer", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
                   </div>
@@ -1857,6 +1886,7 @@ export default function AdminPage() {
                     <div className="border-2 border-dashed border-orange-200 bg-orange-50/50 hover:bg-orange-50 transition-colors rounded-2xl p-6 text-center relative">
                       <ImageIcon className="mx-auto h-8 w-8 text-orange-400 mb-2" />
                       <p className="font-bold text-gray-700">Adicionar fotos para a página de venda</p>
+                      {selectedImages?.length>0 && <p className="mt-2 text-xs font-bold text-green-700">{selectedImages.length} foto(s) selecionada(s)</p>}
                       <input type="file" multiple accept="image/*" {...register("images", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
                   </div>
@@ -1873,7 +1903,7 @@ export default function AdminPage() {
                       <Video className="mx-auto h-8 w-8 text-blue-400 mb-2" />
                       <p className="font-bold text-gray-700">{editingAgenda?.video_url ? 'Substituir Vídeo Promocional' : 'Upload de Vídeo'}</p>
                       <p className="text-xs font-bold text-blue-600 mt-2 bg-white inline-block px-3 py-1 rounded-full shadow-sm">
-                        {selectedVideo && selectedVideo.length > 0 ? 'Vídeo selecionado' : editingAgenda ? 'Substituição opcional' : 'Obrigatório (Máx 15MB recomendado)'}
+                        {selectedVideo && selectedVideo.length > 0 ? `${selectedVideo[0].name} · pronto para envio` : editingAgenda ? 'Substituição opcional' : 'Obrigatório (Máx 15MB recomendado)'}
                       </p>
                       <input type="file" accept="video/*" {...register("video", { required: !editingAgenda })} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     </div>
@@ -1886,6 +1916,7 @@ export default function AdminPage() {
             </form>
 
             <div className="p-4 bg-white border-t border-gray-100 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] pb-safe">
+              {mediaStatus && (isLoading || mediaStatus.state==="error") && <div role="status" aria-live="polite" className="mb-3 rounded-xl border p-3 text-sm"><div className="flex justify-between gap-2"><strong className={mediaStatus.state==="error"?"text-red-700":"text-slate-800"}>{mediaStatus.label}</strong>{mediaStatus.state!=="error"&&<span>{mediaStatus.percent}%</span>}</div>{mediaStatus.state!=="error"&&<progress className="mt-2 w-full accent-orange-500" max={100} value={mediaStatus.percent}/>}</div>}
               <button type="submit" form="admin-form" disabled={isLoading} className="w-full flex items-center justify-center gap-2 bg-[#1D2A3A] text-white p-4 rounded-2xl font-bold shadow-lg disabled:opacity-70">
                 {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingAgenda ? 'Salvar Edição' : 'Cadastrar Trilha')}
               </button>

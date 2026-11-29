@@ -1,0 +1,6 @@
+import { describe, expect, it } from "vitest";
+import { buildHomologationPlan } from "./campaign-homologation";
+describe("homologação controlada de campanha", () => {
+  it("personaliza somente consentidos explicitamente permitidos e não envia", () => { const plan = buildHomologationPlan({ campaignId: "30000000-0000-4000-8000-000000000001", trailTitle: "Cachoeira do Tombador", discountPercent: 10, checkoutBaseUrl: "https://homolog.example.invalid/checkout", explicitAllowlist: ["cliente-a"], maxRecipients: 1, recipients: [{ jid: "cliente-a", firstName: "Ana", consented: true, revoked: false, preference: "cachoeiras" }, { jid: "cliente-b", firstName: "Bia", consented: false, revoked: false }] }); expect(plan.mode).toBe("dry_run"); expect(plan.recipients).toHaveLength(1); expect(plan.recipients[0].text).toContain("Ana"); expect(plan.recipients[0].text).toContain("10%"); expect(plan.excluded).toEqual([{ jid: "cliente-b", reason: "not_allowlisted" }]); });
+  it("recusa desconto ou volume acima do limite controlado", () => { expect(() => buildHomologationPlan({ campaignId: "30000000-0000-4000-8000-000000000001", trailTitle: "Teste", discountPercent: 30, checkoutBaseUrl: "https://example.invalid", explicitAllowlist: [], maxRecipients: 1, recipients: [] })).toThrow("Desconto"); });
+});

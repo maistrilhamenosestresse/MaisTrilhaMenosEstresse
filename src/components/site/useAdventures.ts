@@ -8,10 +8,11 @@ export type Adventure = {
   max_capacity?: number; reserved_count?: number; difficulty?: string;
   accepted_payment_methods?: string[]; taxa_gratis?: boolean;
   duration_hours?: number; distance_km?: number;
+  infinitepay_options?: import("@/lib/infinitepay-sale-options").SaleOptions | null;
 };
-export function useAdventures() {
-  const [adventures, setAdventures] = useState<Adventure[]>([]);
-  const [loading, setLoading] = useState(true);
+export function useAdventures(initial: Adventure[] = []) {
+  const [adventures, setAdventures] = useState<Adventure[]>(initial);
+  const [loading, setLoading] = useState(initial.length === 0);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -20,7 +21,7 @@ export function useAdventures() {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     async function load() {
-      setLoading(true); setError('');
+      if (!initial.length || attempt > 0) setLoading(true); setError('');
       try {
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
         const { data, error: queryError } = await supabase.from('agendas').select('*').gte('date', today).order('date', { ascending: true }).abortSignal(controller.signal);

@@ -1,0 +1,42 @@
+[
+  {
+    "text": "Nívea queria me matar kkkkkk",
+    "classification": "reported_or_figural_ambiguous",
+    "action": "monitor_no_auto_lock",
+    "reason": "Expressão no passado e riso não provam ameaça nem inocência.",
+    "source": "exemplos fornecidos pelo usuário",
+    "requires_human_validation": true
+  },
+  {
+    "text": "Vou matar geral kkk",
+    "classification": "collective_threat_ambiguous",
+    "action": "human_review_no_auto_lock",
+    "reason": "Alvo coletivo e riso; checar histórico e risco real.",
+    "source": "exemplos fornecidos pelo usuário",
+    "requires_human_validation": true
+  },
+  {
+    "text": "Vou te matar",
+    "classification": "direct_possible_threat",
+    "action": "human_review_no_auto_lock",
+    "reason": "Mensagem isolada insuficiente para bloqueio de todo grupo.",
+    "source": "exemplos fornecidos pelo usuário",
+    "requires_human_validation": true
+  },
+  {
+    "text": "Vou te matar kkkkkk",
+    "classification": "direct_possible_threat_with_laughter",
+    "action": "human_review_no_auto_lock",
+    "reason": "Riso não cancela gravidade; não presumir intenção.",
+    "source": "exemplos fornecidos pelo usuário",
+    "requires_human_validation": true
+  },
+  {
+    "text": "Grupo reaberto após análise da administração",
+    "classification": "admin_action_claim",
+    "action": "verify_admin_event",
+    "reason": "Apenas evento auditável de admin pode comprovar reabertura.",
+    "source": "exemplos fornecidos pelo usuário",
+    "requires_human_validation": true
+  }
+]

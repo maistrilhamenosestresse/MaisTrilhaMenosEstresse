@@ -7,6 +7,7 @@ const root = process.cwd();
 const sourceFiles = (await walk(path.join(root, 'src'))).filter((file) => /\.(?:ts|tsx|js|jsx)$/i.test(file));
 const source = (await Promise.all(sourceFiles.map(async (file) => `${file}\n${await readFile(file, 'utf8')}`))).join('\n');
 const failures = [];
+const warnings = [];
 
 for (const [label, pattern] of [
   ['URL antiga do projeto Supabase', /yslikzkgiaxafcgrqvzh/i],
@@ -37,7 +38,23 @@ const localMedia = [...publicFiles, ...srcFiles].filter((file) =>
     && !file.startsWith(modelAssetsRoot)
     && !approvedEditorialAssets.has(file),
 );
-if (localMedia.length) failures.push(`${localMedia.length} mídias binárias ainda estão em src/ ou public/`);
+const mediaPolicy = JSON.parse(await readFile(path.join(root, 'config', 'security-media-policy.json'), 'utf8'));
+const mediaSummary = new Map();
+for (const file of localMedia) {
+  const relative = path.relative(root, file).replaceAll('\\', '/');
+  const rule = mediaPolicy.rules.find((candidate) => relative.startsWith(candidate.prefix));
+  const severity = rule?.severity || 'failure';
+  const classification = rule?.classification || 'unclassified';
+  const key = `${severity}:${classification}`;
+  mediaSummary.set(key, (mediaSummary.get(key) || 0) + 1);
+  const bytes = await readFile(file);
+  if (!signatureMatches(relative, detectType(bytes))) failures.push(`assinatura binária incompatível: ${relative}`);
+}
+for (const [key, count] of mediaSummary) {
+  const [severity, classification] = key.split(':');
+  const message = `${count} mídia(s): ${classification}`;
+  if (severity === 'failure') failures.push(message); else warnings.push(message);
+}
 
 for (const requiredPath of [
   'src/app/api/webhooks/infinitepay/route.ts',
@@ -84,6 +101,7 @@ for (const forbiddenPath of [
   }
 }
 
+if (warnings.length) process.stderr.write(`Pendências de mídia (não classificadas automaticamente como vulnerabilidade):\n- ${warnings.join('\n- ')}\n`);
 if (failures.length) {
   process.stderr.write(`Falhas de segurança:\n- ${failures.join('\n- ')}\n`);
   process.exitCode = 1;
@@ -102,4 +120,20 @@ async function walk(directory) {
     if (error?.code === 'ENOENT') return [];
     throw error;
   }
+}
+
+function detectType(bytes) {
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'png';
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return 'jpeg';
+  if (bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  if (bytes.length >= 12 && bytes.toString('ascii', 4, 8) === 'ftyp') return 'iso-bmff';
+  return 'unknown';
+}
+function signatureMatches(file, detected) {
+  const extension = path.extname(file).toLowerCase();
+  if (['.jpg', '.jpeg'].includes(extension)) return detected === 'jpeg';
+  if (extension === '.png') return detected === 'png';
+  if (extension === '.webp') return detected === 'webp';
+  if (['.mp4', '.mov', '.heic'].includes(extension)) return detected === 'iso-bmff';
+  return false;
 }

@@ -3,6 +3,7 @@
 import { NextResponse } from 'next/server';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { requireAuthenticatedUser, resolveAuthenticatedClient } from '@/lib/server/auth';
+import { attributeReservationBatch } from "@/lib/server/iva/sale-attribution";
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
 
@@ -74,6 +75,8 @@ export async function POST(request: Request) {
       for (const reservation of reservations) reservation.purchase_channel = 'app';
     }
 
+    // Attribution is analytics only; never block reservations or payment because tracking failed.
+    await attributeReservationBatch(request,principal.id,batchId,reservations.map(r=>r.id)).catch(()=>console.error("[Nivi] sale attribution unavailable"));
     const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
     const inviteRows = [...pendingInvites].map(([clientId, invite]) => ({
       client_id: clientId,

@@ -1,0 +1,166 @@
+/* Shared campaign and profile panels. Scoped to avoid changing unrelated screens. */
+.mt-profile-race-trigger{position:relative;isolation:isolate;display:flex;align-items:center;gap:9px;max-width:100%;min-width:0;margin-bottom:5px;padding:10px 13px 10px 9px;border:1px solid #f5bf6e88;border-radius:16px;color:#fff3dd;background:linear-gradient(120deg,#4a2c1a,#613b1d 55%,#292e32);text-align:left;cursor:pointer;box-shadow:0 5px 20px #f59a6022;overflow:hidden}
+.mt-profile-race-trigger::before{content:"";position:absolute;inset:-60% -30%;z-index:-1;background:linear-gradient(110deg,transparent 38%,#ffda9b33 48%,transparent 58%);transform:translateX(-80%);animation:mt-race-shine 5s ease-in-out infinite}
+.mt-profile-race-trigger:hover{border-color:#ffe2b2;box-shadow:0 5px 25px #f59a6050}
+.mt-profile-race-trigger>span:nth-child(2){min-width:0;flex:1}
+.mt-profile-race-trigger small{display:flex;align-items:center;gap:3px;font-size:8px;font-weight:800;letter-spacing:.12em;color:#ffcc86;white-space:nowrap}
+.mt-profile-race-trigger strong{display:block;font-size:12px;font-weight:850;line-height:1.25;margin-top:3px}
+.mt-profile-race-medal{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:12px;color:#392715;background:linear-gradient(145deg,#ffde9f,#ee9c4b);box-shadow:0 0 14px #f7b96744;animation:mt-race-medal 3.4s ease-in-out infinite}
+.mt-profile-race-arrow{flex:none;color:#ffbf75}
+.mt-profile-referral-trigger{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:11px 8px;border-radius:12px;background:#f59a60;color:#14232b;font-size:13px;font-weight:850;cursor:pointer}
+.mt-profile-referral-trigger:hover{background:#ffb482}
+.mt-profile-referral-trigger svg{flex:none}
+.mt-profile-race-dialog{position:fixed;inset:0;margin:auto;width:min(860px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 40px);padding:0;border:1px solid #52616a;border-radius:24px;background:#102431;color:#f5f1e9;overflow:auto;overscroll-behavior:contain;box-shadow:0 25px 100px #0009;scrollbar-width:thin;scrollbar-color:#48616d #102431}
+.mt-profile-race-dialog::backdrop{background:#030d17bd;backdrop-filter:blur(7px)}
+.mt-profile-race-dialog[open]{animation:mt-race-open .25s cubic-bezier(.2,.7,.3,1)}
+.mt-profile-race-sheet{min-width:0}
+.mt-profile-race-modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:19px 24px 15px;position:sticky;top:0;z-index:4;background:#102431f5;border-bottom:1px solid #ffffff12;backdrop-filter:blur(10px)}
+.mt-profile-race-modal-header span{display:block;font-size:9px;color:#f7aa73;font-weight:800;letter-spacing:.16em}
+.mt-profile-race-modal-header h2{font-size:clamp(19px,3vw,25px);font-weight:850;line-height:1.2;margin-top:4px}
+.mt-race-icon-button{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff08;color:inherit;cursor:pointer}
+.mt-race-icon-button:hover{background:#ffffff15}
+.mt-race-icon-button:disabled{opacity:.5;cursor:wait}
+.mt-profile-race-tabs{display:flex;gap:8px;padding:14px 24px 4px}
+.mt-profile-race-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;min-height:42px;border:1px solid #ffffff22;border-radius:10px;font-size:13px;font-weight:750;color:#d2dee0;cursor:pointer}
+.mt-profile-race-tabs button[aria-pressed=true]{background:#f59a6020;border-color:#f59a6070;color:#ffc08e}
+.mt-profile-race-dialog .mt-race-content{padding:16px 24px 24px}
+.mt-profile-race-footer{padding:0 24px 22px}
+.mt-profile-race-footer button{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#e6e9e8;font-weight:700;padding:10px 0;cursor:pointer}
+.mt-race-content{display:grid;gap:16px;color:#f5f1e9;font-size:14px;line-height:1.55;min-width:0}
+.mt-race-content p{color:#b7c8ce}
+.mt-race-content h2,.mt-race-content h3{line-height:1.2;font-weight:850}
+.mt-race-content h3{font-size:18px}
+.mt-race-campaign-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:18px;align-items:center;padding:25px;border:1px solid #ffffff22;border-radius:21px;background:radial-gradient(ellipse at 100% 0,#2a6856,transparent 60%),linear-gradient(135deg,#123440,#173b37);overflow:hidden}
+.mt-race-kicker{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:850;letter-spacing:.12em;color:#f7b27d}
+.mt-race-campaign-copy h2{font-size:clamp(32px,5vw,57px);letter-spacing:-.055em;line-height:.99;margin:13px 0 16px}
+.mt-race-campaign-copy h2 em{display:block;font-style:normal;color:#ffc285}
+.mt-race-campaign-copy>p{font-size:14px;line-height:1.65;margin-bottom:15px}
+.mt-race-dates{display:flex;flex-wrap:wrap;gap:7px;margin:15px 0 18px}
+.mt-race-dates>span{display:flex;align-items:center;gap:5px;font-size:11px;padding:7px 9px;border:1px solid #ffffff25;border-radius:9px;background:#ffffff0b}
+.mt-race-dates svg{color:#f6b175}
+.mt-race-primary,.mt-race-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:11px;font-size:13px;line-height:1.25;font-weight:850;cursor:pointer}
+.mt-race-primary{color:#16272e;background:#f6a76f;border:1px solid #f6a76f}
+.mt-race-primary:hover{background:#ffc18d}
+.mt-race-primary:disabled{opacity:.5;cursor:not-allowed}
+.mt-race-outline{color:#fbc194;border:1px solid #f59a6070;background:#ffffff08}
+.mt-race-outline:hover{background:#f59a601c}
+.mt-race-prize{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:19px 13px;border:1px solid #ffe3ae;border-radius:18px;color:#30251a;background:linear-gradient(155deg,#ffda94,#f49a49 90%);box-shadow:0 8px 0 #0002}
+.mt-race-prize>span{display:flex;align-items:center;justify-content:center;gap:6px;font-size:9px;font-weight:900;letter-spacing:.09em}
+.mt-race-prize>strong{font-size:clamp(65px,10vw,108px);line-height:1.05;letter-spacing:-.085em;font-weight:950}
+.mt-race-prize>strong small{font-size:.55em}
+.mt-race-prize>b{font-size:16px;letter-spacing:.05em}
+.mt-race-prize p{color:#573822;font-size:11px;margin:5px 0 12px}
+.mt-race-prize footer{border-top:1px solid #57382240;padding-top:10px;font-size:9px;font-weight:900}
+.mt-race-rules,.mt-race-block{padding:20px;border:1px solid #ffffff18;border-radius:18px;background:#193342;min-width:0}
+.mt-race-rules h2{font-size:20px;margin-bottom:13px}
+.mt-race-rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.mt-race-rule-grid article{padding:13px;border-radius:12px;background:#0b2331;border:1px solid #ffffff12}
+.mt-race-rule-grid article>svg{color:#f5a66e}
+.mt-race-rule-grid strong{display:block;color:#ffc08e;font-size:28px;font-weight:950;line-height:1.25;margin:5px 0}
+.mt-race-rule-grid strong small{font-size:11px}
+.mt-race-rule-grid h3{font-size:13px;margin-bottom:5px}
+.mt-race-rule-grid p{font-size:12px}
+.mt-race-note{font-size:12px;line-height:1.6;margin:12px 0 5px}
+.mt-race-text-link{font-size:12px;color:#ffc08e;text-decoration:underline}
+.mt-race-dashboard-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.mt-race-dashboard-heading h2{font-size:clamp(24px,4vw,34px);margin:6px 0}
+.mt-race-dashboard-heading p{font-size:13px}
+.mt-race-share{padding:20px;border:1px solid #f59a6055;border-radius:19px;background:linear-gradient(140deg,#3f3428,#1e333c 70%)}
+.mt-race-share h3{font-size:22px;margin:6px 0}
+.mt-race-share p{font-size:13px;margin-bottom:12px}
+.mt-race-share input{display:block;width:100%;min-width:0;padding:12px;border:1px solid #ffffff25;border-radius:10px;background:#091d29;color:#f7e5d7;font-size:12px;outline-offset:3px}
+.mt-race-share-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.mt-race-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.mt-race-stat-grid article{min-width:0;padding:13px;border-radius:14px;border:1px solid #ffffff15;background:#193342;display:flex;flex-direction:column;gap:5px}
+.mt-race-stat-grid article>svg{color:#f7a972}
+.mt-race-stat-grid article>span{font-size:11px;font-weight:750;color:#c3d2d8}
+.mt-race-stat-grid strong{font-size:22px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.mt-race-stat-grid small{font-size:11px;line-height:1.35;color:#a7bdc6}
+.mt-race-block>h3{margin-bottom:8px}
+.mt-race-block>p{font-size:13px}
+.mt-race-ranking-title{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mt-race-ranking-title h3{display:flex;align-items:center;gap:8px}
+.mt-race-ranking-title h3 svg{color:#f5ad70}
+.mt-race-ranking-title>strong{font-size:23px;color:#ffc08e;white-space:nowrap}
+.mt-race-ranking-title>strong small{font-size:11px;color:#c1d0d6;font-weight:600}
+.mt-race-ranking{display:grid;gap:5px;margin-top:12px}
+.mt-race-ranking>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#0d2532;font-size:13px}
+.mt-race-ranking>div span{color:#e7b789;font-weight:850}
+.mt-race-ranking>div b{overflow-wrap:anywhere}
+.mt-race-ranking>div strong{white-space:nowrap}
+.mt-race-ranking .mt-race-rank-me{border:1px solid #f59a6070;background:#68452e55}
+.mt-race-error{padding:14px;border:1px solid #fc9d8780;border-radius:12px;color:#ffc7b9;background:#672f2e55;font-size:13px}
+.mt-race-error a{text-decoration:underline;font-weight:800}
+.mt-race-accept{display:flex;align-items:flex-start;gap:10px;margin:16px 0;padding:12px;background:#0d2532;border-radius:10px;font-size:13px;cursor:pointer}
+.mt-race-accept input{width:18px;height:18px;accent-color:#f59a60;flex:none;margin-top:2px}
+.mt-race-block .mt-race-rules{margin-top:16px;padding:12px;background:#122a37}
+.mt-race-standalone{background:#102431;border-radius:22px;padding:24px;max-width:980px;color:#f5f1e9}
+.mt-race-page-title{font-size:clamp(25px,4vw,40px);font-weight:900;margin-bottom:20px}
+.mt-profile-race-trigger:focus-visible,.mt-profile-referral-trigger:focus-visible,.mt-race-content button:focus-visible,.mt-profile-race-dialog button:focus-visible,.mt-race-content a:focus-visible{outline:2px solid #ffd3a6;outline-offset:3px}
+@keyframes mt-race-shine{0%,22%{transform:translateX(-80%)}48%,100%{transform:translateX(80%)}}
+@keyframes mt-race-medal{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg) scale(1.06)}}
+@keyframes mt-race-open{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:640px){
+.mt-profile-race-trigger{padding:8px;gap:6px}.mt-profile-race-trigger strong{font-size:11px}.mt-profile-race-trigger small{font-size:7px;letter-spacing:.05em}.mt-profile-race-arrow{width:14px}.mt-profile-race-medal{flex-basis:30px;height:30px}.mt-profile-referral-trigger{font-size:12px}
+.mt-profile-race-dialog{inset:auto 0 0;margin:0;width:100%;max-height:calc(100dvh - 16px);border-radius:22px 22px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
+.mt-profile-race-modal-header{padding:16px 15px 12px}.mt-profile-race-tabs{padding:11px 15px 3px}.mt-profile-race-tabs button{flex:1;padding:9px;font-size:12px}
+.mt-profile-race-dialog .mt-race-content{padding:12px 15px 18px}.mt-profile-race-footer{padding:0 15px 14px}
+.mt-race-campaign-hero{grid-template-columns:1fr;padding:18px;gap:14px}.mt-race-campaign-copy h2{font-size:clamp(32px,9vw,48px)}
+.mt-race-prize{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:12px}.mt-race-prize>span,.mt-race-prize footer{grid-column:1/-1}.mt-race-prize>strong{grid-row:2/4;font-size:71px}.mt-race-prize>b{align-self:end;font-size:14px}.mt-race-prize p{margin:3px 0;align-self:start}.mt-race-prize footer{padding-top:7px;margin-top:7px}
+.mt-race-rule-grid{grid-template-columns:1fr}.mt-race-rule-grid article{display:grid;grid-template-columns:25px 60px minmax(0,1fr);align-items:center;gap:4px 8px;padding:10px}.mt-race-rule-grid strong{grid-row:1/3;grid-column:2;font-size:23px}.mt-race-rule-grid h3,.mt-race-rule-grid p{grid-column:3;margin:0}.mt-race-rule-grid article>svg{grid-row:1/3}
+.mt-race-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mt-race-stat-grid article:last-child{grid-column:1/-1}
+.mt-race-rules,.mt-race-block,.mt-race-share{padding:15px}.mt-race-standalone{padding:15px}.mt-race-share-actions>*{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.mt-profile-race-trigger::before,.mt-profile-race-medal,.mt-profile-race-dialog[open]{animation:none!important}}
+/* Game HUD: compact invite, animated race podium and expandable standings. */
+.mt-game-greeting{align-items:center}.mt-game-greeting h2{margin:5px 0 0;font-size:clamp(22px,4vw,30px)}.mt-game-greeting .mt-race-kicker{font-size:9px}
+.mt-game-share{padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;align-items:center;background:linear-gradient(135deg,#3b3529,#193440 75%)}
+.mt-game-share h3{grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:0;font-size:15px}.mt-game-share h3 svg{color:#f6b27c}
+.mt-game-share input{font-size:12px;padding:11px;min-width:0}.mt-game-share .mt-race-share-actions{margin:0;flex-wrap:nowrap}.mt-game-share .mt-race-share-actions>*{white-space:nowrap;padding:9px 12px;font-size:12px;min-height:40px}.mt-game-share>p{grid-column:1/-1;margin:0}
+.mt-game-arena{position:relative;min-width:0;border:1px solid #4f757c55;border-radius:20px;background:linear-gradient(180deg,#182e3d,#0c242d);padding:18px;overflow:hidden;animation:mt-game-arrive .35s ease-out both}
+.mt-game-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.mt-game-heading>div:first-child>span{display:flex;align-items:center;gap:6px;font-size:9px;color:#96cec2;letter-spacing:.14em;font-weight:800}.mt-game-heading h3{font-size:21px;margin:4px 0 0}
+.mt-game-own-position{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#ffce85}.mt-game-own-position strong{font-size:25px;line-height:1}.mt-game-own-position small{color:#b7c8ce;font-size:11px}
+.mt-game-podium{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:12px;min-height:230px;padding:23px 8px 0;isolation:isolate;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,#3a786333,transparent 70%);overflow:hidden}
+.mt-game-mountains{position:absolute;inset:auto 0 0;height:54%;z-index:-1;opacity:.65;pointer-events:none}.mt-game-mountains svg{display:block;width:100%;height:100%}.mt-game-podium::after{content:"";position:absolute;inset:auto 0 0;height:22px;background:linear-gradient(90deg,#d6e4d1 50%,transparent 50%) 0 8px/24px 2px repeat-x;z-index:-1;opacity:.22}
+.mt-game-podium-runner{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;flex:1;max-width:155px;min-width:0;padding:0 0 3px;background:none;color:#f5f1e9;cursor:pointer;animation:mt-game-arrive .5s var(--runner-delay,0ms) both}
+.mt-game-runner-name{font-weight:900;font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;letter-spacing:.025em}
+.mt-game-runner-points{font-weight:900;font-size:20px;color:var(--rank-tone);line-height:1.25;font-variant-numeric:tabular-nums}.mt-game-runner-points small{font-size:10px;font-weight:650}
+.mt-game-character{position:relative;display:grid;place-items:center;width:90px;max-width:100%;height:111px;margin:8px 0 0;transition:transform .2s ease;filter:drop-shadow(0 6px 5px #0004)}
+.mt-game-runner-svg{display:block;width:90px;max-width:100%;height:116px;overflow:visible;transform-origin:50% 90%;animation:mt-game-bob 1.8s ease-in-out infinite;animation-delay:var(--runner-delay,0ms)}
+.mt-game-runner-leg-a,.mt-game-runner-leg-b,.mt-game-runner-arm-a,.mt-game-runner-arm-b{transform-box:fill-box;transform-origin:50% 0}
+.mt-game-runner-leg-a,.mt-game-runner-arm-b{animation:mt-game-stride .95s ease-in-out infinite alternate}.mt-game-runner-leg-b,.mt-game-runner-arm-a{animation:mt-game-stride .95s ease-in-out infinite alternate-reverse}
+.mt-game-crown{position:absolute;top:-7px;left:50%;transform:translateX(-50%);color:#ffd780;fill:#ffc66a33;z-index:2;filter:drop-shadow(0 0 5px #ffbf59aa)}
+.mt-game-podium-base{display:grid;place-items:center;width:100%;height:var(--rank-height);min-height:30px;background:linear-gradient(180deg,color-mix(in srgb,var(--rank-tone) 40%,#152d3b),#1c3542);border-top:2px solid var(--rank-tone);border-radius:9px 9px 4px 4px;box-shadow:0 6px 14px #0003;transition:background .2s}
+.mt-game-podium-base>span{font-size:25px;line-height:1;color:var(--rank-tone);font-weight:950}
+.mt-game-podium-runner.mt-game-is-me .mt-game-runner-name{color:#ffce85}.mt-game-podium-runner.mt-game-is-me .mt-game-character{filter:drop-shadow(0 0 13px #f7b56f77)}
+.mt-game-podium-runner.mt-game-is-me .mt-game-podium-base{box-shadow:0 0 18px #f7b56f35,inset 0 0 18px #f7b56f12}
+.mt-game-podium-runner:hover .mt-game-character,.mt-game-podium-runner.mt-game-selected .mt-game-character{transform:translateY(-6px) scale(1.06)}
+.mt-game-podium-runner.mt-game-selected .mt-game-podium-base{outline:2px solid #ffd7a6;outline-offset:-3px}
+.mt-game-count-1{min-height:218px}.mt-game-count-1 .mt-game-podium-runner{max-width:170px}.mt-game-count-2 .mt-game-podium-runner{max-width:155px}
+.mt-game-list{display:grid;gap:5px;margin-top:12px}
+.mt-game-list-row{display:grid;grid-template-columns:35px 35px minmax(0,1fr) auto;align-items:center;gap:9px;padding:5px 10px;border:1px solid #ffffff13;border-radius:10px;background:#142f3c;color:#f5f1e9;text-align:left;min-width:0;cursor:pointer;transition:background .18s}
+.mt-game-list-row:hover,.mt-game-list-row[aria-pressed=true]{background:#23414d}.mt-game-list-row.mt-game-is-me{border-color:#f6b27c80;background:#60432c35}
+.mt-game-list-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.mt-game-list-row strong{white-space:nowrap;color:#f7c18d;font-size:14px}.mt-game-list-row strong small{font-size:10px}
+.mt-game-list-position{font-size:16px;color:#b7d1d8;font-weight:850}.mt-game-runner-small{height:43px;width:35px;animation:none}.mt-game-runner-small g{animation:none}
+.mt-game-expand{display:flex;align-items:center;justify-content:center;gap:5px;color:#f6b27c;font-weight:750;font-size:12px;padding:10px;cursor:pointer}
+.mt-game-player-detail{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;padding:11px 34px 11px 12px;margin-top:12px;background:#27434a;border:1px solid #f6b27c55;border-radius:12px;animation:mt-game-arrive .2s both}
+.mt-game-player-detail>div:first-child{flex:1;min-width:105px;display:flex;flex-direction:column;gap:2px}.mt-game-player-detail>div:first-child b{font-size:13px}.mt-game-player-detail>div:first-child span{font-size:11px;color:#b7d1d8}
+.mt-game-avatar-options{display:flex;gap:5px;flex-wrap:wrap}.mt-game-avatar-options button{position:relative;display:flex;flex-direction:column;align-items:center;min-width:54px;padding:5px 7px;border:1px solid #ffffff25;border-radius:9px;background:#102431;color:#d6e4e7;cursor:pointer}.mt-game-avatar-options button[aria-pressed=true]{border-color:#f7b56f;background:#5b4531}.mt-game-avatar-options button>svg:not(.mt-game-runner-svg){position:absolute;right:3px;top:3px;color:#ffd780}.mt-game-avatar-options small{font-size:9px}
+.mt-game-detail-close{position:absolute;right:8px;top:8px;padding:4px;color:#c9d8dc;cursor:pointer}.mt-game-tie{display:block;margin-top:9px;color:#9eb6bf;font-size:10px}.mt-game-empty{padding:24px 0;text-align:center}
+.mt-game-skeleton{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;min-height:180px;padding:12px;border-radius:16px;background:#193342}.mt-game-skeleton span{border-radius:12px;background:linear-gradient(110deg,#254451 30%,#385864 50%,#254451 70%);background-size:250% 100%;animation:mt-game-shimmer 1.6s linear infinite}
+.mt-game-copied{animation:mt-game-copy .35s ease-out;background:#b6e8c2!important;border-color:#b6e8c2!important}
+.mt-profile-race-dialog .mt-race-content{animation:mt-game-arrive .24s ease-out}.mt-profile-race-dialog .mt-race-content:last-child{padding-bottom:20px}
+.mt-race-rule-grid article{transition:transform .2s,border-color .2s;position:relative;overflow:hidden}.mt-race-rule-grid article:hover{transform:translateY(-3px);border-color:#f59a6066}
+.mt-race-prize>strong{animation:mt-game-prize 3.5s ease-in-out infinite}
+@keyframes mt-game-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mt-game-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes mt-game-stride{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes mt-game-shimmer{to{background-position:-250% 0}}
+@keyframes mt-game-copy{50%{transform:scale(1.045)}}
+@keyframes mt-game-prize{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media(max-width:640px){
+.mt-game-share{grid-template-columns:1fr;padding:12px;gap:8px}.mt-game-share .mt-race-share-actions>*{flex:1}
+.mt-game-arena{padding:12px}.mt-game-heading h3{font-size:18px}.mt-game-own-position strong{font-size:21px}.mt-game-podium{gap:7px;padding:20px 2px 0;min-height:207px}.mt-game-character{width:68px;height:92px}.mt-game-character .mt-game-runner-svg{height:92px;width:68px}.mt-game-runner-name{font-size:10px}.mt-game-runner-points{font-size:17px}.mt-game-podium-base>span{font-size:21px}.mt-game-count-1{min-height:207px}.mt-game-list-row{grid-template-columns:29px 30px minmax(0,1fr) auto;padding:4px 8px;gap:6px}
+}
+@media(prefers-reduced-motion:reduce){.mt-game-arena,.mt-game-podium-runner,.mt-game-runner-svg,.mt-game-runner-svg g,.mt-game-skeleton span,.mt-game-player-detail,.mt-game-copied,.mt-race-prize>strong,.mt-profile-race-dialog .mt-race-content{animation:none!important}.mt-game-character,.mt-game-podium-base,.mt-game-list-row,.mt-race-rule-grid article{transition:none!important}}

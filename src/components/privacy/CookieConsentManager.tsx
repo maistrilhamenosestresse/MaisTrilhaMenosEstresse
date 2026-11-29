@@ -244,7 +244,13 @@ export default function CookieConsentManager({ gaId }: { gaId: string }) {
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [analyticsEnabled, analyticsLoaded, pathname]);
+    void fetch("/api/analytics/page-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: pathname, receiptId: consent?.receiptId }),
+      keepalive: true,
+    });
+  }, [analyticsEnabled, analyticsLoaded, consent?.receiptId, pathname]);
 
   useEffect(() => {
     if (!settingsOpen) return;

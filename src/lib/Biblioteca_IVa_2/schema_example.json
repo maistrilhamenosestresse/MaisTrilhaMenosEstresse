@@ -1,0 +1,20 @@
+{
+  "event": {
+    "message_id": "provider-id",
+    "group_jid": "group-id",
+    "participant_jid": "member-id",
+    "text": "Vou te matar kkkkkk",
+    "reply_to_message_id": null
+  },
+  "classification": {
+    "intent": "ameaca_direta",
+    "risk": "potential",
+    "confidence": null,
+    "requires_human_review": true
+  },
+  "decision": {
+    "action": "human_review",
+    "group_lock": false,
+    "reason": "Ambíguo; falta contexto corroborado."
+  }
+}

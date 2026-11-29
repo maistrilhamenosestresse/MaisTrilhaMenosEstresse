@@ -101,7 +101,8 @@ export async function POST(request: Request) {
     });
   } catch (error: any) {
     console.error('Erro no upload de imagem para AWS:', error);
-    return NextResponse.json({ error: 'Falha ao enviar imagem para AWS' }, { status: 500 });
+    const missing = /Variável de ambiente obrigatória ausente: AWS_/.test(String(error?.message || ''));
+    return NextResponse.json({ error: missing ? 'Configuração de acesso à AWS indisponível no servidor. Confira as variáveis AWS na Vercel e publique novamente.' : 'Falha ao enviar imagem para AWS' }, { status: 500 });
   }
 }
 

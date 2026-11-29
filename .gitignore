@@ -45,6 +45,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.homolog.example
 
 # vercel
 .vercel
@@ -69,3 +70,23 @@ backup_*.json
 client_secret_*.json
 
 .vercel
+
+# Local IVa and homologation artifacts
+**/node_modules/
+**/.next/
+/.tmp/
+/.kokoro-*
+/.restore-next.*
+/.backup-current-destination.txt
+/iva-standalone/**/data/
+/iva-standalone/**/logs/
+/tools/**/results/
+/tools/corrida-homolog/last-report.json
+/tools/corrida-homolog/run-*.json
+/BACKUP_*.txt
+
+# Generated from versioned gzip fixtures
+/src/lib/Biblioteca_IVa_2/base_v1/dialogues.jsonl
+/src/lib/Biblioteca_IVa_2/base_v1/utterances.jsonl
+/src/lib/iva_biblioteca_v1/dialogues.jsonl
+/src/lib/iva_biblioteca_v1/utterances.jsonl

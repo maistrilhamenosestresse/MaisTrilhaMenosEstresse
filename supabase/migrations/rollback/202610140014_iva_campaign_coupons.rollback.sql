@@ -1,0 +1,1 @@
+drop function if exists public.iva_issue_campaign_coupon(uuid,uuid,timestamptz); drop function if exists public.redeem_hidden_trail_coupon(text,uuid[],uuid); drop index if exists public.iva_campaign_coupon_client_unique; alter table public.hidden_trail_claims drop column if exists expires_at,drop column if exists client_id,drop column if exists iva_campaign_id;

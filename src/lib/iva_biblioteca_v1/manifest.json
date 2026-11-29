@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "utterances": 6160,
+  "dialogues": 5200,
+  "intents": 70,
+  "categories": 15,
+  "synthetic": true
+}

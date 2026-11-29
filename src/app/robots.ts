@@ -1,14 +1,5 @@
-/* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
-
-import { MetadataRoute } from 'next'
-
+import type { MetadataRoute } from "next";
+import {SITE,noIndexEnvironment} from "@/lib/seo";
 export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: {
-      userAgent: '*',
-      allow: '/',
-      disallow: ['/admin', '/api/', '/checkout', '/carrinho', '/album/dashboard', '/jogo2d'],
-    },
-    sitemap: 'https://www.maistrilhasmenosestresse.com/sitemap.xml',
-  }
+ return {rules:{userAgent:"*",allow:"/",disallow:["/admin","/api/","/album/dashboard"]},...(noIndexEnvironment?{}:{sitemap:SITE+"/sitemap.xml"})};
 }

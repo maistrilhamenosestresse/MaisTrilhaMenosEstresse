@@ -1,11 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
-import { Metadata } from 'next';
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: 'Sobre Nós - Mais Trilha Menos Estresse',
-  description: 'Conheça como tudo começou. A nossa essência, a nossa comunidade e o nosso amor por conectar pessoas através de trilhas e ecoturismo.',
-};
+export const metadata = publicMetadata("/sobre", "Nossa história | Mais Trilha Menos Estresse", "Conheça a origem do Mais Trilha Menos Estresse, a história da Nívea Maria e das mulheres que iniciaram nossa comunidade de ecoturismo.");
 
 export default function SobreLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

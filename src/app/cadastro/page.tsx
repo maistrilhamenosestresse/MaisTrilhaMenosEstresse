@@ -122,6 +122,7 @@ function CadastroContent() {
     medical_conditions: "",
     photo: null as File | null,
     image_authorization: "sim",
+    whatsapp_marketing_consent: false,
     signature_url: "" // will hold base64 temporarily before upload
   });
 
@@ -206,6 +207,7 @@ function CadastroContent() {
         ...formData,
         signature_url: signatureData,
         accepted_terms: acceptedTerms,
+
       });
       if (validationError) {
         setStep(validationError.step);
@@ -293,8 +295,10 @@ function CadastroContent() {
         health_notes: formattedHealthNotes,
         photo_url: photoUrl,
         image_authorization: formData.image_authorization === "sim",
+        whatsapp_marketing_consent: formData.whatsapp_marketing_consent === true,
         signature_url: signatureUrl,
         accepted_terms: acceptedTerms,
+        corrida_ref: searchParams.get("ref") || undefined,
       };
 
       let registrationResponse: Response;
@@ -361,6 +365,10 @@ function CadastroContent() {
       }
 
       // Se não tiver reserva, vai para o sucesso genérico
+      if (searchParams.get("ref")) {
+        router.push("/corrida/grupo?status="+encodeURIComponent(String(registration.corridaReferral?.reason||"unknown")));
+        return;
+      }
       setIsSuccess(true);
       
     } catch (error: any) {
@@ -447,6 +455,7 @@ function CadastroContent() {
       </header>
 
       <div className="w-full max-w-2xl px-6 relative z-10">
+        {searchParams.get("ref") && <div className="mb-5 rounded-2xl border border-emerald-400/40 bg-emerald-950/70 p-5 text-sm leading-relaxed text-emerald-50"><strong className="block text-base mb-2">Você foi convidado para a Corrida Mais Trilha!</strong>Para sua indicação ser válida, faça seu primeiro cadastro com dados verdadeiros e o número do WhatsApp que utiliza. Ao concluir, você será direcionado ao grupo oficial. <strong>Entrar no grupo é obrigatório para validar os pontos de quem convidou você.</strong> Quem já possui cadastro não gera pontos por indicação.</div>}
         {contractOnboarding ? (
           <div className="mb-4 rounded-2xl border border-orange-300/20 bg-orange-300/10 p-4 text-sm leading-relaxed text-orange-100">
             O e-mail usado para solicitar o link já foi preenchido. Confira o endereço e corrija-o
@@ -523,11 +532,14 @@ function CadastroContent() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-gray-300 mb-2">Telefone / WhatsApp</label>
+                  <label htmlFor="registration-whatsapp" className="block text-sm font-bold text-gray-300 mb-2">Número do WhatsApp</label>
+                  <p className="mb-2 text-xs text-gray-400">Use o mesmo número que entrará no grupo. Ele será comparado para validar as indicações.</p>
                   <div className="relative">
                     <Phone className="absolute left-4 top-4 h-5 w-5 text-gray-500" />
                     <input 
-                      type="text" 
+                      id="registration-whatsapp"
+                      type="tel"
+                      inputMode="tel"
                       required
                       value={formData.phone}
                       onChange={e => setFormData({...formData, phone: formatPhone(e.target.value)})}
@@ -760,6 +772,13 @@ function CadastroContent() {
                       </span>
                     </label>
                   </div>
+                </div>
+
+                <div>
+                  <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <input type="checkbox" checked={formData.whatsapp_marketing_consent === true} onChange={(event) => setFormData({...formData, whatsapp_marketing_consent: event.target.checked})} className="mt-1 h-5 w-5 accent-[#F17B37]" />
+                    <span className="text-sm text-gray-300"><strong className="text-white">Opcional:</strong> autorizo receber ofertas individuais da Mais Trilha pelo WhatsApp informado. Posso cancelar a qualquer momento respondendo <strong>PARAR</strong>. A recusa não impede meu cadastro nem minha participação.</span>
+                  </label>
                 </div>
 
                 <div>

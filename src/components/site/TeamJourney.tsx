@@ -35,6 +35,6 @@ export default function TeamJourney() {
         </Link>
       </div>)}
     </div>
-    <Link className="site-team-journey-button" href="/equipe/nivia-maria">Conhecer equipe <ArrowRight size={18} /></Link>
+    <Link className="site-team-journey-button" href="/equipe/nivia-maria">Conheça a história da Nívea <ArrowRight size={18} /></Link>
   </>;
 }

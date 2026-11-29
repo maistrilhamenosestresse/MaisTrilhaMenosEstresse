@@ -12,7 +12,13 @@ export async function POST(request: Request) {
   if (parsed.response) return parsed.response;
   const code = String(parsed.data.code || "").trim().toUpperCase();
   const agendaIds = [...new Set(parsed.data.agendaIds || [])].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-  if (!/^MT-[A-Z0-9]{8}$/.test(code) || !agendaIds.length) return NextResponse.json({ error: "Código inválido." }, { status: 400 });
+  if (!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code) || !agendaIds.length) return NextResponse.json({ error: "Código inválido." }, { status: 400 });
+  if (!/^MT-[A-Z0-9]{8}$/.test(code)) {
+    const { data: promo, error } = await createSupabaseAdmin().from("sale_coupons").select("*, agendas(title)").eq("code",code).eq("active",true).maybeSingle();
+    if (error || !promo || (promo.expires_at && Date.parse(promo.expires_at)<=Date.now()) || !agendaIds.includes(promo.agenda_id)) return NextResponse.json({error:"Cupom inválido, vencido ou não aplicável."},{status:404});
+    const agenda = Array.isArray(promo.agendas) ? promo.agendas[0] : promo.agendas;
+    return NextResponse.json({valid:true,code,agendaId:promo.agenda_id,trailTitle:agenda?.title || "Aventura",discountPercent:Number(promo.discount_percent)});
+  }
   const { data: claim } = await createSupabaseAdmin().from("hidden_trail_claims")
     .select("claim_code,status,campaign_id,hidden_trail_campaigns(agenda_id,discount_percent,agendas(title))")
     .eq("claim_code", code).maybeSingle();

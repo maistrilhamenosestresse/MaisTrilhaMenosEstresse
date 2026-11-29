@@ -85,7 +85,12 @@ export async function GET(request: Request) {
 
         // WhatsApp de Parabéns
         if (client.phone) {
-          const zapBdayMsg = `Feliz Aniversário, *${client.full_name.split(' ')[0]}*! 🎁🎉\n\nHoje é um dia muito especial! A equipe da *Mais Trilha Menos Estresse* deseja que sua vida seja uma jornada repleta de saúde, paz, alegria e paisagens inesquecíveis!\n\nQue o seu novo ano traga muitas aventuras e momentos incríveis. Esperamos você em nossa próxima trilha para comemorarmos juntos! 🥾⛰️`;
+          const birthdayMessages = [
+            `Feliz aniversário, *${client.full_name.split(' ')[0]}*! 🎉 Que hoje seja leve, bonito e cheio de carinho. A equipe Mais Trilha deseja um novo ciclo com saúde, boas companhias e muitas paisagens para guardar na memória. 🥾`,
+            `Hoje é dia de celebrar você, *${client.full_name.split(' ')[0]}*! 🥳 Que não faltem motivos para sorrir, caminhos especiais e aquela vontade boa de viver novas aventuras. Receba nosso abraço da Mais Trilha. 💚`,
+            `Parabéns, *${client.full_name.split(' ')[0]}*! 🎂 Desejamos um ano com tranquilidade, energia e experiências que façam bem de verdade. Quando vier a próxima trilha, a gente comemora junto. 🌿`,
+          ];
+          const zapBdayMsg = birthdayMessages[client.full_name.length % birthdayMessages.length];
           
           if (process.env.BIRTHDAY_IMAGE_URL) {
             await sendWhatsAppImage(client.phone, process.env.BIRTHDAY_IMAGE_URL, zapBdayMsg);

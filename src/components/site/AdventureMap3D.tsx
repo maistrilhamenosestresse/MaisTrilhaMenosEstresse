@@ -166,7 +166,7 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     if (!activated) return;
     const previousAuthFailure = window.gm_authFailure;
     const handleGoogleAuthFailure = () => {
-      setError("O Google recusou a chave do mapa para este domínio. Autorize teste-9313.vercel.app nas restrições da chave no Google Cloud.");
+      setError("O Google recusou a chave do mapa para este domínio. Autorize www.maistrilhasmenosestresse.com nas restrições da chave no Google Cloud.");
     };
     window.gm_authFailure = handleGoogleAuthFailure;
     return () => {
@@ -179,13 +179,18 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
     let active = true;
     setLoadingData(true);
     setError("");
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    fetch(`/api/trails/map?ids=${encodeURIComponent(adventureKey)}`, { signal: controller.signal, cache: "no-store" })
+    const timeout = window.setTimeout(() => {
+      if (!active) return;
+      active = false;
+      setError("A consulta do percurso demorou mais que o esperado.");
+      setLoadingData(false);
+    }, 15_000);
+    fetch(`/api/trails/map?ids=${encodeURIComponent(adventureKey)}`, { cache: "no-store" })
       .then(async (response) => {
         if (!active) return;
-        window.clearTimeout(timeout);
         const result = await response.json().catch(() => ({}));
+        if (!active) return;
+        window.clearTimeout(timeout);
         if (!response.ok) {
           setError("Não foi possível consultar o percurso agora.");
           setLoadingData(false);
@@ -200,8 +205,14 @@ export default function AdventureMap3D({ adventures, compact = false }: { advent
         setRoutes(available);
         setSelectedId((current) => available.some((route) => route.id === current) ? current : available[0]?.id || "");
         setLoadingData(false);
-      });
-    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError("Não foi possível consultar o percurso agora.");
+        setLoadingData(false);
+      })
+      .finally(() => window.clearTimeout(timeout));
+    return () => { active = false; window.clearTimeout(timeout); };
   }, [activated, adventureKey, adventures]);
 
   useEffect(() => {

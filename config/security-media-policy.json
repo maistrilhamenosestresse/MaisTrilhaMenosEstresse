@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "rules": [
+    { "prefix": "public/assets/FOTO-DA-EQUIPE/", "classification": "blocked_privacy_review", "severity": "failure", "evidence": "Pessoas identificáveis; consentimento individual e finalidade pública ainda não documentados." },
+    { "prefix": "public/assets/Figurinhas-Ia/", "classification": "pending_consent", "severity": "warning", "evidence": "Catálogo funcional da IVa; origem conhecida no projeto, mas autorização de imagem e uso no WhatsApp precisa ser registrada." },
+    { "prefix": "public/game/", "classification": "project_game_asset", "severity": "warning", "evidence": "Asset carregado pelo jogo; revisar licença, atribuição e tamanho antes da produção." },
+    { "prefix": "public/game2d/", "classification": "project_game_asset", "severity": "warning", "evidence": "Asset carregado pelo jogo 2D; revisar licença, atribuição e tamanho antes da produção." },
+    { "prefix": "src/app/jogo2d/", "classification": "project_game_source_asset", "severity": "warning", "evidence": "Prancha-fonte do jogo; não é upload de usuário, porém falta manifesto de proveniência/licença." },
+    { "prefix": "public/assets/imagejogo/", "classification": "project_game_asset", "severity": "warning", "evidence": "Asset do jogo; falta confirmação documental de licença/atribuição." },
+    { "prefix": "public/assets/", "classification": "editorial_asset_pending_review", "severity": "warning", "evidence": "Asset editorial do projeto; revisar origem, licença, consentimento e necessidade de exposição pública." }
+  ]
+}

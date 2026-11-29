@@ -1,0 +1,11 @@
+create role anon; create role authenticated; create role service_role;
+create table clients(id uuid primary key default gen_random_uuid(), full_name text, phone text, email text unique, cpf text unique, rg text, birth_date date, emergency_contact_name text, emergency_contact_phone text, health_notes text, photo_url text, image_authorization boolean, signature_url text, accepted_terms_at timestamptz);
+create table agendas(id uuid primary key default gen_random_uuid(), title text, date date, max_capacity int, price numeric);
+create table reservas(id uuid primary key default gen_random_uuid(),client_id uuid,agenda_id uuid,checkout_owner_id uuid,checkout_batch_id uuid,status_pagamento text,valor_original numeric,valor_pago numeric,metodo_pagamento text,nsu_transacao text,checkout_claimed_at timestamptz,created_at timestamptz not null default now());
+create table ai_group_participants(group_jid text not null,participant_jid text not null,display_name text,first_seen_at timestamptz default now(),last_seen_at timestamptz default now(),message_count bigint default 0,reaction_count bigint default 0,last_message_excerpt text,metadata jsonb default '{}'::jsonb,primary key(group_jid,participant_jid));
+create table ai_operational_events(id uuid primary key default gen_random_uuid(),source text,event_type text,external_id text,actor_id text,actor_name text,content text,metadata jsonb default '{}'::jsonb,occurred_at timestamptz default now());
+create table whatsapp_client_identities(client_id uuid,whatsapp_jid text,verified_at timestamptz);
+create table whatsapp_conversations(id uuid primary key,participant_jid text,group_jid text);
+create table iva_commercial_consents(client_id uuid primary key,whatsapp_marketing boolean,source text,evidence_id text,consented_at timestamptz,revoked_at timestamptz,updated_at timestamptz);
+create table notificacoes(id uuid primary key default gen_random_uuid(),tipo text,titulo text,reserva_id uuid,mensagem text,lida boolean);
+create table infinitepay_checkouts(id uuid primary key default gen_random_uuid(),order_nsu text unique,reference text,status text,expected_amount_cents int,transaction_nsu text,invoice_slug text,last_payload jsonb,updated_at timestamptz,capture_method text,paid_amount_cents int,installments int,receipt_url text,paid_at timestamptz);

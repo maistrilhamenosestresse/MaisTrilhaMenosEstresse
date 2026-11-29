@@ -25,6 +25,8 @@ export default function OlharesPage() {
   const [filmOpen, setFilmOpen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [phrase, setPhrase] = useState(0);
+  const [needsPlay, setNeedsPlay] = useState(false);
+  const [filmError, setFilmError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const { scrollYProgress } = useScroll();
   const heroY = useTransform(scrollYProgress, [0, .28], [0, 120]);
@@ -39,6 +41,22 @@ export default function OlharesPage() {
       window.removeEventListener("keydown", closeOnEscape);
     };
   }, [filmOpen]);
+
+  useEffect(() => {
+    if (!filmOpen) return;
+    const video = videoRef.current;
+    if (!video) return;
+    let active = true;
+    video.play().catch(() => { if (active) setNeedsPlay(true); });
+    return () => { active = false; video.pause(); };
+  }, [filmOpen]);
+
+  function resumeFilm() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (filmError) { setFilmError(false); video.load(); }
+    video.play().then(() => setNeedsPlay(false)).catch(() => setNeedsPlay(true));
+  }
 
   function updateFilmPhrase() {
     const video = videoRef.current;
@@ -57,7 +75,7 @@ export default function OlharesPage() {
         <p><Camera /> UM FILME FEITO DE GENTE REAL</p>
         <h1>A vocês,<br /><em>que trilham.</em></h1>
         <span>Nenhuma paisagem seria a mesma sem o olhar de quem a contempla. Esta é uma homenagem profunda àqueles que entregam seus passos, suas risadas e seus olhares para construir o que chamamos de Mais Trilha.</span>
-        <button type="button" className="olhares-watch" onClick={() => { setPhrase(0); setFilmOpen(true); }}><Play /> Assistir à história</button>
+        <button type="button" className="olhares-watch" onClick={() => { setPhrase(0); setNeedsPlay(false); setFilmError(false); setFilmOpen(true); }}><Play /> Assistir à história</button>
       </motion.div>
       <div className="olhares-frame-count" aria-hidden="true"><b>01</b><i /><span>05</span></div>
     </section>
@@ -67,7 +85,10 @@ export default function OlharesPage() {
         <motion.div className="olhares-film-curtain olhares-film-curtain-top" initial={{ y: 0 }} animate={{ y: "-102%" }} transition={{ duration: 1.15, delay: .65, ease: [.76, 0, .24, 1] }} />
         <motion.div className="olhares-film-curtain olhares-film-curtain-bottom" initial={{ y: 0 }} animate={{ y: "102%" }} transition={{ duration: 1.15, delay: .65, ease: [.76, 0, .24, 1] }} />
         <motion.p className="olhares-film-presents" initial={{ opacity: 0, letterSpacing: ".6em" }} animate={{ opacity: [0, 1, 1, 0], letterSpacing: ".32em" }} transition={{ duration: 1.7, times: [0, .2, .65, 1] }}>MAIS TRILHA APRESENTA</motion.p>
-        <video ref={videoRef} className="olhares-film-video" src="/assets/FOTO-DA-EQUIPE/30%20de%20setembro%20de%202026.mp4" autoPlay playsInline muted={muted} onTimeUpdate={updateFilmPhrase} onEnded={() => setFilmOpen(false)} />
+        <video ref={videoRef} className="olhares-film-video" src="https://maistrilha-menosestresse.s3.us-east-2.amazonaws.com/legacy-media/assets/olhares/filme-2026-09-30.mp4" autoPlay playsInline preload="metadata" muted={muted} onPlaying={() => { setNeedsPlay(false); setFilmError(false); }} onError={() => { setFilmError(true); setNeedsPlay(true); }} onTimeUpdate={updateFilmPhrase} onEnded={() => setFilmOpen(false)} />
+        {(needsPlay || filmError) && <div role="status" style={{ position: "absolute", inset: 0, zIndex: 30, display: "grid", placeItems: "center", pointerEvents: "none" }}>
+          <button type="button" className="olhares-watch" style={{ pointerEvents: "auto", background: "#0b1c2b", color: "#fff", border: "1px solid #ff995c", borderRadius: 999, padding: "14px 22px" }} onClick={resumeFilm}><Play /> {filmError ? "Tentar reproduzir novamente" : "Reproduzir filme"}</button>
+        </div>}
         <div className="olhares-film-vignette" />
         <div className="olhares-film-grain" aria-hidden="true" />
         <AnimatePresence mode="wait">

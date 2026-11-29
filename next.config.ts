@@ -85,7 +85,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
-  allowedDevOrigins: ['192.168.1.25'],
+  allowedDevOrigins: ['127.0.0.1', 'localhost', '192.168.1.25'],
   outputFileTracingIncludes: {
     '/api/inea/saco-bravo/*': ['./src/assets/contracts/inea-saco-bravo-anexo-ii.pdf'],
   },
@@ -104,8 +104,10 @@ const nextConfig: NextConfig = {
       {
         // Aplica os cabeçalhos corporativos de segurança em todas as rotas do site
         source: '/(.*)',
-        headers: securityHeaders,
+        headers: [...securityHeaders, ...((process.env.SEO_NOINDEX === 'true' || process.env.VERCEL_ENV === 'preview' || [process.env.VERCEL_URL,process.env.VERCEL_PROJECT_PRODUCTION_URL].some(v=>/teste-9313/.test(v||''))) ? [{key:'X-Robots-Tag',value:'noindex, follow'}] : [])],
       },
+      {source: '/:path(login|cadastro|perfil|checkout|carrinho|pagamento|sucesso|contratos|inea|termo|cupom|jogo2d|bio|bolao|admin)/:rest*', headers:[{key:'X-Robots-Tag',value:'noindex, follow'}]},
+      {source: '/corrida/:path*', headers:[{key:'X-Robots-Tag',value:'noindex, follow'}]},
       // These routes host the optional Google Maps 3D experience. This entry
       // comes after the global rule so its narrowly-scoped CSP takes priority.
       {

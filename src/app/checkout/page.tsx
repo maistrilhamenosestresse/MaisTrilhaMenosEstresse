@@ -23,7 +23,7 @@ function CheckoutAuthContent() {
   const cartNetTotal = Math.max(0, cartGrossTotal - couponDiscount);
   const [acceptedCancellation, setAcceptedCancellation] = useState(false);
   
-  const [step, setStep] = useState<'email' | 'otp' | 'cart' | 'edit' | 'payment' | 'success'>('email');
+  const [step, setStep] = useState<'email' | 'otp' | 'cart' | 'edit' | 'success'>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -166,7 +166,9 @@ function CheckoutAuthContent() {
     setIsLoading(false);
   };
 
-  const processPayment = async () => {
+  const [niviCheckoutOption,setNiviCheckoutOption]=useState(false);
+  useEffect(()=>{setNiviCheckoutOption(["www.maistrilhasmenosestresse.com","maistrilhasmenosestresse.com"].includes(window.location.hostname));},[]);
+  const processPayment = async (whatsappCard = false) => {
     setIsLoading(true);
     try {
       const resReserva = await fetch('/api/create-reserva', {
@@ -190,6 +192,7 @@ function CheckoutAuthContent() {
           reserva_ids: reservaIds,
           payment_method: 'INFINITEPAY',
           coupon_code: coupon?.code || undefined,
+          whatsapp_payment_card: whatsappCard,
         })
       });
 
@@ -238,8 +241,8 @@ function CheckoutAuthContent() {
         <header className="site-checkout-header mb-10"><div><p className="site-eyebrow">Sua reserva</p><h1>Falta pouco para a sua aventura.</h1><p className="site-description">Preencha as informações para garantir sua experiência.</p></div><p className="site-checkout-note" aria-hidden="true">Mais um passo<br />e a trilha começa.<i /></p></header>
         <div className="site-checkout-grid">
         <div className="min-w-0">
-        <ol className="site-steps" aria-label="Etapas da reserva">{['Identificação', 'Participantes', 'Pagamento'].map((label, index) => {
-          const current = step === 'email' || step === 'otp' ? 0 : step === 'cart' || step === 'edit' ? 1 : 2;
+        <ol className="site-steps" aria-label="Etapas da reserva">{['Identificação', 'Resumo e pagamento'].map((label, index) => {
+          const current = step === 'email' || step === 'otp' ? 0 : 1;
           return <li key={label} aria-current={current === index ? 'step' : undefined}><span>{index + 1}</span>{label}</li>;
         })}</ol>
         <AnimatePresence mode="wait">
@@ -281,7 +284,7 @@ function CheckoutAuthContent() {
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-8 mt-4">
-                <div className="w-16 h-16 bg-[#25D366]/10 text-[#25D366] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#25D366]/20"><KeyRound className="h-7 w-7" /></div>
+                <div className="w-16 h-16 bg-[#25D366]/10 text-[#132431] rounded-full flex items-center justify-center mx-auto mb-4 border border-[#25D366]/20"><KeyRound className="h-7 w-7" /></div>
                 <h1 className="text-2xl font-bold mb-2">Código Enviado!</h1>
                 <p className="text-[#53615D] text-sm">Enviamos um código para o e-mail <strong>{email}</strong>.</p>
               </div>
@@ -301,8 +304,8 @@ function CheckoutAuthContent() {
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div className="text-center mb-6 mt-4">
-                <h1 className="text-2xl font-bold mb-1">Confirme seus dados</h1>
-                <p className="text-[#53615D] text-sm">Verifique tudo antes de pagar, {clientData?.full_name?.split(' ')[0] || 'Aventureiro'}!</p>
+                <h1 className="text-2xl font-bold mb-1">Sua reserva</h1>
+                <p className="text-[#53615D] text-sm">Tudo pronto para reservar, {clientData?.full_name?.split(' ')[0] || 'Aventureiro'}!</p>
               </div>
 
               <div className="bg-[#F4F1E9]/50 border border-[#DEDCD4] p-4 rounded-2xl mb-6 flex items-center justify-between">
@@ -327,89 +330,32 @@ function CheckoutAuthContent() {
                 <button onClick={openEdit} className="text-xs text-[#F17B37] hover:underline font-bold bg-white px-3 py-2 rounded-xl border border-[#DEDCD4]">Editar</button>
               </div>
 
-              <div className="flex justify-between items-center mb-4 text-[#53615D] text-sm">
-                <span>Subtotal ({items.length} itens)</span>
-                <span>R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              </div>
-              
-              <div className="border-t border-[#DEDCD4] my-4"></div>
-
               <div className="flex justify-between items-center mb-6">
                 <span className="font-bold text-[#53615D]">
-                  Total (Pix ou cartão)
+                  Total da reserva
                 </span>
-                <span className="text-2xl font-black text-[#25D366]">
+                <span className="text-2xl font-black text-[#132431]">
                   R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
-              <button onClick={() => {
-                if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) {
-                  alert("Para gerar a cobrança, é obrigatório ter um CPF válido. Clique em 'Editar' e adicione seu CPF.");
-                  openEdit();
-                  return;
-                }
-                setStep('payment');
-              }} className="w-full bg-[#F47C2C] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-sm">
-                Avançar para Pagamento <ArrowRight className="h-5 w-5" />
-              </button>
+              <div className="site-fast-payment">
+                <div className="site-fast-methods"><QrCode size={21}/><CreditCard size={21}/><strong>{acceptedLegacyMethods.includes('PIX') ? 'Pix' : ''}{acceptedLegacyMethods.length > 1 ? ' ou ' : ''}{acceptedLegacyMethods.includes('CREDIT_CARD') ? 'Cartão' : ''}</strong></div>
+                <p className="text-sm text-[#53615D]">Escolha a forma de pagamento e consulte o parcelamento na InfinitePay.</p>
+                {!infinitePayAccepted && <p role="alert">Revise as formas de pagamento no carrinho.</p>}
+                <Link href="/carrinho" className="site-fast-edit">Editar reserva ou aplicar cupom</Link>
+                <div className="site-fast-action"><CancellationAcceptance checked={acceptedCancellation} onChange={setAcceptedCancellation} compact /><button onClick={() => {
+                  if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
+                  if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
+                  void processPayment();
+                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continuar para pagamento <ArrowRight className="h-5 w-5" /></>}</button>{niviCheckoutOption ? (<button onClick={() => {
+                  if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
+                  if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
+                  void processPayment(true);
+                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full mt-2 border border-[#132431] bg-white text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Receber cobrança no WhatsApp <ArrowRight className="h-5 w-5" /></>}</button>) : null}<p className="text-center text-xs text-[#53615D] mt-2">Pagamento seguro via InfinitePay</p></div>
+              </div>
             </motion.div>
           )}
-
-          {/* Payment Method Step */}
-          {step === 'payment' && (
-            <motion.div key="payment" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full">
-              <button type="button" onClick={() => setStep('cart')} className="absolute top-6 left-6 text-[#53615D] hover:text-[#132431] transition">
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-              <div className="text-center mb-6 mt-4">
-                <h1 className="text-2xl font-bold mb-1">Pagamento Seguro</h1>
-                <p className="text-[#53615D] text-sm">Continue pelo ambiente protegido da InfinitePay.</p>
-              </div>
-
-              <div className="mb-6 grid grid-cols-1 gap-3">
-                {infinitePayAccepted ? (
-                  <div className="p-4 rounded-2xl border border-white/20 bg-[#0B2540] flex flex-col items-center gap-2 text-white shadow-sm">
-                    <span className="flex items-center gap-2">
-                      <QrCode className="w-6 h-6" />
-                      <CreditCard className="w-6 h-6" />
-                    </span>
-                    <span className="text-xs font-bold">Pix ou cartão</span>
-                    <span className="text-[10px] opacity-70">InfinitePay · cartão em até 12x</span>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 text-center text-sm font-bold text-[#775523]">
-                    Uma das trilhas do carrinho não aceita Pix ou cartão. Volte ao carrinho e revise a seleção.
-                  </div>
-                )}
-              </div>
-
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mb-6">
-                <div className="bg-white p-4 rounded-xl border border-[#DEDCD4] flex items-center justify-between">
-                  <span className="text-sm text-[#132431]">Total da cobrança:</span>
-                  <span className="font-bold text-[#132431] text-lg">
-                    R$ {cartNetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-                <p className="text-[11px] text-[#53615D] mt-2">
-                  Você escolherá Pix ou cartão no checkout seguro da InfinitePay.
-                </p>
-              </motion.div>
-
-              <div className="mb-4">
-                <CancellationAcceptance
-                  checked={acceptedCancellation}
-                  onChange={setAcceptedCancellation}
-                  dark
-                />
-              </div>
-
-              <button onClick={processPayment} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition shadow-[0_0_20px_rgba(241,123,55,0.3)] disabled:opacity-50">
-                {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="h-5 w-5" /> Finalizar Pedido</>}
-              </button>
-            </motion.div>
-          )}
-
           {/* Pagamento integral feito com benefícios internos. */}
           {step === 'success' && paymentResult && (
             <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full text-center">

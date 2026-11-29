@@ -10,7 +10,11 @@ export async function GET(request: NextRequest) {
   const token_hash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/admin'
+  const requested = searchParams.get('next') ?? '/admin'
+  let destination: URL
+  try { destination = new URL(requested, request.url) } catch { destination = new URL('/perfil', request.url) }
+  const next = requested.startsWith('/') && destination.origin === new URL(request.url).origin ? destination.pathname + destination.search : '/perfil'
+  const customer = next === '/perfil' || next.startsWith('/corrida/')
 
   const supabase = await createClient()
 
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest) {
     if (!error) {
       return NextResponse.redirect(new URL(next, request.url))
     } else {
-      console.error("Erro na troca de código PKCE:", error)
+      console.error("Erro na troca de código PKCE:", error.code)
     }
   }
 
@@ -33,10 +37,10 @@ export async function GET(request: NextRequest) {
     if (!error) {
       return NextResponse.redirect(new URL(next, request.url))
     } else {
-      console.error("Erro na verificação de OTP/Token:", error)
+      console.error("Erro na verificação de OTP/Token:", error.code)
     }
   }
 
   // Se chegou aqui, nenhum dos métodos funcionou
-  return NextResponse.redirect(new URL('/login?error=Invalid_Token', request.url))
+  return NextResponse.redirect(new URL(customer ? '/corrida/entrar?acesso=conta&erro=token' : '/login?error=Invalid_Token', request.url))
 }
