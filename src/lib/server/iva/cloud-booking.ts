@@ -8,6 +8,7 @@ import { requireServerEnv } from "@/lib/server/env";
 import { validateRegistrationInput } from "@/lib/registration-validation";
 import { RESPONSIBILITY_CONTRACT_VERSION, INSURANCE_CONTRACT_VERSION } from "@/lib/contracts";
 import { executeTrailCheckout } from "@/lib/server/trail-checkout";
+import { createRecurringCharge, today, uuid } from "@/lib/server/recurring-payments";
 import { sendCloudCheckoutCard, cloudPurchaseTarget } from "./cloud-purchase";
 import { normalizeCustomerText, resolveGuideContact, isPublicCatalogQuestion } from "./customer-entry";
 import { todayBR, isIndexableAdventure } from "@/lib/server/public-seo-agendas";
@@ -20,7 +21,7 @@ const website="https://www.maistrilhasmenosestresse.com";
 const terms="https://www.maistrilhasmenosestresse.com/termos-de-uso";
 type Option={id:string;title:string};
 type Reply={text:string;ui?:{kind:"buttons";rows:Option[]}|{kind:"link";title:string;url:string};context?:Record<string,unknown>;restricted?:boolean};
-type Booking={id:string;from:string;agendaId:string;quantity:number;amountCents:number;title:string;date:string;stage:"account"|"email"|"otp"|"confirm"|"paid_link";clientId?:string;authId?:string;emailProof?:string;otpHash?:string;otpExpires?:number;attempts?:number;verifiedUntil?:number;orderNsu?:string;redirectUrl?:string};
+type Booking={id:string;from:string;agendaId:string;quantity:number;amountCents:number;title:string;date:string;stage:"account"|"email"|"otp"|"confirm"|"monthly_select"|"monthly_confirm"|"paid_link";monthlyCount?:number;monthlyDay?:string;monthlyDeadline?:string;monthlyPlanId?:string;monthlyFirstId?:string;clientId?:string;authId?:string;emailProof?:string;otpHash?:string;otpExpires?:number;attempts?:number;verifiedUntil?:number;orderNsu?:string;redirectUrl?:string};
 type Client={id:string;auth_user_id:string;email:string;phone:string;full_name:string;accepted_terms_at?:string;signature_url?:string;[key:string]:unknown};
 const mac=(s:string)=>createHmac("sha256",requireServerEnv("RATE_LIMIT_SECRET")).update("nivi-customer-booking:v1:"+s).digest("hex");
 const senderKey=(from:string)=>mac("sender:"+normalize(from));
@@ -152,19 +153,42 @@ async function eligible(c:Client){
  if(error)return false;
  return [["responsibility",RESPONSIBILITY_CONTRACT_VERSION],["insurance",INSURANCE_CONTRACT_VERSION]].every(([type,version])=>data?.some(r=>r.contract_type===type&&r.version===version&&r.signed_at&&r.document_hash));
 }
-function summary(s:Booking):Reply{
- return buttons("Identidade confirmada! 🧡\n\n🥾 *"+s.title+"*\n📅 "+dateBR(s.date)+"\n👤 1 participante\n💰 Valor base: *"+money(s.amountCents)+"*\n\nLeia os termos e a política de cancelamento: "+terms+"\nCustos comprovados e não recuperáveis podem ser retidos, respeitados seus direitos. As condições finais de Pix e cartão são exibidas na InfinitePay.\n\nAo escolher Aceitar e pagar, você confirma a contratação e o aceite.",[{id:"meta_book_pay",title:"Aceitar e pagar"},cancel]);
+function monthlyDue(day:string,offset:number){
+ const [y,m,d]=day.slice(0,10).split("-").map(Number);const start=new Date(Date.UTC(y,m-1+offset,1));const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0));start.setUTCDate(Math.min(d,end.getUTCDate()));return start.toISOString().slice(0,10);
 }
-async function checkout(s:Booking,messageId:string):Promise<Reply>{
+function monthlyQuote(s:Booking,date:string){const day=today();const deadline=monthlyDue(date,-1);let max=0;while(max<60&&monthlyDue(day,max)<=deadline&&(max+1)*100<=s.amountCents)max++;return {day,deadline,max};}
+async function summary(s:Booking):Promise<Reply>{
+ const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
+ const available=a?.monthly_pix_enabled===true&&Math.round(Number(a.price)*100)===s.amountCents&&monthlyQuote(s,a.date).max>=2;
+
+ return buttons("Identidade confirmada! 🧡\n\n🥾 *"+s.title+"*\n📅 "+dateBR(s.date)+"\n👤 1 participante\n💰 Valor base: *"+money(s.amountCents)+"*\n\nLeia os termos e a política de cancelamento: "+terms+"\nCustos comprovados e não recuperáveis podem ser retidos, respeitados seus direitos. As condições finais de Pix e cartão são exibidas na InfinitePay.\n\nAo escolher Aceitar e pagar, você confirma a contratação e o aceite.",[{id:"meta_book_pay",title:"Aceitar e pagar"},...(available?[{id:"meta_book_monthly",title:"Pix parcelado"}]:[]),cancel]);
+}
+async function monthlySelection(s:Booking):Promise<Reply>{
+ if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s))return buttons("Confirme sua identidade novamente.",[{id:"meta_book_retry",title:"Novo código"},cancel]);
+ const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
+ if(!a?.monthly_pix_enabled||Math.round(Number(a.price)*100)!==s.amountCents){s.stage="confirm";await save(s);return summary(s);}
+ const q=monthlyQuote(s,a.date);if(q.max<2){s.stage="confirm";await save(s);return summary(s);}
+ s.stage="monthly_select";s.monthlyDay=q.day;s.monthlyDeadline=q.deadline;await save(s);
+ return {text:"Pix parcelado mensal: escolha de 2 a "+q.max+" parcelas. Digite apenas a quantidade. Primeira parcela hoje; quitação até "+dateBR(q.deadline)+".",restricted:true};
+}
+async function monthlyConfirm(s:Booking,count:number):Promise<Reply>{
+ const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
+ if(!a?.monthly_pix_enabled||Math.round(Number(a.price)*100)!==s.amountCents||count<2||count>monthlyQuote(s,a.date).max||!Number.isInteger(count))return monthlySelection(s);
+ const q=monthlyQuote(s,a.date);s.monthlyCount=count;s.monthlyDay=q.day;s.monthlyDeadline=q.deadline;s.stage="monthly_confirm";await save(s);
+ const amounts=Array.from({length:count},(_,i)=>`${i+1}ª: ${dateBR(monthlyDue(q.day,i))} — ${money(Math.floor(s.amountCents/count)+(i<s.amountCents%count?1:0))}`);
+ return buttons("🥾 "+s.title+"\nTotal: "+money(s.amountCents)+"\n"+amounts.join("\n")+"\nQuitação até "+dateBR(q.deadline)+". A primeira cobrança é gerada agora. A confirmação financeira integral ocorre após quitação. Custos comprovados, proporcionais e não recuperáveis poderão ser descontados em caso de desistência, respeitados seus direitos, inclusive arrependimento quando aplicável. Atrasos podem levar à revisão da reserva mediante aviso prévio. Termos: "+terms+"\nA cobrança usa o checkout InfinitePay, que pode oferecer cartão com taxas exibidas antes de pagar.",[{id:"meta_book_monthly_pay",title:"Aceitar parcelas"},cancel]);
+}
+async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>{
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now())return buttons("Sua autenticação expirou. Vamos confirmar de novo?",[{id:"meta_book_retry",title:"Novo código"},cancel]);
  const c=await accountById(s);
  if(!c||!await eligible(c)){await clear(s.from);return link("Precisamos regularizar seu cadastro ou contratos antes de reservar.","Regularizar cadastro",website+"/perfil");}
  if(s.quantity!==1){await clear(s.from);return link("Sua identidade está confirmada. Para registrar os acompanhantes e os dados do seguro, complete o carrinho seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
  const db=createSupabaseAdmin();
- const {data:a,error:ae}=await db.from("agendas").select("id,title,date,price,accepted_payment_methods").eq("id",s.agendaId).gte("date",todayBR()).maybeSingle();
+ const {data:a,error:ae}=await db.from("agendas").select("id,title,date,price,accepted_payment_methods,monthly_pix_enabled").eq("id",s.agendaId).gte("date",todayBR()).maybeSingle();
  if(ae||!a||(process.env.NIVI_META_PUBLIC_ENABLED==="true"&&!isIndexableAdventure(a))||Math.round(Number(a.price)*100)!==s.amountCents){await clear(s.from);return {text:"A aventura ou o valor mudou. Escolha novamente antes de pagar.",restricted:true};}
  const methods=Array.isArray(a.accepted_payment_methods)&&a.accepted_payment_methods.length?a.accepted_payment_methods:["PIX"];
- if(!methods.some((m:string)=>["PIX","CREDIT_CARD"].includes(m)))return {text:"Essa aventura não está habilitada para pagamento pela InfinitePay. Fale com um guia.",restricted:true};
+ if(monthly){const q=monthlyQuote(s,a.date);if(!a.monthly_pix_enabled||!s.monthlyCount||s.monthlyCount<2||s.monthlyCount>q.max||s.monthlyDay!==q.day||s.monthlyDeadline!==q.deadline)return monthlySelection(s);}
+ if(!monthly&&!methods.some((m:string)=>["PIX","CREDIT_CARD"].includes(m)))return {text:"Essa aventura não está habilitada para pagamento pela InfinitePay. Fale com um guia.",restricted:true};
  const {data:ids,error}=await db.rpc("create_pending_reservation_batch",{p_owner_id:c.id,p_batch_id:s.id,p_entries:[{agenda_id:s.agendaId,client_ids:[c.id]}]});
  if(error||!Array.isArray(ids)||ids.length!==1)return {text:"Não consegui reservar a vaga. Ela pode estar ocupada ou já reservada. Consulte a equipe.",restricted:true};
  const {data:reservation,error:re}=await db.from("reservas").select("id,checkout_batch_id,checkout_owner_id,client_id,agenda_id,status_pagamento,purchase_channel").eq("id",ids[0]).maybeSingle();
@@ -178,6 +202,13 @@ async function checkout(s:Booking,messageId:string):Promise<Reply>{
  const {data:dest,error:de}=await db.from("nivi_meta_booking_receipts_test").upsert({batch_id:reservation.checkout_batch_id,client_id:c.id,ciphertext},{onConflict:"batch_id",ignoreDuplicates:true}).select("batch_id").maybeSingle();
  if(de)throw Error("booking_receipt");
  if(!dest){const {data:old,error:oe}=await db.from("nivi_meta_booking_receipts_test").select("ciphertext").eq("batch_id",reservation.checkout_batch_id).eq("client_id",c.id).maybeSingle();if(oe||!old||JSON.parse(decryptAssistantContent(old.ciphertext)).phone!==s.from)return {text:"Este pedido já está vinculado a outro atendimento. Consulte a equipe.",restricted:true};}
+ if(monthly){
+  const {data:plan,error:pe}=await db.rpc("trail_create_monthly_plan",{p_owner:c.id,p_ids:[reservation.id],p_count:s.monthlyCount,p_day:s.monthlyDay,p_total:s.amountCents,p_deadline:s.monthlyDeadline,p_terms:"monthly-trail-v1",p_channel:"whatsapp",p_reminders:false});
+  if(pe||!uuid(plan?.planId))return buttons("Não consegui preparar o parcelamento. Consulte a equipe antes de tentar outra forma de pagamento.",[cancel]);
+  if(!uuid(plan.firstId))return {text:"O plano já existe. Consulte Meus boletos para acompanhar as parcelas.",restricted:true};
+  s.monthlyPlanId=plan.planId;s.monthlyFirstId=plan.firstId;await save(s);
+  try{const charge=await createRecurringCharge(c.id,plan.planId,[plan.firstId]);s.redirectUrl=charge.url;s.stage="paid_link";await save(s);return link("Seu plano mensal foi criado. Pague a primeira parcela pelo link abaixo. As demais estão em Meus boletos no perfil ou na Nivi.","Pagar 1ª parcela",charge.url);}catch{return {text:"Seu plano já foi registrado. Consulte Meus boletos para retomar a primeira cobrança sem duplicar o pedido.",restricted:true};}
+ }
  const response=await executeTrailCheckout(c,{reserva_ids:[reservation.id],payment_method:"INFINITEPAY",checkout_source:"site"},s.amountCents);
  const result=await response.json() as {success?:boolean;orderNsu?:string;redirectUrl?:string;netAmount?:number};
  if(!response.ok||!result.success||!result.orderNsu||!result.redirectUrl)return buttons("Não consegui preparar o pagamento agora. Você pode tentar novamente sem criar outra cobrança.",[{id:"meta_book_pay",title:"Tentar novamente"},cancel]);
@@ -227,8 +258,11 @@ export async function handleDirectBooking(from:string,text:string,messageId:stri
   if(s.quantity!==1){await clear(from);return link("Identidade confirmada! Para os acompanhantes, precisamos dos dados de cada participante para o seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
   return summary(s);
  }
- if(s.stage==="confirm"){if(t==="meta_book_pay"||/^(?:aceito e quero pagar|aceitar e pagar|li e aceito)$/.test(t))return checkout(s,messageId);return summary(s);}
+ if(s.stage==="monthly_select"){const n=t.match(/^(\d{1,2})(?:x| parcelas?)?$/)?.[1];return n?monthlyConfirm(s,Number(n)):monthlySelection(s);}
+ if(s.stage==="monthly_confirm"){if(t==="meta_book_monthly_pay")return checkout(s,messageId,true);return monthlyConfirm(s,s.monthlyCount||0);}
+ if(s.stage==="confirm"){if(t==="meta_book_monthly"||/^(?:pix parcelado|parcelar|boleto parcelado)$/.test(t))return monthlySelection(s);if(t==="meta_book_pay"||/^(?:aceito e quero pagar|aceitar e pagar|li e aceito)$/.test(t))return checkout(s,messageId);return summary(s);}
  if(s.stage==="paid_link"&&(t==="meta_book_link"||/^(?:reenviar cobranca|link de pagamento|abrir pagamento)$/.test(t))){
+  if(s.monthlyPlanId&&s.monthlyFirstId){if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s))return {text:"Confirme sua identidade novamente e consulte Meus boletos.",restricted:true};return {text:"Consulte Meus boletos para retomar a cobrança e verificar seu estado atual.",restricted:true};}
   if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s)||!s.orderNsu)return {text:"Sua autenticação expirou. Inicie a reserva novamente para consultar o pagamento.",restricted:true};
   const {data,error}=await createSupabaseAdmin().from("infinitepay_checkouts").select("status,checkout_url").eq("order_nsu",s.orderNsu).eq("client_id",s.clientId!).maybeSingle();
   if(error||!data)return {text:"Não consegui consultar a cobrança.",restricted:true};
