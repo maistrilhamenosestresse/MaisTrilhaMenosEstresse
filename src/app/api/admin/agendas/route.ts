@@ -54,8 +54,11 @@ export async function POST(request: Request) {
       .select("*")
       .single();
     if (error || !data) {
+      const code = error?.code || "UNKNOWN";
+      console.error("agenda.create.failed", { code });
+      const reason = code === "42703" || code === "PGRST204" ? "Configuração do banco desatualizada (verifique o Pix parcelado)." : code === "23514" ? "Um dos campos viola uma regra do banco (verifique formas de pagamento e dados da trilha)." : code === "23502" ? "Um campo obrigatório do banco não foi preenchido." : code === "23505" ? "Já existe um registro com os mesmos dados." : code === "42501" ? "O banco recusou a permissão de cadastro." : "Falha ao gravar os dados.";
       return NextResponse.json(
-        { error: "Não foi possível cadastrar a trilha" },
+        { error: `Não foi possível cadastrar a trilha. ${reason} Código: ${code}` },
         { status: 400 },
       );
     }
