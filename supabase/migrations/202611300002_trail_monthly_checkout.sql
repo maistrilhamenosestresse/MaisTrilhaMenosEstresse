@@ -66,7 +66,7 @@ end $$;
 -- Payment reconciliation remains in the same existing recurring payment engine.
 create or replace function public.trail_sync_monthly_payment()
 returns trigger language plpgsql security definer set search_path=public as $$
-declare p public.nivi_recurring_plans_test%rowtype; v_paid bigint; v_count integer; v_complete boolean; v_ids uuid[]; v_key text;
+declare p public.nivi_recurring_plans_test%rowtype; v_paid bigint; v_count integer; v_complete boolean; v_was_complete boolean; v_ids uuid[]; v_key text;
 begin
  if new.status<>'paid' or old.status='paid' then return new; end if;
  select * into p from public.nivi_recurring_plans_test where id=new.plan_id and trail_batch_id is not null for update;
@@ -74,13 +74,14 @@ begin
  select coalesce(sum(amount_cents),0) into v_paid from public.nivi_recurring_installments_test where plan_id=p.id and status='paid';
  select count(*),array_agg(reservation_id order by reservation_id) into v_count,v_ids from public.trail_recurring_reservations where plan_id=p.id;
  if v_count=0 or v_paid>p.total_cents then raise exception 'monthly reservation invariant'; end if;
+ select bool_and(status_pagamento='pago') into v_was_complete from public.reservas where id=any(v_ids);
  v_complete:=v_paid=p.total_cents; v_key:='REC:'||p.id::text;
  update public.reservas r set valor_pago=(v_paid/v_count+case when x.n<=v_paid%v_count then 1 else 0 end)::numeric/100,
  status_pagamento=case when v_complete then 'pago' else 'pendente' end,
  metodo_pagamento='PIX_PARCELADO',nsu_transacao=v_key
  from (select reservation_id,row_number() over(order by reservation_id) n from public.trail_recurring_reservations where plan_id=p.id) x
  where r.id=x.reservation_id;
- if v_complete then
+ if v_complete and not coalesce(v_was_complete,false) then
   insert into public.audit_logs(actor_id,action,resource_type,resource_id,metadata) values(p.created_by,'reservation.monthly_fully_paid','recurring_plan',p.id,jsonb_build_object('reservation_ids',v_ids,'total_cents',v_paid));
   -- The Corrida consumes verified complete purchases, not individual installments.
   begin
@@ -137,4 +138,15 @@ begin
 end $$;
 revoke all on function public.trail_monthly_due(date,integer),public.trail_create_monthly_plan(uuid,uuid[],integer,date,integer,date,text,text,boolean),public.trail_sync_monthly_payment(),public.trail_guard_monthly_installment(),public.trail_guard_monthly_reservation(),public.trail_guard_monthly_agenda_date(),public.trail_request_monthly_cancel(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.trail_monthly_due(date,integer),public.trail_create_monthly_plan(uuid,uuid[],integer,date,integer,date,text,text,boolean),public.trail_request_monthly_cancel(uuid,uuid) to service_role;
+
+create or replace function public.trail_guard_monthly_new_order()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ if exists(select 1 from public.nivi_recurring_plans_test where id=new.plan_id and trail_batch_id is not null and (trail_cancel_requested_at is not null or archived_at is not null)) then raise exception 'monthly cancellation pending'; end if;
+ return new;
+end $;
+drop trigger if exists trail_guard_monthly_new_order on public.nivi_recurring_orders_test;
+create trigger trail_guard_monthly_new_order before insert on public.nivi_recurring_orders_test for each row execute function public.trail_guard_monthly_new_order();
+revoke all on function public.trail_guard_monthly_new_order() from public,anon,authenticated;
+
 notify pgrst,'reload schema';
