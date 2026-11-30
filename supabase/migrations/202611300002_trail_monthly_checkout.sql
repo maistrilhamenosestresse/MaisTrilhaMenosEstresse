@@ -140,11 +140,11 @@ revoke all on function public.trail_monthly_due(date,integer),public.trail_creat
 grant execute on function public.trail_monthly_due(date,integer),public.trail_create_monthly_plan(uuid,uuid[],integer,date,integer,date,text,text,boolean),public.trail_request_monthly_cancel(uuid,uuid) to service_role;
 
 create or replace function public.trail_guard_monthly_new_order()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path=public as $$
 begin
  if exists(select 1 from public.nivi_recurring_plans_test where id=new.plan_id and trail_batch_id is not null and (trail_cancel_requested_at is not null or archived_at is not null)) then raise exception 'monthly cancellation pending'; end if;
  return new;
-end $;
+end $$;
 drop trigger if exists trail_guard_monthly_new_order on public.nivi_recurring_orders_test;
 create trigger trail_guard_monthly_new_order before insert on public.nivi_recurring_orders_test for each row execute function public.trail_guard_monthly_new_order();
 revoke all on function public.trail_guard_monthly_new_order() from public,anon,authenticated;
