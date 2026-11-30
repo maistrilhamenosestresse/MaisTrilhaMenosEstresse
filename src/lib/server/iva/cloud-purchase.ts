@@ -1,4 +1,5 @@
 import "server-only";
+import { checkoutMaintenanceEnabled } from "@/lib/checkout-maintenance";
 import { createHash } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { encryptAssistantContent, decryptAssistantContent } from "@/lib/server/assistant-crypto";
@@ -85,7 +86,7 @@ export async function recoverPaidCloudPurchase(checkoutId:string){
 // Called only after an authenticated site checkout explicitly requests WhatsApp.
 // Never creates a second charge, and never sends a pending order outside the service window.
 export async function sendCloudCheckoutCard(input:{phone:string;orderNsu:string;clientId:string;items:CommerceItem[]}){
- if(!cloudPurchaseTarget(input.phone))return "not_eligible";
+ if(checkoutMaintenanceEnabled()||!cloudPurchaseTarget(input.phone))return "not_eligible";
  const db=createSupabaseAdmin(),sender=hash(normalize(input.phone));
  const {data:c,error}=await db.from("infinitepay_checkouts").select("id,status,client_id,checkout_url,expected_amount_cents").eq("order_nsu",input.orderNsu).eq("client_id",input.clientId).eq("status","pending").maybeSingle();
  if(error||!c?.checkout_url)return "not_eligible";

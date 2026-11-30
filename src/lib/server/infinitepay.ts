@@ -1,6 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import "server-only";
+import { checkoutMaintenanceEnabled, CHECKOUT_MAINTENANCE_MESSAGE } from "@/lib/checkout-maintenance";
+
 
 import { requireServerEnv } from "@/lib/server/env";
 
@@ -52,6 +54,7 @@ export async function createInfinitePayLink(input: {
   customer?: InfinitePayCustomer;
   saleOptions?: SaleOptions;
 }) {
+  if (checkoutMaintenanceEnabled()) throw new Error(CHECKOUT_MAINTENANCE_MESSAGE);
   if (!input.orderNsu || !input.items.length) {
     throw new Error("Pedido InfinitePay inválido");
   }

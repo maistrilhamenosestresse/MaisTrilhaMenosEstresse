@@ -1,6 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from 'next/server';
+import { checkoutMaintenanceEnabled, CHECKOUT_MAINTENANCE_MESSAGE } from "@/lib/checkout-maintenance";
+
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { requireAuthenticatedUser, resolveAuthenticatedClient } from '@/lib/server/auth';
 import { attributeReservationBatch } from "@/lib/server/iva/sale-attribution";
@@ -19,6 +21,7 @@ type ReservationBody = {
 };
 
 export async function POST(request: Request) {
+  if (checkoutMaintenanceEnabled()) return NextResponse.json({error:CHECKOUT_MAINTENANCE_MESSAGE},{status:503,headers:{"Cache-Control":"no-store"}});
   const originError = assertSameOrigin(request);
   if (originError) return originError;
   const auth = await requireAuthenticatedUser();

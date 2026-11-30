@@ -1,4 +1,6 @@
 import "server-only";
+import { checkoutMaintenanceEnabled, CHECKOUT_MAINTENANCE_MESSAGE } from "@/lib/checkout-maintenance";
+
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 import {createInfinitePayLink,checkInfinitePayPayment} from "@/lib/server/infinitepay";
 import {notifyRecurringGuidePayment,enqueueGuidePaymentAlert} from "@/lib/server/iva/guide-payment-alerts";
@@ -18,6 +20,7 @@ export async function listPlans(clientId?:string){
  const {data,error}=await q;if(error)throw Error("recurring_lookup");return (data||[]).map(p=>({...p,nivi_recurring_installments_test:[...(p.nivi_recurring_installments_test||[])].filter(i=>i.status!=="cancelled").map(i=>{const {nivi_recurring_reminders_test:history,...rest}=i;return {...rest,last_reminder:[...(history||[])].sort((a,b)=>b.notice_day.localeCompare(a.notice_day))[0]||null};}).sort((a,b)=>a.number-b.number)}));
 }
 export async function createRecurringCharge(clientId:string,planId:string,ids:string[]){
+ if(checkoutMaintenanceEnabled())throw Error(CHECKOUT_MAINTENANCE_MESSAGE);
  const db=createSupabaseAdmin();const {data:p,error}=await db.from(plansTable).select("id,title,mode").eq("id",planId).eq("client_id",clientId).maybeSingle();
  if(error||!p)throw Error("Plano não encontrado.");
  if(p.mode==="pix_manual"){
@@ -53,6 +56,7 @@ export async function setRecurringCancellation(orderId:string,cancel:boolean,ide
  if(error)throw Error("Só é possível alterar uma cobrança pendente vinculada ao cadastro.");
 }
 export async function retryRecurringCharge(orderId:string,identity:{clientId?:string;actorId?:string}){
+ if(checkoutMaintenanceEnabled())throw Error(CHECKOUT_MAINTENANCE_MESSAGE);
  if(!uuid(orderId)||(!identity.clientId&&!identity.actorId))throw Error("Cobrança inválida.");
  if(!process.env.INFINITEPAY_API_KEY?.trim())throw Error("Checkout automático não configurado.");
  const db=createSupabaseAdmin();

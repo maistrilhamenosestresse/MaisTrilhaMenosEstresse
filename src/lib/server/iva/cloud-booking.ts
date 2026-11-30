@@ -1,4 +1,5 @@
 import "server-only";
+import { checkoutMaintenanceEnabled } from "@/lib/checkout-maintenance";
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import nodemailer from "nodemailer";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
@@ -30,7 +31,7 @@ const cancel={id:"meta_book_cancel",title:"Cancelar"};
 const buttons=(text:string,rows:Option[]):Reply=>({text,ui:{kind:"buttons",rows},restricted:true});
 const link=(text:string,title:string,url:string):Reply=>({text,ui:{kind:"link",title,url},restricted:true});
 export function directBookingEnabled(from:string){
- return process.env.NIVI_META_DIRECT_CHECKOUT_ENABLED==="true"&&cloudPurchaseTarget(from);
+ return !checkoutMaintenanceEnabled()&&process.env.NIVI_META_DIRECT_CHECKOUT_ENABLED==="true"&&cloudPurchaseTarget(from);
 }
 async function save(s:Booking){
  const ciphertext=encryptAssistantContent(JSON.stringify(s));if(!ciphertext)throw Error("booking_encryption");

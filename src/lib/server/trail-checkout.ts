@@ -1,6 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import "server-only";
+import { checkoutMaintenanceEnabled, CHECKOUT_MAINTENANCE_MESSAGE } from "@/lib/checkout-maintenance";
+
 import { randomUUID } from "node:crypto";
 import { NextResponse, after } from "next/server";
 import { sendCloudCheckoutCard, cloudPurchaseTarget } from "@/lib/server/iva/cloud-purchase";
@@ -36,6 +38,7 @@ type ReservationCheckoutRow = {
 
 // Trusted server-only entry point; callers must verify their own identity.
 export async function executeTrailCheckout(principal:{id:string;full_name:string;email:string;phone:string}, data:CheckoutBody, expectedBaseCents?:number){
+  if (checkoutMaintenanceEnabled()) return NextResponse.json({error:CHECKOUT_MAINTENANCE_MESSAGE},{status:503,headers:{"Cache-Control":"no-store"}});
   const reservationIds = [...new Set(data.reserva_ids || [])];
   const requestedMethod = data.payment_method;
   const isAppCheckout = data.checkout_source === "app";
