@@ -4,12 +4,13 @@ import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 import {sendRecurringReminder} from "@/lib/server/iva/recurring-reminders";
 import {notifyRecurringGuidePayment} from "@/lib/server/iva/guide-payment-alerts";
 import {listPlans,uuid,providerLink,setRecurringCancellation,retryRecurringCharge} from "@/lib/server/recurring-payments";
+import {searchRecurringClients} from "@/lib/server/admin-recurring-client-search";
 export const dynamic="force-dynamic";
 export async function GET(request:Request){
  const auth=await requireAdminUser();if(auth.response)return auth.response;
  try{const search=new URL(request.url).searchParams.get("q")?.trim().slice(0,80);
  if(search&&search.length>=2){const {data,error}=await createSupabaseAdmin().from("clients").select("id,full_name").ilike("full_name","%"+search.replace(/[\\%_]/g,x=>"\\"+x)+"%").order("full_name").limit(25);if(error)throw error;return Response.json({clients:data});}
- const plans=await listPlans();const ids=[...new Set(plans.map(p=>p.client_id))];const {data:clients,error}=ids.length?await createSupabaseAdmin().from("clients").select("id,full_name").in("id",ids):{data:[],error:null};if(error)throw error;const {data:agendas,error:ae}=await createSupabaseAdmin().from("agendas").select("id,title,date").order("date",{ascending:false}).limit(100);if(ae)throw ae;
+ const plans=await listPlans();const ids=[...new Set(plans.map(p=>p.client_id))];const {data:clients,error}=ids.length?await createSupabaseAdmin().from("clients").select("id,full_name,photo_url").in("id",ids):{data:[],error:null};if(error)throw error;const {data:agendas,error:ae}=await createSupabaseAdmin().from("agendas").select("id,title,date").order("date",{ascending:false}).limit(100);if(ae)throw ae;
  return Response.json({plans,clients,agendas});
  }catch{return Response.json({error:"Não consegui consultar os pagamentos."},{status:503});}
 }
@@ -19,6 +20,10 @@ export async function POST(request:Request){
  const parsed=await readJsonBody<Record<string,unknown>>(request,20000);if(parsed.response)return parsed.response;
  const d=parsed.data,db=createSupabaseAdmin();
  try{
+  if(d.action==="search_clients"){
+   if(typeof d.query!=="string")return Response.json({error:"Busca inválida."},{status:400});
+   try{return Response.json({clients:await searchRecurringClients(d.query)},{headers:{"Cache-Control":"no-store"}});}catch{return Response.json({error:"Não consegui buscar os clientes."},{status:503});}
+  }
   if(d.action==="send_reminder"){
    if(!uuid(d.id)||d.confirmed!==true)throw Error("Confirme o envio do lembrete.");
    const result=await sendRecurringReminder(d.id,auth.user.id);
