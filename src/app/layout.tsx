@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   ...sharedMetadata,
   openGraph: sharedGraph as Metadata["openGraph"],
-  icons: { icon: "/assets/logo.jpg", shortcut: "/assets/logo.jpg", apple: "/assets/logo.jpg" },
+  icons: { icon: { url: "/assets/favicon-maistrilha-v2.jpg", sizes: "240x240", type: "image/jpeg" }, shortcut: "/assets/favicon-maistrilha-v2.jpg", apple: "/assets/favicon-maistrilha-v2.jpg" },
   applicationName: BRAND,
 };
 
