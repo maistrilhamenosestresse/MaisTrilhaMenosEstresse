@@ -3,6 +3,7 @@ import { checkoutMaintenanceEnabled } from "@/lib/checkout-maintenance";
 import { createHash } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { encryptAssistantContent, decryptAssistantContent } from "@/lib/server/assistant-crypto";
+import { updateWhatsAppConversationContext } from "@/lib/server/whatsapp-conversations";
 import { buildPaymentLinkOrder, type CommerceItem } from "@/lib/server/iva/commerce/whatsapp-contract";
 
 const table="nivi_meta_purchase_test";
@@ -59,6 +60,7 @@ export async function drainCloudPurchases(phone:string){
   }catch{state="uncertain";code="transport_or_processing";}
   const {error}=await db.from(table).update({state,delivery_code:code,provider_message_id:providerId,processed_at:new Date().toISOString()}).eq("event_key",row.event_key).eq("state","processing");
   if(error)throw new Error("purchase_notification_finish");
+  if(state==="accepted"){const actor=incoming.from+"@s.whatsapp.net";const {data:conversation}=await db.from("whatsapp_conversations").select("id").eq("channel","meta-test:"+actor).eq("participant_jid",actor).eq("status","open").order("last_message_at",{ascending:false}).limit(1).maybeSingle();if(conversation?.id)await updateWhatsAppConversationContext(conversation.id,{awaitingMoreHelp:true});}
  }
 }
 export async function updateCloudPurchaseStatus(id:string,status:string,code:string|null){
@@ -76,7 +78,7 @@ export async function recoverPaidCloudPurchase(checkoutId:string){
  if(re||!rows?.length||!rows.some(r=>r.client_id===buyer.id)||rows.some(r=>r.status_pagamento!=="pago"))throw new Error("reservations_not_confirmed");
  const adventures=[...new Set(rows.flatMap(r=>{const a=Array.isArray(r.agendas)?r.agendas[0]:r.agendas;return a?.title?[String(a.title)+" — "+String(a.date).slice(0,10).split("-").reverse().join("/")]:[];}))];
  const money=(Number(c.paid_amount_cents)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
- const message=["🎉 *Pagamento confirmado!*","Oi, "+String(buyer.full_name||"aventureiro").split(" ")[0]+"! Aqui é a Nivi. 🧡","Sua reserva está confirmada no nosso sistema.",...adventures.map(a=>"🥾 "+a),"🎟️ Vagas: "+rows.length,"💰 Total pago: "+money,"💳 Pagamento: "+(c.capture_method==="pix"?"Pix":"Cartão"),"Obrigada por escolher o Mais Trilha Menos Estresse!"].join("\n\n");
+ const message=["🎉 *Pagamento confirmado!*","Oi, "+String(buyer.full_name||"aventureiro").split(" ")[0]+"! Aqui é a Nivi. 🧡","Sua reserva está confirmada no nosso sistema.",...adventures.map(a=>"🥾 "+a),"🎟️ Vagas: "+rows.length,"💰 Total pago: "+money,"💳 Pagamento: "+(c.capture_method==="pix"?"Pix":"Cartão"),"Obrigada por escolher o Mais Trilha Menos Estresse! Posso te ajudar em mais alguma coisa?"].join("\n\n");
  await enqueueCloudPurchase({paymentId:c.transaction_nsu,phone:buyer.phone,text:message});
  const {data:receipt,error:receiptError}=await db.from(table).select("state,delivery_status,delivery_code").eq("event_key",hash("purchase:"+c.transaction_nsu)).maybeSingle();
  if(receiptError)throw new Error("receipt_lookup");

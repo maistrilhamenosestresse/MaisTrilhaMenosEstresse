@@ -24,7 +24,7 @@ const list=(text:string,rows:Option[],button="Escolher opção"):Reply=>({...rep
 const enabled=(from:string)=>process.env.NIVI_META_INBOX_ENABLED==="true"&&cloudPurchaseTarget(from);
 async function save(s:Session){const ciphertext=encryptAssistantContent(JSON.stringify(s));if(!ciphertext)throw Error("encryption");const {error}=await createSupabaseAdmin().from(table).upsert({sender_key:key(s.from),ciphertext,expires_at:new Date(Date.now()+15*60000).toISOString()},{onConflict:"sender_key"});if(error)throw error;}
 async function load(from:string){const {data,error}=await createSupabaseAdmin().from(table).select("ciphertext,expires_at").eq("sender_key",key(from)).maybeSingle();if(error)throw error;if(!data||Date.parse(data.expires_at)<=Date.now())return null;const s=JSON.parse(decryptAssistantContent(data.ciphertext)) as Session;return s.from===from?s:null;}
-async function clear(from:string){const {error}=await createSupabaseAdmin().from(table).delete().eq("sender_key",key(from));if(error)throw error;}
+export async function clearRecurringSession(from:string){const {error}=await createSupabaseAdmin().from(table).delete().eq("sender_key",key(from));if(error)throw error;}
 async function account(s:Session){
  if(!s.clientId||!s.authId||!s.emailProof)return null;
  const db=createSupabaseAdmin();const {data:c,error}=await db.from("clients").select("id,email,auth_user_id").eq("id",s.clientId).eq("auth_user_id",s.authId).maybeSingle();
@@ -93,8 +93,8 @@ export async function handleRecurring(from:string,text:string):Promise<Reply|und
  const t=normalizeCustomerText(text),race=raceIntent(text)||text==="rec_race",requested=intent(text)||race,action=text.startsWith("rec_");
  let s=await load(from);
  if(!s&&!requested&&!action)return undefined;
- if(t==="rec_cancel"||/^(?:cancelar|sair|encerrar)$/.test(t)&&s){await clear(from);return reply("Consulta encerrada. Nenhuma cobrança existente foi cancelada.");}
- if(s&&(resolveGuideContact(text)||isPublicCatalogQuestion(text)||/^meta_(?:trail|buy|catalog|main_menu)/.test(text)||/^(?:quero (?:reservar|comprar) (?:uma |a )?(?:trilha|aventura|viagem)|explorar aventuras|ver outras trilhas|menu)$/.test(t))){await clear(from);return undefined;}
+ if(t==="rec_cancel"||/^(?:cancelar|sair|encerrar)$/.test(t)&&s){await clearRecurringSession(from);return reply("Consulta encerrada. Nenhuma cobrança existente foi cancelada.");}
+ if(s&&(resolveGuideContact(text)||isPublicCatalogQuestion(text)||/^meta_(?:trail|buy|catalog|main_menu)/.test(text)||/^(?:quero (?:reservar|comprar) (?:uma |a )?(?:trilha|aventura|viagem)|explorar aventuras|ver outras trilhas|menu)$/.test(t))){await clearRecurringSession(from);return undefined;}
  if(!s){if(action&&!requested)return reply("Sua consulta expirou. Escreva meus boletos para entrar novamente.");s={id:randomUUID(),from,stage:"email",purpose:race?"race":"payments",view:wantsPaid(text)?"paid":"open",page:0};await save(s);const c=await accountByPhone(from);return c?issue(s,c,c.email.toLowerCase()):buttons("Para consultar seus dados, informe o e-mail cadastrado no Mais Trilha.",[cancel]);}
  if(race){s.purpose="race";await save(s);if(s.verifiedUntil&&s.verifiedUntil>Date.now()&&await account(s))return raceSummary(s);if(s.stage==="email")return reply("Informe seu e-mail cadastrado para consultar a Corrida.");if(s.stage==="otp")return buttons("Digite o código de seis dígitos enviado ao e-mail cadastrado.",[retry,emailOption,cancel]);}
  if(t==="rec_email"){s.stage="email";delete s.clientId;delete s.authId;delete s.emailProof;delete s.codeHash;delete s.verifiedUntil;await save(s);return reply("Qual é o seu e-mail cadastrado?");}
@@ -108,7 +108,7 @@ export async function handleRecurring(from:string,text:string):Promise<Reply|und
  const expected=Buffer.from(s.codeHash,"hex"),actual=Buffer.from(mac("otp:"+s.id+":"+from+":"+code),"hex");if(expected.length!==actual.length||!timingSafeEqual(expected,actual)||!await account(s))return reply("Código inválido. Confira e tente novamente.");
  delete s.codeHash;delete s.codeUntil;s.stage="ready";s.verifiedUntil=Date.now()+10*60000;await save(s);return s.purpose==="race"?raceSummary(s):show(s);
  }
- if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await account(s)){await clear(from);return reply("Sua autenticação expirou. Escreva meus boletos para confirmar sua identidade novamente.");}
+ if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await account(s)){await clearRecurringSession(from);return reply("Sua autenticação expirou. Escreva meus boletos para confirmar sua identidade novamente.");}
  if(t==="rec_paid"||wantsPaid(text)&&!action){s.view="paid";s.page=0;s.stage="ready";await save(s);return show(s);}
  if(t==="rec_open"||t==="rec_menu"||requested&&!wantsAll(text)){s.purpose="payments";s.view="open";s.page=0;s.stage="ready";await save(s);return show(s);}
  if(t==="rec_more"||t==="rec_first"){s.page=t==="rec_first"?0:(s.page||0)+1;await save(s);return show(s);}

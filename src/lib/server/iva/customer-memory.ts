@@ -24,8 +24,8 @@ export function safeCommercialMemory(ctx:Record<string,unknown>){
  return out;
 }
 export async function previousCommercialMemory(channel:string,actor:string,currentId:string){
- const {data,error}=await createSupabaseAdmin().from("whatsapp_conversations").select("context,last_message_at").eq("channel",channel).eq("participant_jid",actor).neq("id",currentId).gte("last_message_at",new Date(Date.now()-memoryWindow).toISOString()).order("last_message_at",{ascending:false}).limit(1).maybeSingle();
- if(error||!data)return {};
+ const {data,error}=await createSupabaseAdmin().from("whatsapp_conversations").select("context,last_message_at,close_reason").eq("channel",channel).eq("participant_jid",actor).neq("id",currentId).gte("last_message_at",new Date(Date.now()-memoryWindow).toISOString()).order("last_message_at",{ascending:false}).limit(1).maybeSingle();
+ if(error||!data||data.close_reason==="cliente_encerrou")return {};
  return safeCommercialMemory((data.context||{}) as Record<string,unknown>);
 }
 export async function recognizeContact(from:string){

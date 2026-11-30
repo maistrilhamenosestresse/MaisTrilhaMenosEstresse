@@ -11,28 +11,29 @@ import { runIvaAgent, selectIvaAgent, type IvaConversationContext } from "@/lib/
 import { answerBot } from "@/lib/server/whatsapp-bot";
 import { generateWhatsAppAiReply } from "@/lib/server/whatsapp-ai";
 import { redactIvaSecret } from "@/lib/server/iva/redaction";
-import { openWhatsAppConversation, updateWhatsAppConversationContext, recordWhatsAppConversationMessage } from "@/lib/server/whatsapp-conversations";
+import { openWhatsAppConversation, updateWhatsAppConversationContext, recordWhatsAppConversationMessage, closeWhatsAppConversation, conversationEvaluationUrl } from "@/lib/server/whatsapp-conversations";
 
 import { publicUpcomingAdventures, isIndexableAdventure, todayBR } from "@/lib/server/public-seo-agendas";
 import { IVA_OWNER_JID, resolveIvaAdminIdentity, requiredIvaAdminPermission } from "@/lib/server/iva/admin-identity";
 import { handleAdminEmailCommand, parseAdminEmailCommand } from "@/lib/server/iva/admin-email-auth";
 import { hasPersistentWhatsAppAdminSession } from "@/lib/server/iva/whatsapp-admin-session";
 
-import { beginDirectBooking, handleDirectBooking, directBookingEnabled, verifiedBookingGreetingClient } from "./cloud-booking";
+import { beginDirectBooking, handleDirectBooking, directBookingEnabled, verifiedBookingGreetingClient, clearDirectBooking } from "./cloud-booking";
 import { drainCloudPurchases, updateCloudPurchaseStatus } from "@/lib/server/iva/cloud-purchase";
 import {salesProfile,rankSalesAgendas,salesLabels,type SalesProfile} from "./sales-advisor";
 import {recordNiviSalesEvent} from "./sales-operations";
 import {firstName,isSocialGreeting,previousCommercialMemory,recognizeContact,lastVerifiedPastAdventure,conversationalGreeting} from "./customer-memory";
 import {quantityIntent,asksPreviousPurchase,wantsPurchase,affirmative,wantsQuote} from "./conversation-intents";
-import {handleRecurring} from "./cloud-recurring";
+import {handleRecurring, clearRecurringSession} from "./cloud-recurring";
 const table="nivi_meta_inbox_test";
 const site="https://www.maistrilhasmenosestresse.com";
+import { isNiviFarewell, isNiviNoMoreHelp, niviFarewellText } from "./farewell";
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 type Incoming={id:string;from:string;name:string;text:string;timestamp:number;kind:string};
 type Row={event_key:string;ciphertext:string;sender_key:string};
 type Option={id:string;title:string;description?:string};
 type UI={kind:"list";rows:Option[];button?:string}|{kind:"buttons";rows:Option[]}|{kind:"link";url:string;title:string};
-type Reply={text:string;menu?:boolean;ui?:UI;context?:Record<string,unknown>;restricted?:boolean};
+type Reply={text:string;menu?:boolean;ui?:UI;context?:Record<string,unknown>;restricted?:boolean;closeReason?:string};
 
 function normalizePhone(s:string) {
   return /^55\d{10}$/.test(s) ? s.slice(0,4)+"9"+s.slice(4):s;
@@ -362,7 +363,9 @@ export async function drainCloudInbox(limit=4) {
           const recovered=Object.keys(current).length?{}:await previousCommercialMemory("meta-test:"+actor,actor,conversation.id);
           const ctx={...recovered,...current};
           await recordWhatsAppConversationMessage(conversation.id,"inbound",redactIvaSecret(m.text),m.kind);
-          const reply=await replyFor(m,ctx,settings);
+          const closeRequested=isNiviFarewell(m.text)||(ctx.awaitingMoreHelp===true&&isNiviNoMoreHelp(m.text));
+          const reply:Reply=closeRequested?{text:niviFarewellText(conversationEvaluationUrl(conversation.evaluation_token,site),process.env.NIVI_GOOGLE_REVIEW_URL),restricted:true,closeReason:"cliente_encerrou",context:{awaitingMoreHelp:false,pendingAction:null,activeTrailId:null,activeTrailTitle:null,participantCount:null}}:await replyFor(m,ctx,settings);
+          if(!closeRequested&&ctx.awaitingMoreHelp===true)reply.context={awaitingMoreHelp:false,...reply.context};
           try{
             const base={id:m.id,from:m.from};
             await recordNiviSalesEvent({...base,kind:"inbound"});
@@ -389,6 +392,7 @@ export async function drainCloudInbox(limit=4) {
           if(sent.state==="accepted"){providerId=sent.id;if(!providerId){state="uncertain";code="missing_receipt";}else{
             await recordWhatsAppConversationMessage(conversation.id,"outbound",text);
             await updateWhatsAppConversationContext(conversation.id,{...recovered,...(reply.context||{}),customerGreeted:true,lastUserMessage:redactIvaSecret(m.text).slice(0,500),lastAssistantResponse:reply.restricted?"[resposta protegida]":text.slice(0,1000)});
+            if(reply.closeReason){await Promise.all([clearDirectBooking(m.from),clearRecurringSession(m.from)]);await closeWhatsAppConversation(conversation.id,reply.closeReason);}
           }}else code=sent.code;
         }
       }

@@ -46,7 +46,7 @@ async function load(from:string){
  const s=JSON.parse(decryptAssistantContent(data.ciphertext)) as Booking;
  return s.from===from?s:null;
 }
-async function clear(from:string){const {error}=await createSupabaseAdmin().from(table).delete().eq("sender_key",senderKey(from));if(error)throw Error("booking_clear");}
+export async function clearDirectBooking(from:string){const {error}=await createSupabaseAdmin().from(table).delete().eq("sender_key",senderKey(from));if(error)throw Error("booking_clear");}
 async function limit(key:string,max:number,seconds:number){
  const {data,error}=await createSupabaseAdmin().rpc("consume_api_rate_limit",{p_rate_key:mac("limit:"+key),p_limit:max,p_window_seconds:seconds});
  return !error&&data===true;
@@ -181,11 +181,11 @@ async function monthlyConfirm(s:Booking,count:number):Promise<Reply>{
 async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>{
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now())return buttons("Sua autenticação expirou. Vamos confirmar de novo?",[{id:"meta_book_retry",title:"Novo código"},cancel]);
  const c=await accountById(s);
- if(!c||!await eligible(c)){await clear(s.from);return link("Precisamos regularizar seu cadastro ou contratos antes de reservar.","Regularizar cadastro",website+"/perfil");}
- if(s.quantity!==1){await clear(s.from);return link("Sua identidade está confirmada. Para registrar os acompanhantes e os dados do seguro, complete o carrinho seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
+ if(!c||!await eligible(c)){await clearDirectBooking(s.from);return link("Precisamos regularizar seu cadastro ou contratos antes de reservar.","Regularizar cadastro",website+"/perfil");}
+ if(s.quantity!==1){await clearDirectBooking(s.from);return link("Sua identidade está confirmada. Para registrar os acompanhantes e os dados do seguro, complete o carrinho seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
  const db=createSupabaseAdmin();
  const {data:a,error:ae}=await db.from("agendas").select("id,title,date,price,accepted_payment_methods,monthly_pix_enabled").eq("id",s.agendaId).gte("date",todayBR()).maybeSingle();
- if(ae||!a||(process.env.NIVI_META_PUBLIC_ENABLED==="true"&&!isIndexableAdventure(a))||Math.round(Number(a.price)*100)!==s.amountCents){await clear(s.from);return {text:"A aventura ou o valor mudou. Escolha novamente antes de pagar.",restricted:true};}
+ if(ae||!a||(process.env.NIVI_META_PUBLIC_ENABLED==="true"&&!isIndexableAdventure(a))||Math.round(Number(a.price)*100)!==s.amountCents){await clearDirectBooking(s.from);return {text:"A aventura ou o valor mudou. Escolha novamente antes de pagar.",restricted:true};}
  const methods=Array.isArray(a.accepted_payment_methods)&&a.accepted_payment_methods.length?a.accepted_payment_methods:["PIX"];
  if(monthly){const q=monthlyQuote(s,a.date);if(!a.monthly_pix_enabled||!s.monthlyCount||s.monthlyCount<2||s.monthlyCount>q.max||s.monthlyDay!==q.day||s.monthlyDeadline!==q.deadline)return monthlySelection(s);}
  if(!monthly&&!methods.some((m:string)=>["PIX","CREDIT_CARD"].includes(m)))return {text:"Essa aventura não está habilitada para pagamento pela InfinitePay. Fale com um guia.",restricted:true};
@@ -239,9 +239,9 @@ export async function handleDirectBooking(from:string,text:string,messageId:stri
   if(s.stage==="otp")return {text:hello+(s.otpHash&&Number(s.otpExpires)>Date.now()?"Para continuar a reserva, digite o código de 6 dígitos do e-mail.":"Para continuar sua reserva, escreva reenviar código."),restricted:true};
   if(s.stage==="confirm")return {text:hello+(s.verifiedUntil&&s.verifiedUntil>Date.now()?"Quer continuar a reserva? Escreva continuar para revisar o resumo e as condições antes de pagar.":"A autenticação expirou. Escreva reenviar código para continuar."),restricted:true};
  }
- if(t==="meta_book_cancel"||/^(?:cancelar|sair|desistir|menu)$/.test(t)){await clear(from);return {text:s.stage==="paid_link"?"Encerrei este atendimento. A cobrança já gerada continua válida até ser cancelada pelo sistema.":"Tudo bem, interrompi a reserva por aqui. Nenhuma nova cobrança foi gerada nesta etapa. Se mudar de ideia, posso retomar com você.",restricted:true,context:{pendingAction:"trail_details",activeTrailId:s.agendaId,activeTrailTitle:s.title,lastPurchaseTrailId:s.agendaId,lastPurchaseAt:Date.now(),participantCount:s.quantity}};}
- if(resolveGuideContact(text)||isPublicCatalogQuestion(text)||t==="meta_catalog_start"||t==="meta_catalog_more"||t==="meta_main_menu"){await clear(from);return undefined;}
- if(t==="meta_book_no"||s.stage==="account"&&/^(?:nao|nao tenho|ainda nao)$/.test(t)){await clear(from);return link("Faça seu cadastro e assine os contratos. Depois, volte aqui para reservar.","Criar cadastro",website+"/cadastro");}
+ if(t==="meta_book_cancel"||/^(?:cancelar|sair|desistir|menu)$/.test(t)){await clearDirectBooking(from);return {text:s.stage==="paid_link"?"Encerrei este atendimento. A cobrança já gerada continua válida até ser cancelada pelo sistema.":"Tudo bem, interrompi a reserva por aqui. Nenhuma nova cobrança foi gerada nesta etapa. Se mudar de ideia, posso retomar com você.",restricted:true,context:{pendingAction:"trail_details",activeTrailId:s.agendaId,activeTrailTitle:s.title,lastPurchaseTrailId:s.agendaId,lastPurchaseAt:Date.now(),participantCount:s.quantity}};}
+ if(resolveGuideContact(text)||isPublicCatalogQuestion(text)||t==="meta_catalog_start"||t==="meta_catalog_more"||t==="meta_main_menu"){await clearDirectBooking(from);return undefined;}
+ if(t==="meta_book_no"||s.stage==="account"&&/^(?:nao|nao tenho|ainda nao)$/.test(t)){await clearDirectBooking(from);return link("Faça seu cadastro e assine os contratos. Depois, volte aqui para reservar.","Criar cadastro",website+"/cadastro");}
  if(t==="meta_book_email"||s.stage==="account"&&(t==="meta_book_yes"||/^(?:sim|tenho|ja tenho)$/.test(t))){s.stage="email";delete s.otpHash;delete s.clientId;delete s.authId;delete s.emailProof;delete s.verifiedUntil;await save(s);return {text:"Qual é o e-mail que você cadastrou no Mais Trilha?",restricted:true};}
  if(t==="meta_book_retry"||(s.stage==="otp"||s.stage==="confirm")&&/^(?:reenviar|novo codigo|reenviar codigo)$/.test(t)){const c=await accountById(s)||await accountByPhone(from);if(c)return issue(s,c,c.email.toLowerCase());s.stage="email";await save(s);return {text:"Me informe novamente o e-mail cadastrado.",restricted:true};}
  if(s.stage==="email"){const email=text.trim().toLowerCase();if(!/^[a-z0-9.!#$&'*+\/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||email.length>254)return {text:"Digite o e-mail completo do cadastro, por favor.",restricted:true};return issue(s,await accountByEmail(email),email);}
@@ -252,10 +252,10 @@ export async function handleDirectBooking(from:string,text:string,messageId:stri
   s.attempts=(s.attempts||0)+1;await save(s);
   const expected=Buffer.from(s.otpHash,"hex"),actual=Buffer.from(mac("otp:"+s.id+":"+senderKey(from)+":"+code),"hex");
   if(expected.length!==actual.length||!timingSafeEqual(expected,actual)||!s.clientId||!s.authId)return {text:"Código inválido. Confira os seis dígitos e tente novamente.",restricted:true};
-  const c=await accountById(s);if(!c){await clear(from);return {text:"Não consegui confirmar seu cadastro. Fale com a equipe.",restricted:true};}
+  const c=await accountById(s);if(!c){await clearDirectBooking(from);return {text:"Não consegui confirmar seu cadastro. Fale com a equipe.",restricted:true};}
   delete s.otpHash;delete s.otpExpires;s.stage="confirm";s.verifiedUntil=Date.now()+10*60000;await save(s);
-  if(!await eligible(c)){await clear(from);return link("Identidade confirmada! Ainda falta regularizar seu cadastro ou assinar os contratos vigentes.","Regularizar cadastro",website+"/perfil");}
-  if(s.quantity!==1){await clear(from);return link("Identidade confirmada! Para os acompanhantes, precisamos dos dados de cada participante para o seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
+  if(!await eligible(c)){await clearDirectBooking(from);return link("Identidade confirmada! Ainda falta regularizar seu cadastro ou assinar os contratos vigentes.","Regularizar cadastro",website+"/perfil");}
+  if(s.quantity!==1){await clearDirectBooking(from);return link("Identidade confirmada! Para os acompanhantes, precisamos dos dados de cada participante para o seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
   return summary(s);
  }
  if(s.stage==="monthly_select"){const n=t.match(/^(\d{1,2})(?:x| parcelas?)?$/)?.[1];return n?monthlyConfirm(s,Number(n)):monthlySelection(s);}
