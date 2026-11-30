@@ -1014,7 +1014,7 @@ export default function AdminPage() {
         distance_km: distanceKm,
         difficulty: data.difficulty,
         images: imageUrls, video_url: videoUrl, flyer_url: flyerUrl,
-        monthly_pix_enabled: monthlyPixEnabled,
+        ...(monthlyPixEnabled || typeof editingAgenda?.monthly_pix_enabled === "boolean" ? { monthly_pix_enabled: monthlyPixEnabled } : {}),
         accepted_payment_methods: saleOptions ? (saleOptions.pix_enabled ? ["PIX","CREDIT_CARD"] : ["CREDIT_CARD"]) : acceptedPaymentMethods,
         ...(saleOptions !== null || editingAgenda?.infinitepay_options ? { infinitepay_options: saleOptions } : {}),
         gpx_geojson: pendingGpxGeoJson,
