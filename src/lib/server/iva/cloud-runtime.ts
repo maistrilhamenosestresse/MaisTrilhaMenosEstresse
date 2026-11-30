@@ -27,7 +27,6 @@ import {quantityIntent,asksPreviousPurchase,wantsPurchase,affirmative,wantsQuote
 import {handleRecurring} from "./cloud-recurring";
 const table="nivi_meta_inbox_test";
 const site="https://www.maistrilhasmenosestresse.com";
-const bookingSite="https://www.maistrilhasmenosestresse.com";
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 type Incoming={id:string;from:string;name:string;text:string;timestamp:number;kind:string};
 type Row={event_key:string;ciphertext:string;sender_key:string};
@@ -179,18 +178,16 @@ async function reservationSummary(id:string,quantity:number,from:string):Promise
  const v=await agendaAvailability(a.id,a.max_capacity);
  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>20||v.available==null||quantity>v.available||a.price==null)return {text:"Não consigo garantir essa quantidade agora. Temos "+(v.available==null?"vagas a confirmar":v.available+" vagas")+". Me diga outra quantidade ou fale com um guia.",ui:{kind:"buttons",rows:[{id:"meta_buy:"+id,title:"Alterar quantidade"},opts.guides]},context:{pendingAction:"meta_quantity"}};
  if(directBookingEnabled(from))return {...await beginDirectBooking(from,a,quantity),context:{activeTrailId:id,activeTrailTitle:a.title,lastPurchaseTrailId:id,lastPurchaseAt:Date.now(),participantCount:quantity,pendingAction:"booking_auth"}};
- const total=Number(a.price)*quantity;
- const url=bookingSite+"/agenda/"+a.id+"?nivi=1&quantidade="+quantity;
- return {text:"🧾 *Resumo da reserva*\n\n🥾 "+a.title+"\n📅 "+dateBR(a.date)+"\n👥 "+quantity+(quantity===1?" participante":" participantes")+"\n💰 *Subtotal: "+priceBR(total)+"*\n\nConfira os dados e as condições de pagamento no checkout. Lá você pode pedir a cobrança aqui no WhatsApp. A vaga é confirmada após o pagamento.",ui:{kind:"link",title:"Continuar reserva",url},context:{activeTrailId:id,activeTrailTitle:a.title,pendingAction:"checkout",participantCount:quantity}};
+ return {text:"Não consegui iniciar a reserva pelo WhatsApp neste momento. Nenhuma cobrança foi gerada. Tente novamente ou fale com um guia.",ui:{kind:"buttons",rows:[{id:"meta_buy:"+id,title:"Tentar novamente"},opts.guides]},context:{activeTrailId:id,activeTrailTitle:a.title,pendingAction:"trail_details",participantCount:quantity}};
 }
 const adminRows:Option[]=[{id:"meta_admin_sales",title:"Relatório financeiro"},{id:"meta_admin_van",title:"Lista de passageiros"},{id:"meta_admin_insurance",title:"Lista do seguro"},{id:"meta_admin_logout",title:"Encerrar acesso"},opts.menu];
 function adminMenu(text:string):Reply{return {text,ui:{kind:"list",button:"Gerenciamento",rows:adminRows},restricted:true};}
 async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awaited<ReturnType<typeof getAssistantSettings>>):Promise<Reply> {
   if(!m.text)return {text:"Recebi sua mensagem! Por enquanto estou atendendo por texto. Pode me escrever o que você precisa? 🧡"};
+  const explicitRecurring=/^(?:rec_|(?:meus|minhas)\s+(?:boletos|parcelas)|quitar\s|adiantar\s|antecipar\s)/i.test(m.text.trim());
+  if(!explicitRecurring){const bookingReply=await handleDirectBooking(m.from,m.text,m.id,m.name);if(bookingReply)return bookingReply;}
   const recurringReply=await handleRecurring(m.from,m.text);
   if(recurringReply)return recurringReply;
-  const bookingReply=await handleDirectBooking(m.from,m.text,m.id,m.name);
-  if(bookingReply)return bookingReply;
   const privateEnabled=process.env.NIVI_META_PRIVATE_ENABLED==="true"&&isOwner(m.from);
   const actor=m.from+"@s.whatsapp.net";
   let text=m.text;
