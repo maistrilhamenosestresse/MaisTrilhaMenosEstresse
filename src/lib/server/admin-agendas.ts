@@ -30,6 +30,7 @@ export type AgendaMutationInput = {
   video_url?: unknown;
   flyer_url?: unknown;
   accepted_payment_methods?: unknown;
+  monthly_pix_enabled?: unknown;
   taxa_gratis?: unknown;
   infinitepay_options?: unknown;
   gpx_geojson?: unknown;
@@ -92,6 +93,8 @@ export function parseAgendaMutation(input: AgendaMutationInput, options: { requi
     : [];
   if (!methods.length) throw new Error("Selecione uma forma de pagamento válida");
 
+  if (input.monthly_pix_enabled !== undefined && typeof input.monthly_pix_enabled !== "boolean") throw new Error("Configuração de Pix parcelado inválida");
+
   const images = Array.isArray(input.images)
     ? input.images.slice(0, 100).map(optionalAwsMediaUrl).filter(Boolean)
     : [];
@@ -121,6 +124,7 @@ export function parseAgendaMutation(input: AgendaMutationInput, options: { requi
     video_url: videoUrl,
     flyer_url: flyerUrl,
     accepted_payment_methods: methods,
+    ...(typeof input.monthly_pix_enabled === "boolean" ? { monthly_pix_enabled: input.monthly_pix_enabled } : {}),
     taxa_gratis: Boolean(input.taxa_gratis),
     ...(input.infinitepay_options !== undefined ? { infinitepay_options: input.infinitepay_options === null ? null : parseSaleOptions(input.infinitepay_options) } : {}),
   };

@@ -69,6 +69,7 @@ const agendaMutationPayload = (agenda: any) => ({
   accepted_payment_methods: Array.isArray(agenda.accepted_payment_methods)
     ? agenda.accepted_payment_methods
     : ["PIX"],
+  ...(typeof agenda.monthly_pix_enabled === "boolean" ? { monthly_pix_enabled: agenda.monthly_pix_enabled } : {}),
   taxa_gratis: Boolean(agenda.taxa_gratis),
   ...(agenda.infinitepay_options != null ? { infinitepay_options: agenda.infinitepay_options } : {}),
 });
@@ -91,6 +92,7 @@ export default function AdminPage() {
   const [globalViews, setGlobalViews] = useState<number>(0);
   const [clients, setClients] = useState<any[]>([]);
   const [saleOptions, setSaleOptions] = useState<SaleOptions | null>(null);
+  const [monthlyPixEnabled, setMonthlyPixEnabled] = useState(false);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<string[]>(['PIX', 'CREDIT_CARD']);
   const [pendingGpxGeoJson, setPendingGpxGeoJson] = useState<unknown | null>(null);
   
@@ -743,6 +745,7 @@ export default function AdminPage() {
     setValue("taxa_gratis", agenda.taxa_gratis ? 'true' : 'false');
     
     setSaleOptions(agenda.infinitepay_options || null);
+    setMonthlyPixEnabled(agenda.monthly_pix_enabled === true);
     // Configura os checks do payment methods baseados na agenda editada
     setAcceptedPaymentMethods(
       Array.isArray(agenda.accepted_payment_methods) && agenda.accepted_payment_methods.length
@@ -796,7 +799,7 @@ export default function AdminPage() {
 
   const cancelEdit = () => {
     setEditingAgenda(null); setPendingGpxGeoJson(null); reset(); setIsFormModalOpen(false);
-    setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null);
+    setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null); setMonthlyPixEnabled(false);
   };
 
   const startRecording = async (type: 'meeting_point' | 'description' | 'assistant') => {
@@ -1011,6 +1014,7 @@ export default function AdminPage() {
         distance_km: distanceKm,
         difficulty: data.difficulty,
         images: imageUrls, video_url: videoUrl, flyer_url: flyerUrl,
+        monthly_pix_enabled: monthlyPixEnabled,
         accepted_payment_methods: saleOptions ? (saleOptions.pix_enabled ? ["PIX","CREDIT_CARD"] : ["CREDIT_CARD"]) : acceptedPaymentMethods,
         ...(saleOptions !== null || editingAgenda?.infinitepay_options ? { infinitepay_options: saleOptions } : {}),
         gpx_geojson: pendingGpxGeoJson,
@@ -1586,7 +1590,7 @@ export default function AdminPage() {
             reset();
             setEditingAgenda(null);
             setPendingGpxGeoJson(null);
-            setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null);
+            setAcceptedPaymentMethods(['PIX', 'CREDIT_CARD']); setSaleOptions(null); setMonthlyPixEnabled(false);
             setValue("taxa_gratis", "false");
             setIsFormModalOpen(true);
           }}
@@ -1759,7 +1763,9 @@ export default function AdminPage() {
                           <span className="text-sm font-medium text-gray-700">{option.label}</span>
                         </label>
                       ))}
+                      <label className="flex items-center gap-2 cursor-pointer bg-white px-4 py-2 rounded-xl border border-gray-200 hover:border-orange-300"><input type="checkbox" className="w-4 h-4 accent-[#F17B37]" checked={monthlyPixEnabled} onChange={e=>setMonthlyPixEnabled(e.target.checked)}/><span className="text-sm font-medium text-gray-700">Pix parcelado mensal (boletos)</span></label>
                     </div>
+                    {monthlyPixEnabled && <p className="mt-3 text-xs text-gray-600">Primeira parcela no ato da compra. Vencimentos mensais, com quitação até um mês antes da viagem. Disponível ao cliente somente após a integração do checkout mensal.</p>}
                   </div>
 
                   <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4 space-y-4">
