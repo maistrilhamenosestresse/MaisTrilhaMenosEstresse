@@ -1,6 +1,8 @@
 import Link from "next/link";
 import AdventureCarousel from "./AdventureCarousel";
 import ProfileRaceAction from "./ProfileRaceAction";
+import ProfileBills from "./ProfileBills";
+import {Suspense} from "react";
 import Image from "next/image";
 import {redirect} from "next/navigation";
 import {Mountain,Trophy,Users,FileCheck,CalendarDays,MessageCircle,Medal,UserRound} from "lucide-react";
@@ -54,6 +56,7 @@ export default async function Profile(){
  <div className="mt-5 grid grid-cols-2 gap-3"><ProfileRaceAction kind="referral" registered={accepted}/><Link href="/agenda" className="rounded-xl border border-white/20 px-3 py-3 text-center text-sm font-semibold">Explorar aventuras</Link></div>
  </div></header>
  <section><h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Medal size={21} className="text-[#f59a60]"/> Minhas conquistas</h2><div className="grid grid-cols-3 gap-2 sm:gap-4">{[{icon:Mountain,title:"Trilhas realizadas",value:trips},{icon:Users,title:"Indicações confirmadas",value:referred},{icon:MessageCircle,title:"Mensagens pontuadas",value:messages}].map(({icon:Icon,title,value})=><div key={title} className="rounded-2xl border border-white/10 bg-[#132b3b] p-3 text-center sm:p-5"><Icon className="mx-auto text-[#f59a60]" size={25}/><strong className="mt-2 block text-xl">{number(value)}</strong><p className="mt-1 text-xs text-white/65">{title}</p></div>)}</div><p className="mt-2 text-xs text-white/50">Conquistas baseadas em eventos registrados. Reserva paga não significa presença confirmada.</p></section>
+ <Suspense fallback={<section className="rounded-2xl border border-white/10 bg-[#132b3b] p-5 text-sm text-white/65">Carregando seus boletos...</section>}><ProfileBills clientId={client.id}/></Suspense>
  <section>{(bookings.error||!bookings.data?.length)&&<h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><CalendarDays size={21} className="text-[#f59a60]"/> Minhas aventuras</h2>}
  {bookings.error?<p role="alert">Não foi possível consultar suas reservas.</p>:!bookings.data?.length?<div className="rounded-2xl border border-dashed border-white/20 p-8 text-center text-white/65">Nenhuma reserva registrada. Explore a agenda para começar.</div>:<AdventureCarousel>{bookings.data.map(row=>{const a=Array.isArray(row.agendas)?row.agendas[0]:row.agendas;const cover=safeImage(Array.isArray(a?.images)?a.images[0]:null);return <article key={row.id} className="overflow-hidden rounded-xl border border-white/10 bg-[#132b3b]"><div className="relative aspect-[4/3] grid place-items-center bg-[#254052]">{cover?<Image src={cover} alt={a?.title||"Aventura"} fill sizes="(max-width:767px) 42vw, 220px" unoptimized className="object-cover"/>:<Mountain size={30} className="text-white/30"/>}<span className="absolute bottom-2 left-2 rounded-md bg-black/75 px-2 py-1 text-[10px] font-semibold">{row.status_pagamento==="pago"?"Pagamento confirmado":String(row.status_pagamento||"Status indisponível")}</span></div><div className="p-3"><h3 className="text-sm font-bold">{a?.title||"Expedição"}</h3><p className="mt-1 text-xs text-white/60">{a?.date?date(a.date):"Data indisponível"}</p></div></article>})}</AdventureCarousel>}
  </section>
