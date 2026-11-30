@@ -10,5 +10,5 @@ export async function POST(request:Request){
  const parsed=await readJsonBody<CheckoutBody>(request,100_000);if(parsed.response)return parsed.response;
  const principal=await resolveAuthenticatedClient(auth.user);
  if(!principal)return NextResponse.json({error:"Cadastro não encontrado"},{status:403});
- return executeTrailCheckout(principal,parsed.data);
+ return executeTrailCheckout(principal,{...parsed.data,whatsapp_payment_card:false});
 }

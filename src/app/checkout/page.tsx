@@ -166,9 +166,7 @@ function CheckoutAuthContent() {
     setIsLoading(false);
   };
 
-  const [niviCheckoutOption,setNiviCheckoutOption]=useState(false);
-  useEffect(()=>{setNiviCheckoutOption(["www.maistrilhasmenosestresse.com","maistrilhasmenosestresse.com"].includes(window.location.hostname));},[]);
-  const processPayment = async (whatsappCard = false) => {
+  const processPayment = async () => {
     setIsLoading(true);
     try {
       const resReserva = await fetch('/api/create-reserva', {
@@ -192,7 +190,6 @@ function CheckoutAuthContent() {
           reserva_ids: reservaIds,
           payment_method: 'INFINITEPAY',
           coupon_code: coupon?.code || undefined,
-          whatsapp_payment_card: whatsappCard,
         })
       });
 
@@ -348,11 +345,7 @@ function CheckoutAuthContent() {
                   if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
                   if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
                   void processPayment();
-                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continuar para pagamento <ArrowRight className="h-5 w-5" /></>}</button>{niviCheckoutOption ? (<button onClick={() => {
-                  if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
-                  if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
-                  void processPayment(true);
-                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full mt-2 border border-[#132431] bg-white text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Receber cobrança no WhatsApp <ArrowRight className="h-5 w-5" /></>}</button>) : null}<p className="text-center text-xs text-[#53615D] mt-2">Pagamento seguro via InfinitePay</p></div>
+                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continuar para pagamento <ArrowRight className="h-5 w-5" /></>}</button><p className="text-center text-xs text-[#53615D] mt-2">Pagamento seguro via InfinitePay</p></div>
               </div>
             </motion.div>
           )}
