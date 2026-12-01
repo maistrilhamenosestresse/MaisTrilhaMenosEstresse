@@ -167,14 +167,14 @@ async function monthlySelection(s:Booking):Promise<Reply>{
  if(!a?.monthly_pix_enabled||Math.round(Number(a.price)*100)!==s.amountCents){s.stage="confirm";await save(s);return summary(s);}
  const q=monthlyQuote(s,a.date);if(q.max<2){s.stage="confirm";await save(s);return summary(s);}
  s.stage="monthly_select";s.monthlyDay=q.day;s.monthlyDeadline=q.deadline;await save(s);
- return {text:"Pix parcelado mensal: escolha de 2 a "+q.max+" parcelas. Digite apenas a quantidade. Primeira parcela hoje; quitação até "+dateBR(q.deadline)+".",restricted:true};
+ return {text:"Pix parcelado mensal: "+(q.max===2?"disponível em 2 parcelas. Digite 2 para continuar.":"escolha de 2 a "+q.max+" parcelas. Digite apenas a quantidade.")+" Primeira parcela hoje; quitação até "+dateBR(q.deadline)+".",restricted:true};
 }
 async function monthlyConfirm(s:Booking,count:number):Promise<Reply>{
  const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
  if(!a?.monthly_pix_enabled||Math.round(Number(a.price)*100)!==s.amountCents||count<2||count>monthlyQuote(s,a.date).max||!Number.isInteger(count))return monthlySelection(s);
  const q=monthlyQuote(s,a.date);s.monthlyCount=count;s.monthlyDay=q.day;s.monthlyDeadline=q.deadline;s.stage="monthly_confirm";await save(s);
  const amounts=monthlyTrailSchedule(q.day,s.amountCents,count).map(i=>`${i.number}ª: ${dateBR(i.due)} — ${money(i.amount)}`);
- return buttons("🥾 "+s.title+"\nTotal: "+money(s.amountCents)+"\n"+amounts.join("\n")+"\nQuitação até "+dateBR(q.deadline)+". "+MONTHLY_TRAIL_NOTICE+" Termos: "+terms+"\nA cobrança usa o checkout InfinitePay, que pode oferecer cartão com taxas exibidas antes de pagar.",[{id:"meta_book_monthly_pay",title:"Aceitar parcelas"},cancel]);
+ return buttons("🥾 "+s.title+"\nTotal: "+money(s.amountCents)+"\n"+amounts.join("\n")+"\nQuitação até "+dateBR(q.deadline)+". "+MONTHLY_TRAIL_NOTICE+" Termos: "+terms+"\nA cobrança usa o checkout InfinitePay, que pode oferecer cartão com taxas exibidas antes de pagar. Para confirmar, digite ACEITAR PARCELAS.",[{id:"meta_book_monthly_pay",title:"Aceitar parcelas"},cancel]);
 }
 async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>{
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now())return buttons("Sua autenticação expirou. Vamos confirmar de novo?",[{id:"meta_book_retry",title:"Novo código"},cancel]);

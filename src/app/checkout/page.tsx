@@ -373,7 +373,7 @@ function CheckoutAuthContent() {
                 </fieldset>
                 {!infinitePayAccepted&&!monthlyAvailable && <p role="alert">Revise as formas de pagamento no carrinho.</p>}
                 <Link href="/carrinho" className="site-fast-edit">Editar reserva ou aplicar cupom</Link>
-                <div className="site-fast-action"><CancellationAcceptance checked={acceptedCancellation} onChange={setAcceptedCancellation} compact /><button onClick={() => {
+                <div className="site-fast-action">{paymentMode==="monthly"?<div className="site-compact-acceptance"><label><input type="checkbox" checked={acceptedCancellation} onChange={e=>setAcceptedCancellation(e.target.checked)}/><span>Li e aceito os vencimentos, os valores, a política de cancelamento do Pix parcelado acima e os <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer">termos de uso</Link>.</span></label></div>:<CancellationAcceptance checked={acceptedCancellation} onChange={setAcceptedCancellation} compact />}<button onClick={() => {
                   if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
                   if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
                   void processPayment();
