@@ -11,9 +11,9 @@ export function monthlyDue(day:string,offset:number){
 export function monthlyTrailQuote(date:string,totalCents:number,day=monthlyToday()){
  const deadline=monthlyDue(date,-1);
  let max=0;
- while(max<60&&monthlyDue(day,max)<=deadline&&(max+1)*100<=totalCents)max++;
+ while(max<61&&monthlyDue(day,max)<=deadline)max++;
  // Preserve two installments if both fit; for longer plans leave one extra monthly slot as a safety buffer.
- max=max>=2?Math.max(2,max-1):max;
+ max=Math.min(60,Math.floor(totalCents/100),max>=2?Math.max(2,max-1):max);
  return {day,deadline,max};
 }
 export function monthlyTrailSchedule(day:string,totalCents:number,count:number){
