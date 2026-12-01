@@ -11,7 +11,8 @@ import { executeTrailCheckout } from "@/lib/server/trail-checkout";
 import { createRecurringCharge, today, uuid } from "@/lib/server/recurring-payments";
 import { sendCloudCheckoutCard, cloudPurchaseTarget } from "./cloud-purchase";
 import { normalizeCustomerText, resolveGuideContact, isPublicCatalogQuestion } from "./customer-entry";
-import { todayBR, isIndexableAdventure } from "@/lib/server/public-seo-agendas";
+import { monthlyTrailQuote, monthlyTrailSchedule, MONTHLY_TRAIL_NOTICE, MONTHLY_TRAIL_TERMS } from "@/lib/monthly-trail";
+import { todayBR } from "@/lib/server/public-seo-agendas";
 
 import {recordNiviSalesEvent} from "./sales-operations";
 import {isSocialGreeting,firstName} from "./customer-memory";
@@ -153,15 +154,12 @@ async function eligible(c:Client){
  if(error)return false;
  return [["responsibility",RESPONSIBILITY_CONTRACT_VERSION],["insurance",INSURANCE_CONTRACT_VERSION]].every(([type,version])=>data?.some(r=>r.contract_type===type&&r.version===version&&r.signed_at&&r.document_hash));
 }
-function monthlyDue(day:string,offset:number){
- const [y,m,d]=day.slice(0,10).split("-").map(Number);const start=new Date(Date.UTC(y,m-1+offset,1));const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0));start.setUTCDate(Math.min(d,end.getUTCDate()));return start.toISOString().slice(0,10);
-}
-function monthlyQuote(s:Booking,date:string){const day=today();const deadline=monthlyDue(date,-1);let max=0;while(max<60&&monthlyDue(day,max)<=deadline&&(max+1)*100<=s.amountCents)max++;return {day,deadline,max};}
+function monthlyQuote(s:Booking,date:string){return monthlyTrailQuote(date,s.amountCents,today());}
 async function summary(s:Booking):Promise<Reply>{
  const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
  const available=a?.monthly_pix_enabled===true&&Math.round(Number(a.price)*100)===s.amountCents&&monthlyQuote(s,a.date).max>=2;
 
- return buttons("Identidade confirmada! 🧡\n\n🥾 *"+s.title+"*\n📅 "+dateBR(s.date)+"\n👤 1 participante\n💰 Valor base: *"+money(s.amountCents)+"*\n\nLeia os termos e a política de cancelamento: "+terms+"\nCustos comprovados e não recuperáveis podem ser retidos, respeitados seus direitos. As condições finais de Pix e cartão são exibidas na InfinitePay.\n\nAo escolher Aceitar e pagar, você confirma a contratação e o aceite.",[{id:"meta_book_pay",title:"Aceitar e pagar"},...(available?[{id:"meta_book_monthly",title:"Pix parcelado"}]:[]),cancel]);
+ return buttons("Identidade confirmada! 🧡\n\n🥾 *"+s.title+"*\n📅 "+dateBR(s.date)+"\n👤 1 participante\n💰 Valor base: *"+money(s.amountCents)+"*\n\nLeia os termos e a política de cancelamento: "+terms+"\nCustos comprovados e não recuperáveis podem ser retidos, respeitados seus direitos. As condições finais de Pix e cartão são exibidas na InfinitePay.\n\nEscolha Pix ou cartão para pagamento integral, ou Pix parcelado quando disponível. Ao confirmar, você aceita as condições.",[{id:"meta_book_pay",title:"Pix ou cartão"},...(available?[{id:"meta_book_monthly",title:"Pix parcelado"}]:[]),cancel]);
 }
 async function monthlySelection(s:Booking):Promise<Reply>{
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s))return buttons("Confirme sua identidade novamente.",[{id:"meta_book_retry",title:"Novo código"},cancel]);
@@ -175,8 +173,8 @@ async function monthlyConfirm(s:Booking,count:number):Promise<Reply>{
  const {data:a}=await createSupabaseAdmin().from("agendas").select("date,price,monthly_pix_enabled").eq("id",s.agendaId).maybeSingle();
  if(!a?.monthly_pix_enabled||Math.round(Number(a.price)*100)!==s.amountCents||count<2||count>monthlyQuote(s,a.date).max||!Number.isInteger(count))return monthlySelection(s);
  const q=monthlyQuote(s,a.date);s.monthlyCount=count;s.monthlyDay=q.day;s.monthlyDeadline=q.deadline;s.stage="monthly_confirm";await save(s);
- const amounts=Array.from({length:count},(_,i)=>`${i+1}ª: ${dateBR(monthlyDue(q.day,i))} — ${money(Math.floor(s.amountCents/count)+(i<s.amountCents%count?1:0))}`);
- return buttons("🥾 "+s.title+"\nTotal: "+money(s.amountCents)+"\n"+amounts.join("\n")+"\nQuitação até "+dateBR(q.deadline)+". A primeira cobrança é gerada agora. A confirmação financeira integral ocorre após quitação. Custos comprovados, proporcionais e não recuperáveis poderão ser descontados em caso de desistência, respeitados seus direitos, inclusive arrependimento quando aplicável. Atrasos podem levar à revisão da reserva mediante aviso prévio. Termos: "+terms+"\nA cobrança usa o checkout InfinitePay, que pode oferecer cartão com taxas exibidas antes de pagar.",[{id:"meta_book_monthly_pay",title:"Aceitar parcelas"},cancel]);
+ const amounts=monthlyTrailSchedule(q.day,s.amountCents,count).map(i=>`${i.number}ª: ${dateBR(i.due)} — ${money(i.amount)}`);
+ return buttons("🥾 "+s.title+"\nTotal: "+money(s.amountCents)+"\n"+amounts.join("\n")+"\nQuitação até "+dateBR(q.deadline)+". "+MONTHLY_TRAIL_NOTICE+" Termos: "+terms+"\nA cobrança usa o checkout InfinitePay, que pode oferecer cartão com taxas exibidas antes de pagar.",[{id:"meta_book_monthly_pay",title:"Aceitar parcelas"},cancel]);
 }
 async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>{
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now())return buttons("Sua autenticação expirou. Vamos confirmar de novo?",[{id:"meta_book_retry",title:"Novo código"},cancel]);
@@ -185,7 +183,7 @@ async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>
  if(s.quantity!==1){await clearDirectBooking(s.from);return link("Sua identidade está confirmada. Para registrar os acompanhantes e os dados do seguro, complete o carrinho seguro.","Cadastrar pessoas",website+"/agenda/"+s.agendaId+"?nivi=1&quantidade="+s.quantity);}
  const db=createSupabaseAdmin();
  const {data:a,error:ae}=await db.from("agendas").select("id,title,date,price,accepted_payment_methods,monthly_pix_enabled").eq("id",s.agendaId).gte("date",todayBR()).maybeSingle();
- if(ae||!a||(process.env.NIVI_META_PUBLIC_ENABLED==="true"&&!isIndexableAdventure(a))||Math.round(Number(a.price)*100)!==s.amountCents){await clearDirectBooking(s.from);return {text:"A aventura ou o valor mudou. Escolha novamente antes de pagar.",restricted:true};}
+ if(ae||!a||Math.round(Number(a.price)*100)!==s.amountCents){await clearDirectBooking(s.from);return {text:"A aventura ou o valor mudou. Escolha novamente antes de pagar.",restricted:true};}
  const methods=Array.isArray(a.accepted_payment_methods)&&a.accepted_payment_methods.length?a.accepted_payment_methods:["PIX"];
  if(monthly){const q=monthlyQuote(s,a.date);if(!a.monthly_pix_enabled||!s.monthlyCount||s.monthlyCount<2||s.monthlyCount>q.max||s.monthlyDay!==q.day||s.monthlyDeadline!==q.deadline)return monthlySelection(s);}
  if(!monthly&&!methods.some((m:string)=>["PIX","CREDIT_CARD"].includes(m)))return {text:"Essa aventura não está habilitada para pagamento pela InfinitePay. Fale com um guia.",restricted:true};
@@ -203,7 +201,7 @@ async function checkout(s:Booking,messageId:string,monthly=false):Promise<Reply>
  if(de)throw Error("booking_receipt");
  if(!dest){const {data:old,error:oe}=await db.from("nivi_meta_booking_receipts_test").select("ciphertext").eq("batch_id",reservation.checkout_batch_id).eq("client_id",c.id).maybeSingle();if(oe||!old||JSON.parse(decryptAssistantContent(old.ciphertext)).phone!==s.from)return {text:"Este pedido já está vinculado a outro atendimento. Consulte a equipe.",restricted:true};}
  if(monthly){
-  const {data:plan,error:pe}=await db.rpc("trail_create_monthly_plan",{p_owner:c.id,p_ids:[reservation.id],p_count:s.monthlyCount,p_day:s.monthlyDay,p_total:s.amountCents,p_deadline:s.monthlyDeadline,p_terms:"monthly-trail-v1",p_channel:"whatsapp",p_reminders:false});
+  const {data:plan,error:pe}=await db.rpc("trail_create_monthly_plan",{p_owner:c.id,p_ids:[reservation.id],p_count:s.monthlyCount,p_day:s.monthlyDay,p_total:s.amountCents,p_deadline:s.monthlyDeadline,p_terms:MONTHLY_TRAIL_TERMS,p_channel:"whatsapp",p_reminders:false});
   if(pe||!uuid(plan?.planId))return buttons("Não consegui preparar o parcelamento. Consulte a equipe antes de tentar outra forma de pagamento.",[cancel]);
   if(!uuid(plan.firstId))return {text:"O plano já existe. Consulte Meus boletos para acompanhar as parcelas.",restricted:true};
   s.monthlyPlanId=plan.planId;s.monthlyFirstId=plan.firstId;await save(s);
@@ -259,8 +257,8 @@ export async function handleDirectBooking(from:string,text:string,messageId:stri
   return summary(s);
  }
  if(s.stage==="monthly_select"){const n=t.match(/^(\d{1,2})(?:x| parcelas?)?$/)?.[1];return n?monthlyConfirm(s,Number(n)):monthlySelection(s);}
- if(s.stage==="monthly_confirm"){if(t==="meta_book_monthly_pay")return checkout(s,messageId,true);return monthlyConfirm(s,s.monthlyCount||0);}
- if(s.stage==="confirm"){if(t==="meta_book_monthly"||/^(?:pix parcelado|parcelar|boleto parcelado)$/.test(t))return monthlySelection(s);if(t==="meta_book_pay"||/^(?:aceito e quero pagar|aceitar e pagar|li e aceito)$/.test(t))return checkout(s,messageId);return summary(s);}
+ if(s.stage==="monthly_confirm"){if(t==="meta_book_monthly_pay"||/^(?:aceitar parcelas|aceito|confirmar|sim)$/.test(t))return checkout(s,messageId,true);return monthlyConfirm(s,s.monthlyCount||0);}
+ if(s.stage==="confirm"){if(t==="meta_book_monthly"||/^(?:pix parcelado|parcelar|boleto parcelado)$/.test(t))return monthlySelection(s);if(t==="meta_book_pay"||/^(?:aceito e quero pagar|aceitar e pagar|li e aceito|pix ou cartao|pix|cartao|a vista)$/.test(t))return checkout(s,messageId);return summary(s);}
  if(s.stage==="paid_link"&&(t==="meta_book_link"||/^(?:reenviar cobranca|link de pagamento|abrir pagamento)$/.test(t))){
   if(s.monthlyPlanId&&s.monthlyFirstId){if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s))return {text:"Confirme sua identidade novamente e consulte Meus boletos.",restricted:true};return {text:"Consulte Meus boletos para retomar a cobrança e verificar seu estado atual.",restricted:true};}
   if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s)||!s.orderNsu)return {text:"Sua autenticação expirou. Inicie a reserva novamente para consultar o pagamento.",restricted:true};

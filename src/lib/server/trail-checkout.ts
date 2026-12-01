@@ -17,7 +17,12 @@ import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 
 export type CheckoutBody = {
   reserva_ids?: string[];
-  payment_method?: "INFINITEPAY" | "PIX" | "CREDIT_CARD";
+  payment_method?: "INFINITEPAY" | "PIX" | "CREDIT_CARD" | "PIX_PARCELADO";
+  monthly_count?: number;
+  monthly_day?: string;
+  monthly_deadline?: string;
+  monthly_total_cents?: number;
+  monthly_terms?: string;
   checkout_source?: "site" | "app";
   use_cashback?: boolean;
   use_points?: boolean;

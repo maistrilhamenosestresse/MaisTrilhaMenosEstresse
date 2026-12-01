@@ -13,7 +13,7 @@ import { generateWhatsAppAiReply } from "@/lib/server/whatsapp-ai";
 import { redactIvaSecret } from "@/lib/server/iva/redaction";
 import { openWhatsAppConversation, updateWhatsAppConversationContext, recordWhatsAppConversationMessage, closeWhatsAppConversation, conversationEvaluationUrl } from "@/lib/server/whatsapp-conversations";
 
-import { publicUpcomingAdventures, isIndexableAdventure, todayBR } from "@/lib/server/public-seo-agendas";
+import { publicUpcomingAdventures, todayBR } from "@/lib/server/public-seo-agendas";
 import { IVA_OWNER_JID, resolveIvaAdminIdentity, requiredIvaAdminPermission } from "@/lib/server/iva/admin-identity";
 import { handleAdminEmailCommand, parseAdminEmailCommand } from "@/lib/server/iva/admin-email-auth";
 import { hasPersistentWhatsAppAdminSession } from "@/lib/server/iva/whatsapp-admin-session";
@@ -114,10 +114,8 @@ function mainMenu(from:string):UI{
 }
 const dateBR=(date:string)=>new Date(date+"T12:00:00").toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
 const priceBR=(price:number|null)=>price==null?"Valor a confirmar":Number(price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-// Never expose test adventures in public mode.
-function isNiviCatalogAdventure(a:{title:string;date:string}){
- return isIndexableAdventure(a)||(process.env.NIVI_META_PUBLIC_ENABLED!=="true"&&process.env.NIVI_META_INBOX_ENABLED==="true"&&Boolean(process.env.NIVI_META_TEST_RECIPIENT)&&a.date>=todayBR()&&/^teste$/i.test(a.title.trim()));
-}
+// Catalog includes every upcoming adventure, including those named Teste.
+function isNiviCatalogAdventure(a:{title:string;date:string}){return a.date.slice(0,10)>=todayBR();}
 async function catalogRows(){
  const rows=await publicUpcomingAdventures();
  return rows.filter(isNiviCatalogAdventure).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));

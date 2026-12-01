@@ -12,6 +12,7 @@ import Image from "next/image";
 import { CancellationAcceptance } from "@/components/legal/CancellationAcceptance";
 import OrderSummary from "@/components/site/OrderSummary";
 import Link from "next/link";
+import { monthlyTrailQuote, monthlyTrailSchedule, monthlyMoney, monthlyDate, MONTHLY_TRAIL_TERMS, MONTHLY_TRAIL_NOTICE } from "@/lib/monthly-trail";
 
 function CheckoutAuthContent() {
   const router = useRouter();
@@ -33,6 +34,16 @@ function CheckoutAuthContent() {
   const [editForm, setEditForm] = useState<any>({});
   
   const [livePaymentMethods, setLivePaymentMethods] = useState<Record<string, string[]>>({});
+  const [monthlyAgendas, setMonthlyAgendas] = useState<Record<string,{date:string;price:number;enabled:boolean}>>({});
+  const [paymentMode,setPaymentMode]=useState<"standard"|"monthly">("standard");
+  const [monthlyCount,setMonthlyCount]=useState(2);
+  const monthlyItem=items.length===1?items[0]:null;
+  const monthlyAgenda=monthlyItem?monthlyAgendas[monthlyItem.agendaId]:undefined;
+  const monthlyTotal=monthlyItem&&monthlyAgenda?Math.round(monthlyAgenda.price*100)*monthlyItem.quantity:0;
+  const quote=monthlyAgenda?.enabled&&monthlyItem&&!coupon&&monthlyTotal===Math.round(cartGrossTotal*100)?monthlyTrailQuote(monthlyAgenda.date,monthlyTotal):null;
+  const monthlyAvailable=Boolean(quote&&quote.max>=2);
+  const countValid=Boolean(quote&&monthlyCount>=2&&monthlyCount<=quote.max);
+  const schedule=quote&&countValid?monthlyTrailSchedule(quote.day,monthlyTotal,monthlyCount):[];
   
   // Calculate allowed payment methods (intersection of all items in cart)
   const acceptedLegacyMethods = useMemo(() => items.reduce<string[]>((acc, item) => {
@@ -49,7 +60,7 @@ function CheckoutAuthContent() {
     if (!agendaIds.length) return;
     supabase
       .from('agendas')
-      .select('id, accepted_payment_methods')
+      .select('id, accepted_payment_methods, monthly_pix_enabled, date, price')
       .in('id', agendaIds)
       .then(({ data }) => {
         const current = Object.fromEntries((data || []).map((agenda: any) => [
@@ -59,6 +70,7 @@ function CheckoutAuthContent() {
             : ['PIX'],
         ]));
         setLivePaymentMethods(current);
+        setMonthlyAgendas(Object.fromEntries((data||[]).map((a:any)=>[a.id,{date:a.date,price:Number(a.price),enabled:a.monthly_pix_enabled===true}])));
       });
   }, [items]);
 
@@ -167,6 +179,7 @@ function CheckoutAuthContent() {
   };
 
   const processPayment = async () => {
+    if(paymentMode==="monthly"&&(!quote||!countValid||!acceptedCancellation))return;
     setIsLoading(true);
     try {
       const resReserva = await fetch('/api/create-reserva', {
@@ -188,14 +201,21 @@ function CheckoutAuthContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reserva_ids: reservaIds,
-          payment_method: 'INFINITEPAY',
+          payment_method: paymentMode==='monthly'?'PIX_PARCELADO':'INFINITEPAY',
           coupon_code: coupon?.code || undefined,
+          ...(paymentMode==='monthly'&&quote?{monthly_count:monthlyCount,monthly_day:quote.day,monthly_deadline:quote.deadline,monthly_total_cents:monthlyTotal,monthly_terms:MONTHLY_TRAIL_TERMS}:{}),
         })
       });
 
       const resCheckout = await reqCheckout.json();
       
       if (resCheckout.success) {
+        if(resCheckout.provider==="MONTHLY_PIX"){
+          setPaymentResult({...resCheckout,invitations:reservaJson.invitations||[]});
+          setStep("success");clearCart();
+          if(resCheckout.redirectUrl){window.location.assign(resCheckout.redirectUrl);return;}
+          return;
+        }
         if (resCheckout.provider === "INFINITEPAY" && resCheckout.redirectUrl && resCheckout.orderNsu) {
           window.sessionStorage.setItem(
             `infinitepay:${resCheckout.orderNsu}:returnTo`,
@@ -338,14 +358,26 @@ function CheckoutAuthContent() {
 
               <div className="site-fast-payment">
                 <div className="site-fast-methods"><QrCode size={21}/><CreditCard size={21}/><strong>{acceptedLegacyMethods.includes('PIX') ? 'Pix' : ''}{acceptedLegacyMethods.length > 1 ? ' ou ' : ''}{acceptedLegacyMethods.includes('CREDIT_CARD') ? 'Cartão' : ''}</strong></div>
-                <p className="text-sm text-[#53615D]">Escolha a forma de pagamento e consulte o parcelamento na InfinitePay.</p>
-                {!infinitePayAccepted && <p role="alert">Revise as formas de pagamento no carrinho.</p>}
+                <p className="text-sm text-[#53615D]">Escolha como deseja pagar a sua reserva.</p>
+                <fieldset className="mt-4 space-y-3"><legend className="text-sm font-bold mb-2">Forma de pagamento</legend>
+                  {infinitePayAccepted&&<label className="flex items-center gap-3 rounded-xl border border-[#DEDCD4] p-3 cursor-pointer"><input type="radio" name="payment-mode" checked={paymentMode==="standard"} onChange={()=>{setPaymentMode("standard");setAcceptedCancellation(false);}}/><span><strong>Pix ou cartão</strong><span className="block text-xs text-[#53615D]">Pagamento integral no checkout InfinitePay.</span></span></label>}
+                  {monthlyAvailable&&<label className="flex items-center gap-3 rounded-xl border border-[#DEDCD4] p-3 cursor-pointer"><input type="radio" name="payment-mode" checked={paymentMode==="monthly"} onChange={()=>{setPaymentMode("monthly");setMonthlyCount(2);setAcceptedCancellation(false);}}/><span><strong>Pix parcelado mensal</strong><span className="block text-xs text-[#53615D]">Primeira parcela hoje e demais até um mês antes da viagem.</span></span></label>}
+                  {paymentMode==="monthly"&&quote&&monthlyAvailable&&<section className="rounded-2xl bg-[#F4F1E9] p-4 space-y-3">
+                    <label className="block text-sm font-bold" htmlFor="monthly-count">Quantidade de parcelas</label>
+                    <select id="monthly-count" className="w-full rounded-xl border border-[#DEDCD4] bg-white p-3" value={monthlyCount} onChange={e=>{setMonthlyCount(Number(e.target.value));setAcceptedCancellation(false);}}>{Array.from({length:quote.max-1},(_,i)=>i+2).map(n=><option key={n} value={n}>{n} parcelas</option>)}</select>
+                    <div className="flex justify-between font-bold"><span>Total da reserva</span><span>{monthlyMoney(monthlyTotal)}</span></div>
+                    <div className="max-h-56 overflow-y-auto divide-y divide-[#DEDCD4]">{schedule.map(p=><div key={p.number} className="flex justify-between gap-2 py-2 text-sm"><span>{p.number}ª parcela · {monthlyDate(p.due)}{p.number===1?" (hoje)":""}</span><strong>{monthlyMoney(p.amount)}</strong></div>)}</div>
+                    <p className="text-sm font-bold">Quitação até {monthlyDate(quote.deadline)}</p><p className="text-xs text-[#53615D]">{MONTHLY_TRAIL_NOTICE}</p>
+                    <p className="text-xs text-[#53615D]">A cobrança é mensal, não um parcelamento único no cartão. O link da InfinitePay também pode exibir cartão, com suas taxas. As demais parcelas ficam no perfil, em Meus boletos.</p>
+                  </section>}
+                </fieldset>
+                {!infinitePayAccepted&&!monthlyAvailable && <p role="alert">Revise as formas de pagamento no carrinho.</p>}
                 <Link href="/carrinho" className="site-fast-edit">Editar reserva ou aplicar cupom</Link>
                 <div className="site-fast-action"><CancellationAcceptance checked={acceptedCancellation} onChange={setAcceptedCancellation} compact /><button onClick={() => {
                   if (!clientData?.cpf || clientData.cpf.replace(/\D/g, '').length < 11) { openEdit(); return; }
                   if (items.some(item => item.dependents.length !== item.quantity - 1 || item.dependents.some(dep => !dep.name || !dep.cpf || dep.cpf.length < 14 || !dep.phone || dep.phone.length < 14))) { router.push('/carrinho'); return; }
                   void processPayment();
-                }} disabled={isLoading || !acceptedCancellation || !infinitePayAccepted} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Continuar para pagamento <ArrowRight className="h-5 w-5" /></>}</button><p className="text-center text-xs text-[#53615D] mt-2">Pagamento seguro via InfinitePay</p></div>
+                }} disabled={isLoading || !acceptedCancellation || (paymentMode==="monthly"?!monthlyAvailable||!countValid:!infinitePayAccepted)} className="w-full bg-[#F17B37] text-[#132431] p-4 rounded-2xl font-bold flex items-center justify-center gap-2 disabled:opacity-50">{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>{paymentMode==="monthly"?"Gerar primeira parcela":"Continuar para pagamento"} <ArrowRight className="h-5 w-5" /></>}</button><p className="text-center text-xs text-[#53615D] mt-2">Pagamento seguro via InfinitePay</p></div>
               </div>
             </motion.div>
           )}
@@ -354,8 +386,9 @@ function CheckoutAuthContent() {
             <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white border border-[#DEDCD4] p-6 md:p-8 rounded-3xl  shadow-sm relative w-full text-center">
               
               <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-400" />
-              <h1 className="mt-4 text-2xl font-black">Reserva confirmada</h1>
-              <p className="mt-2 text-sm text-[#53615D]">O pagamento foi concluído com seus benefícios.</p>
+              <h1 className="mt-4 text-2xl font-black">{paymentResult.provider==="MONTHLY_PIX"?"Parcelamento registrado":"Reserva confirmada"}</h1>
+              <p className="mt-2 text-sm text-[#53615D]">{paymentResult.provider==="MONTHLY_PIX"?(paymentResult.notice||"A reserva aguarda a quitação. Acompanhe as parcelas em Meus boletos."):"O pagamento foi concluído com seus benefícios."}</p>
+              {paymentResult.provider==="MONTHLY_PIX"&&<Link className="block mt-4 mb-4 font-bold underline" href="/perfil">Acessar Meus boletos</Link>}
 
               {paymentResult.invitations?.length > 0 && (
                 <div className="bg-orange-500/10 border border-orange-500/20 rounded-2xl p-4 mb-6 text-left">
