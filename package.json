@@ -54,7 +54,6 @@
     "@modelcontextprotocol/server": "^2.3.1",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
-    "@yemo-dev/yebail": "^4.2.12",
     "browser-image-compression": "^2.0.2",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^12.40.0",
