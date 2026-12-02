@@ -6,7 +6,7 @@ export function RaceRules() {
   return <section className="mt-race-rules" aria-label="Como funciona a corrida">
     <h2>Como conquistar pontos</h2>
     <div className="mt-race-rule-grid">
-      {[{Icon:Users,pts:"+10",title:"Indique amigos",detail:"Novo cadastro e entrada confirmada no grupo oficial."},{Icon:MessageCircle,pts:"+1",title:"Participe do grupo",detail:"Por mensagem válida, até 5 pontos por dia."},{Icon:Mountain,pts:"+30",title:"Viva a aventura",detail:"Trilha realizada com presença confirmada."}].map(({Icon,pts,title,detail})=><article key={title}><Icon size={22}/><strong>{pts} <small>pts</small></strong><h3>{title}</h3><p>{detail}</p></article>)}
+      {[{Icon:Users,pts:"+10",title:"Indique amigos",detail:"Novo cadastro e entrada confirmada no grupo oficial."},{Icon:MessageCircle,pts:"+1",title:"Participe do grupo",detail:"Por mensagem válida ou reação no grupo oficial, sem limite diário."},{Icon:Mountain,pts:"+30",title:"Viva a aventura",detail:"Trilha realizada com presença confirmada."}].map(({Icon,pts,title,detail})=><article key={title}><Icon size={22}/><strong>{pts} <small>pts</small></strong><h3>{title}</h3><p>{detail}</p></article>)}
     </div>
     <p className="mt-race-note">Somente novos participantes geram pontos por indicação. Use o mesmo WhatsApp do cadastro no grupo oficial. Cadastros duplicados, números falsos, spam e mensagens artificiais não pontuam. Seus indicados também podem convidar amigos.</p>
     <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="mt-race-text-link">Consultar os Termos de Uso</Link>
