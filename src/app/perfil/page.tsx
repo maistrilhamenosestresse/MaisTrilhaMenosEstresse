@@ -7,7 +7,7 @@ import {getCorridaRanking} from "@/lib/server/corrida-ranking";
 import {Suspense} from "react";
 import Image from "next/image";
 import {redirect} from "next/navigation";
-import {Mountain,Trophy,Users,FileCheck,CalendarDays,UserRound,Wallet,ChevronRight,Settings,Link2,Star} from "lucide-react";
+import {Mountain,Trophy,Users,FileCheck,CalendarDays,UserRound,Wallet,ChevronRight,Settings,Link2} from "lucide-react";
 import {requireAuthenticatedUser,resolveAuthenticatedClient} from "@/lib/server/auth";
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 export const dynamic="force-dynamic";
@@ -50,8 +50,7 @@ export default async function Profile(){
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const next=(bookings.data||[]).map(row=>({row,agenda:Array.isArray(row.agendas)?row.agendas[0]:row.agendas})).filter(({row,agenda})=>row.status_pagamento==="pago"&&agenda?.date&&agenda.date.slice(0,10)>=today).sort((a,b)=>String(a.agenda?.date).localeCompare(String(b.agenda?.date)))[0];
  const rank=accepted&&race.data?await getCorridaRanking(race.data.id).catch(()=>null):null;
- const loyalty=client.pontos==null?null:Number(client.pontos);
- const stats=[{label:"Pontos de fidelidade",value:loyalty,icon:Star},{label:"Indicações",value:referred,icon:Users}];
+ const stats=[{label:"Indicações",value:referred,icon:Users}];
  return (
  <main className="min-h-screen bg-[#f3f5f7] px-3 pb-12 pt-24 text-[#152637] sm:px-8 sm:pt-28">
  <div className="mx-auto max-w-4xl space-y-5 sm:space-y-7">
@@ -63,7 +62,7 @@ export default async function Profile(){
  </div>
  <div className="min-w-0 flex-1"><h1 className="break-words text-xl font-bold leading-tight sm:text-3xl">{client.full_name||"Aventureiro"}</h1><p className="mt-1 text-xs text-white/75 sm:text-sm">Aventureiro Mais Trilha</p></div>
  </div>
- <div className="mt-5 grid grid-cols-2 divide-x divide-white/20 rounded-xl bg-white/5 py-3">
+ <div className="mt-5 rounded-xl bg-white/5 py-3">
  {stats.map(({label,value,icon:Icon})=><div key={label} className="flex min-w-0 items-center justify-center gap-2 px-2"><Icon size={21} className="shrink-0 text-orange-300"/><div className="min-w-0"><span className="block text-[11px] leading-tight text-white/75 sm:text-xs">{label}</span><strong className="block text-xl leading-tight tabular-nums">{number(value)}</strong></div></div>)}
  </div>
  <div className="mt-4 grid grid-cols-2 gap-2">
