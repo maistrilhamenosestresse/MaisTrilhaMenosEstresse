@@ -20,14 +20,13 @@ function RunnerAvatar({variant="neutral",color="#6ab9b0",small=false}:{variant?:
    </g>
    <g className="mt-hiker-arm mt-hiker-arm-far">
     <path d="M66 49L74 67" stroke="#164a76" strokeWidth="12" strokeLinecap="round"/>
-    <g className="mt-hiker-elbow"><path d="M74 67L65 82" stroke="#22649a" strokeWidth="10" strokeLinecap="round"/><path d="M67 79L64 84" stroke="#bc855e" strokeWidth="7" strokeLinecap="round"/><path d="M68 78L65 81" stroke="#ed9455" strokeWidth="2.6" strokeLinecap="round"/></g>
+    <g className="mt-hiker-elbow"><path d="M74 67L79 81" stroke="#22649a" strokeWidth="10" strokeLinecap="round"/><path d="M79 79L81 84" stroke="#bc855e" strokeWidth="7" strokeLinecap="round"/><path d="M77 77L79 81" stroke="#ed9455" strokeWidth="2.6" strokeLinecap="round"/></g>
    </g>
    <g className="mt-hiker-torso">
     <path d="M40 43Q55 37 69 45L74 82Q68 92 39 88L34 53Z" fill="#195e94" stroke="#0a2b43" strokeWidth="1.8"/>
     <path d="M40 44L49 41 55 48 63 41 69 46" fill="#103b65"/><path d="M39 48L37 80M68 48L72 80" fill="none" stroke="#ef9657" strokeWidth="2.4"/>
     <path d="M40 83Q55 88 72 82L72 88Q55 94 39 88Z" fill="#123c62"/>
-    <path d="M42 61L52 51 58 57 62 53 69 61Z" fill="#d6ecf7" opacity=".95"/><path d="M52 51 58 57 62 53" fill="none" stroke="#f5a365" strokeWidth="1.4"/>
-    <text x="55" y="68" fill="#fff" fontSize="6.8" fontWeight="900" textAnchor="middle" fontFamily="Arial,sans-serif">MAIS TRILHA</text><text x="55" y="74" fill="#ffe0c1" fontSize="4.4" fontWeight="700" textAnchor="middle" fontFamily="Arial,sans-serif">MENOS ESTRESSE</text>
+    <g aria-hidden="true"><path d="M48 61L56 52 64 61Z" fill="#f5f5ee"/><path d="M56 52L59 56 56 55 53 56Z" fill="#f59a60"/><path d="M48 65H64" stroke="#f59a60" strokeWidth="2" strokeLinecap="round"/></g>
     <path d="M39 46L44 44 46 54 43 80 38 80 40 55Z" fill="#213544"/><path d="M65 44L69 46 69 55 72 79 67 80 64 55Z" fill="#213544"/><path d="M43 77H68" stroke="#253847" strokeWidth="4"/><rect x="53" y="75" width="7" height="5" rx="1" fill="#eaa46b"/>
    </g>
    <g className="mt-hiker-leg mt-hiker-leg-near">
@@ -36,7 +35,7 @@ function RunnerAvatar({variant="neutral",color="#6ab9b0",small=false}:{variant?:
    </g>
    <g className="mt-hiker-arm mt-hiker-arm-near">
     <path d="M40 49L32 68" stroke="#20669c" strokeWidth="13" strokeLinecap="round"/>
-    <g className="mt-hiker-elbow"><path d="M32 68L44 80" stroke="#2a76aa" strokeWidth="10" strokeLinecap="round"/><path d="M41 77L45 81" stroke="#ef9657" strokeWidth="3" strokeLinecap="round"/><path d="M45 81L49 84" stroke="#d4a078" strokeWidth="7" strokeLinecap="round"/></g>
+    <g className="mt-hiker-elbow"><path d="M32 68L39 84" stroke="#2a76aa" strokeWidth="10" strokeLinecap="round"/><path d="M37 80L40 84" stroke="#ef9657" strokeWidth="3" strokeLinecap="round"/><path d="M40 84L44 87" stroke="#d4a078" strokeWidth="7" strokeLinecap="round"/></g>
    </g>
    <g className="mt-hiker-head">
     {variant==="feminine"&&<path d="M67 21Q84 23 76 45L68 41 64 30Z" fill="#49372f"/>}

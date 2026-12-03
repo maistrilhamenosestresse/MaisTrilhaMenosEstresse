@@ -169,11 +169,11 @@
 .mt-game-count-1{min-height:264px}
 .mt-game-character{width:112px;height:151px;margin-top:12px}
 .mt-game-character .mt-game-runner-svg{width:110px;height:152px;animation:none}
-.mt-hiker-body{transform-origin:55px 140px;animation:mt-hiker-bounce 1.2s ease-in-out infinite;animation-delay:var(--runner-delay,0ms)}
+.mt-hiker-body{transform-origin:55px 88px;animation:mt-hiker-bounce 1.2s ease-in-out infinite}
 .mt-hiker-shadow{transform-origin:55px 145px;animation:mt-hiker-shadow 1.2s ease-in-out infinite;animation-delay:var(--runner-delay,0ms)}
 .mt-hiker-leg,.mt-hiker-arm,.mt-hiker-knee,.mt-hiker-elbow,.mt-hiker-head{transform-box:view-box}
-.mt-hiker-leg-near{transform-origin:47px 88px;animation:mt-hiker-leg 1.2s ease-in-out infinite}
-.mt-hiker-leg-far{transform-origin:60px 89px;animation:mt-hiker-leg 1.2s ease-in-out infinite;animation-delay:-.6s}
+.mt-hiker-leg-near{transform-origin:47px 88px;animation:mt-hiker-leg 1.2s linear infinite}
+.mt-hiker-leg-far{transform-origin:60px 89px;animation:mt-hiker-leg 1.2s linear infinite;animation-delay:-.6s}
 .mt-hiker-leg-near .mt-hiker-knee{transform-origin:46px 111px;animation:mt-hiker-knee 1.2s ease-in-out infinite}
 .mt-hiker-leg-far .mt-hiker-knee{transform-origin:59px 112px;animation:mt-hiker-knee 1.2s ease-in-out infinite;animation-delay:-.6s}
 .mt-hiker-arm-near{transform-origin:40px 49px;animation:mt-hiker-arm 1.2s ease-in-out infinite;animation-delay:-.6s}
@@ -181,12 +181,12 @@
 .mt-hiker-arm-near .mt-hiker-elbow{transform-origin:32px 68px;animation:mt-hiker-elbow 1.2s ease-in-out infinite;animation-delay:-.6s}
 .mt-hiker-arm-far .mt-hiker-elbow{transform-origin:74px 67px;animation:mt-hiker-elbow 1.2s ease-in-out infinite}
 .mt-hiker-head{transform-origin:56px 40px;animation:mt-hiker-head 1.2s ease-in-out infinite}
-@keyframes mt-hiker-bounce{0%,50%,100%{transform:translateY(0)}25%,75%{transform:translateY(-2.5px)}}
+@keyframes mt-hiker-bounce{0%,50%,100%{transform:translateY(0) rotate(4deg)}25%,75%{transform:translateY(-2px) rotate(4deg)}}
 @keyframes mt-hiker-shadow{0%,50%,100%{transform:scaleX(1);opacity:.28}25%,75%{transform:scaleX(.88);opacity:.21}}
-@keyframes mt-hiker-leg{0%,100%{transform:rotate(-23deg)}50%{transform:rotate(23deg)}}
-@keyframes mt-hiker-knee{0%,100%{transform:rotate(4deg)}25%{transform:rotate(-27deg)}50%{transform:rotate(-12deg)}75%{transform:rotate(0deg)}}
-@keyframes mt-hiker-arm{0%,100%{transform:rotate(-21deg)}50%{transform:rotate(21deg)}}
-@keyframes mt-hiker-elbow{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(13deg)}}
+@keyframes mt-hiker-leg{0%,100%{transform:rotate(-25deg)}50%{transform:rotate(19deg)}75%{transform:rotate(-5deg)}}
+@keyframes mt-hiker-knee{0%,100%{transform:rotate(2deg)}25%{transform:rotate(5deg)}50%{transform:rotate(16deg)}67%{transform:rotate(44deg)}82%{transform:rotate(20deg)}}
+@keyframes mt-hiker-arm{0%,100%{transform:rotate(-19deg)}50%{transform:rotate(19deg)}}
+@keyframes mt-hiker-elbow{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(-23deg)}}
 @keyframes mt-hiker-head{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(1.8deg)}75%{transform:rotate(-1.8deg)}}
 .mt-game-runner-small,.mt-game-runner-small *{animation:none!important}
 .mt-game-runner-small{height:43px;width:35px}
