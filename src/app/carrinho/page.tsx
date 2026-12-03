@@ -4,6 +4,8 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { supabase } from "@/lib/supabase";
+import { parseSaleOptions, type SaleOptions } from "@/lib/infinitepay-sale-options";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -13,6 +15,21 @@ import { ShoppingCart, Trash2, ChevronLeft, ShieldCheck, MapPin, Users, ChevronD
 export default function CarrinhoPage() {
   const router = useRouter();
   const { items, coupon, setCoupon, updateQuantity, removeItem, updateDependent, getTotalPrice, getTotalQuantity } = useCartStore();
+  const [liveOptions, setLiveOptions] = useState<Record<string, SaleOptions | null>>({});
+  const agendaKey = [...new Set(items.map(item => item.agendaId))].sort().join(",");
+  useEffect(() => {
+    let active = true;
+    setLiveOptions({});
+    if (agendaKey) void supabase.from("agendas").select("id, infinitepay_options").in("id", agendaKey.split(",")).then(({data,error}) => {
+      if (!active || error) return;
+      const next: Record<string, SaleOptions | null> = {};
+      for (const agenda of data || []) {
+        try { next[agenda.id] = agenda.infinitepay_options == null ? null : parseSaleOptions(agenda.infinitepay_options); } catch { next[agenda.id] = null; }
+      }
+      setLiveOptions(next);
+    });
+    return () => { active = false; };
+  }, [agendaKey]);
   const [mounted, setMounted] = useState(false);
   const [expandedDeps, setExpandedDeps] = useState<Record<string, boolean>>({});
   const [couponInput, setCouponInput] = useState("");
@@ -67,6 +84,11 @@ export default function CarrinhoPage() {
   const couponDiscount = Math.round(couponBase * (coupon?.discountPercent || 0)) / 100;
   const cartTotalGross = Math.max(0, cartNetTotal - couponDiscount);
 
+  const options = items.length ? liveOptions[items[0].agendaId] : null;
+  const sameOptions = !!options && items.every(item => JSON.stringify(liveOptions[item.agendaId]) === JSON.stringify(options));
+  const installments = sameOptions && options && !coupon ? options.assured_installments : 0;
+  const cardTotal = options ? Math.round(cartTotalGross * (100 - options.card_discount)) / 100 : cartTotalGross;
+  const money = (value: number) => value.toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
   const applyCoupon = async () => {
     setCouponLoading(true); setCouponMessage("");
     try {
@@ -279,7 +301,7 @@ export default function CarrinhoPage() {
 
                 <div className="flex items-center justify-between gap-8 mb-6">
                   <div>
-                    <span className="text-xs text-[#53615D] uppercase tracking-widest font-bold block mb-1">Total a partir de (Pix)</span>
+                    <span className="text-xs text-[#53615D] uppercase tracking-widest font-bold block mb-1">Total da reserva</span>
                     <p className="text-2xl md:text-4xl font-black text-[#132431] leading-none">R$ {cartTotalGross.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
                   <div className="lg:hidden">
@@ -291,6 +313,7 @@ export default function CarrinhoPage() {
                   </div>
                 </div>
 
+                {installments > 1 && <p className="mb-5 text-sm font-semibold text-[#F4F1E9]">ou até {installments}x de {money(cardTotal / installments)} sem juros no cartão{options && options.card_discount > 0 ? " (com desconto no cartão)" : ""}</p>}
                 {hasMissingDependents && (
                   <div className="hidden lg:flex items-center gap-2 text-xs text-red-400 bg-red-500/10 border border-red-500/20 p-3 rounded-xl font-bold mb-6">
                     ⚠ É necessário preencher os dados de todos os acompanhantes antes de seguir.
