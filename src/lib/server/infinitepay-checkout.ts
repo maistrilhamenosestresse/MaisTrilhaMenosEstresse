@@ -26,8 +26,8 @@ export async function createInfinitePayCheckout(input: {
   customer: Customer;
   saleOptions?: SaleOptions;
 }) {
-  if (input.kind === "trail" && !process.env.INFINITEPAY_API_KEY?.trim()) throw new Error("Configure a chave InfinitePay para garantir o repasse das taxas ao comprador.");
-  const effectiveOptions = input.kind === "trail" ? {...(input.saleOptions || defaultSaleOptions), assured_installments: 0} : input.saleOptions;
+  if (input.kind === "trail" && !process.env.INFINITEPAY_API_KEY?.trim()) throw new Error("Configure a chave InfinitePay para aplicar as condições de pagamento configuradas.");
+  const effectiveOptions = input.kind === "trail" ? (input.saleOptions || defaultSaleOptions) : input.saleOptions;
   const supabase = createSupabaseAdmin();
   const orderNsu = randomUUID();
   const expectedAmountCents = Math.round(Number(input.netAmount) * 100);
