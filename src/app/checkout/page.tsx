@@ -10,6 +10,7 @@ import { Mail, KeyRound, CheckCircle2, Loader2, ArrowRight, User as UserIcon, Ar
 import { useCartStore } from "@/store/cartStore";
 import Image from "next/image";
 import { CancellationAcceptance } from "@/components/legal/CancellationAcceptance";
+import { parseSaleOptions, type SaleOptions } from "@/lib/infinitepay-sale-options";
 import OrderSummary from "@/components/site/OrderSummary";
 import Link from "next/link";
 import { monthlyTrailQuote, monthlyTrailSchedule, monthlyMoney, monthlyDate, MONTHLY_TRAIL_TERMS, MONTHLY_TRAIL_NOTICE } from "@/lib/monthly-trail";
@@ -33,6 +34,10 @@ function CheckoutAuthContent() {
   const [clientData, setClientData] = useState<any>(null);
   const [editForm, setEditForm] = useState<any>({});
   
+  const [liveOptions, setLiveOptions] = useState<Record<string, SaleOptions | null>>({});
+  const options = items.length ? liveOptions[items[0].agendaId] : null;
+  const installments = options && !coupon && items.every(item => JSON.stringify(liveOptions[item.agendaId]) === JSON.stringify(options)) ? options.assured_installments : 0;
+  const cardTotal = options ? Math.round(cartNetTotal * (100 - options.card_discount)) / 100 : cartNetTotal;
   const [livePaymentMethods, setLivePaymentMethods] = useState<Record<string, string[]>>({});
   const [monthlyAgendas, setMonthlyAgendas] = useState<Record<string,{date:string;price:number;enabled:boolean}>>({});
   const [paymentMode,setPaymentMode]=useState<"standard"|"monthly">("standard");
@@ -60,7 +65,7 @@ function CheckoutAuthContent() {
     if (!agendaIds.length) return;
     supabase
       .from('agendas')
-      .select('id, accepted_payment_methods, monthly_pix_enabled, date, price')
+      .select('id, accepted_payment_methods, monthly_pix_enabled, date, price, infinitepay_options')
       .in('id', agendaIds)
       .then(({ data }) => {
         const current = Object.fromEntries((data || []).map((agenda: any) => [
@@ -70,6 +75,11 @@ function CheckoutAuthContent() {
             : ['PIX'],
         ]));
         setLivePaymentMethods(current);
+        const next: Record<string, SaleOptions | null> = {};
+        for (const agenda of data || []) {
+          try { next[agenda.id] = agenda.infinitepay_options == null ? null : parseSaleOptions(agenda.infinitepay_options); } catch { next[agenda.id] = null; }
+        }
+        setLiveOptions(next);
         setMonthlyAgendas(Object.fromEntries((data||[]).map((a:any)=>[a.id,{date:a.date,price:Number(a.price),enabled:a.monthly_pix_enabled===true}])));
       });
   }, [items]);
@@ -360,7 +370,7 @@ function CheckoutAuthContent() {
                 <div className="site-fast-methods"><QrCode size={21}/><CreditCard size={21}/><strong>{acceptedLegacyMethods.includes('PIX') ? 'Pix' : ''}{acceptedLegacyMethods.length > 1 ? ' ou ' : ''}{acceptedLegacyMethods.includes('CREDIT_CARD') ? 'Cartão' : ''}</strong></div>
                 <p className="text-sm text-[#53615D]">Escolha como deseja pagar a sua reserva.</p>
                 <fieldset className="mt-4 space-y-3"><legend className="text-sm font-bold mb-2">Forma de pagamento</legend>
-                  {infinitePayAccepted&&<label className="flex items-center gap-3 rounded-xl border border-[#DEDCD4] p-3 cursor-pointer"><input type="radio" name="payment-mode" checked={paymentMode==="standard"} onChange={()=>{setPaymentMode("standard");setAcceptedCancellation(false);}}/><span><strong>Pix ou cartão</strong><span className="block text-xs text-[#53615D]">Pagamento integral no checkout InfinitePay.</span></span></label>}
+                  {infinitePayAccepted&&<label className="flex items-center gap-3 rounded-xl border border-[#DEDCD4] p-3 cursor-pointer"><input type="radio" name="payment-mode" checked={paymentMode==="standard"} onChange={()=>{setPaymentMode("standard");setAcceptedCancellation(false);}}/><span><strong>{acceptedLegacyMethods.includes("PIX") ? "Pix" : ""}{acceptedLegacyMethods.length > 1 ? " ou " : ""}{acceptedLegacyMethods.includes("CREDIT_CARD") ? "cartão" : ""}</strong><span className="block text-xs text-[#53615D]">{installments > 1 ? `Até ${installments}x de ${(cardTotal/installments).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} sem juros no cartão.` : "Condições disponíveis no checkout InfinitePay."}</span></span></label>}
                   {monthlyAvailable&&<label className="flex items-center gap-3 rounded-xl border border-[#DEDCD4] p-3 cursor-pointer"><input type="radio" name="payment-mode" checked={paymentMode==="monthly"} onChange={()=>{setPaymentMode("monthly");setMonthlyCount(2);setAcceptedCancellation(false);}}/><span><strong>Pix parcelado mensal</strong><span className="block text-xs text-[#53615D]">Primeira parcela hoje e demais até um mês antes da viagem.</span></span></label>}
                   {paymentMode==="monthly"&&quote&&monthlyAvailable&&<section className="rounded-2xl bg-[#F4F1E9] p-4 space-y-3">
                     <label className="block text-sm font-bold" htmlFor="monthly-count">Quantidade de parcelas</label>
@@ -453,7 +463,7 @@ function CheckoutAuthContent() {
 
         </AnimatePresence>
         </div>
-        {step !== 'success' && <OrderSummary />}
+        {step !== 'success' && <OrderSummary installments={installments} cardTotal={cardTotal} />}
         </div>
       </div>
     </main>
