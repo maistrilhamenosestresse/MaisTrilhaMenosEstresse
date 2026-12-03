@@ -74,6 +74,9 @@ export default function AgendaDetailsPage({initialAgenda=null}:{initialAgenda?:a
   const maxCapacity = Number(agenda.max_capacity || 15);
   const remaining = Math.max(0, maxCapacity - paidCount);
   const soldOut = remaining === 0;
+  const installments = Number(agenda.infinitepay_options?.assured_installments || 0);
+  const cardPrice = Math.round(Number(agenda.price) * (100 - Number(agenda.infinitepay_options?.card_discount || 0))) / 100;
+  const showInstallments = !soldOut && Number.isInteger(installments) && installments > 1 && installments <= 12;
   const date = new Date(`${agenda.date.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
   const difficulty = agenda.difficulty === "easy" ? "Fácil" : agenda.difficulty === "hard" ? "Difícil" : agenda.difficulty ? "Moderada" : null;
   const buy = () => {
@@ -101,11 +104,12 @@ export default function AgendaDetailsPage({initialAgenda=null}:{initialAgenda?:a
         </div>
         <aside className="site-booking-panel">
           <div className="site-booking-date"><Calendar size={20} /><strong>{date}</strong></div>
-          <h2>{currency(Number(agenda.price))}<small>por pessoa</small></h2>{agenda.infinitepay_options?.pix_enabled && agenda.infinitepay_options.pix_discount>0 && <p>Pix: <strong>{currency(Number(agenda.price)*quantity*(1-agenda.infinitepay_options.pix_discount/100))}</strong> ({agenda.infinitepay_options.pix_discount}% de desconto)</p>}{agenda.infinitepay_options?.card_discount>0 && <p>Cartão: <strong>{currency(Number(agenda.price)*quantity*(1-agenda.infinitepay_options.card_discount/100))}</strong></p>}
+          <h2>{currency(Number(agenda.price))}<small>por pessoa</small></h2>{showInstallments && <p style={{fontWeight:700,color:"#286044"}}>Até {installments}x de {currency(cardPrice/installments)} sem juros por pessoa</p>}{agenda.infinitepay_options?.pix_enabled && agenda.infinitepay_options.pix_discount>0 && <p>Pix: <strong>{currency(Number(agenda.price)*quantity*(1-agenda.infinitepay_options.pix_discount/100))}</strong> ({agenda.infinitepay_options.pix_discount}% de desconto)</p>}{agenda.infinitepay_options?.card_discount>0 && <p>Cartão: <strong>{currency(Number(agenda.price)*quantity*(1-agenda.infinitepay_options.card_discount/100))}</strong></p>}
           
           {!soldOut && <div className="site-booking-quantity"><span>Participantes</span><div><button type="button" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Diminuir participantes">−</button><strong>{quantity}</strong><button type="button" disabled={quantity >= remaining} onClick={() => setQuantity((value) => Math.min(remaining, value + 1))} aria-label="Aumentar participantes">+</button></div></div>}
           <p>{soldOut ? "Esta aventura está com as vagas preenchidas." : `${remaining} ${remaining === 1 ? "vaga disponível" : "vagas disponíveis"}.`}</p><button type="button" className="site-booking-link" onClick={()=>{setTab("embarque");document.getElementById("site-trip-info")?.scrollIntoView({behavior:"smooth",block:"start"});}}>Consultar pontos de embarque</button>
           <p className="site-booking-total"><span>Total</span><strong>{currency(Number(agenda.price) * quantity)}</strong></p>
+          {showInstallments && quantity > 1 && <p style={{fontWeight:700,color:"#286044"}}>Total em até {installments}x de {currency(cardPrice*quantity/installments)} sem juros</p>}
           <button className="site-button" disabled={soldOut} onClick={buy}>{soldOut ? "Vagas esgotadas" : "Reservar minha vaga"}</button>
           <a href={`https://wa.me/5531998793939?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre ${agenda.title}.`)}`} target="_blank" rel="noreferrer">Tirar uma dúvida</a>
           <small>Valores e vagas são conferidos novamente no checkout.</small>
@@ -123,7 +127,7 @@ export default function AgendaDetailsPage({initialAgenda=null}:{initialAgenda?:a
       </div>
       <div className="site-detail-more"><button type="button" onClick={()=>router.push("/agenda")}>Conheça outras aventuras <ChevronRight size={18}/></button></div>
     </section>
-    <div className="site-mobile-reserve"><div><small>{quantity} {quantity === 1 ? "participante" : "participantes"}</small><strong>{currency(Number(agenda.price)*quantity)}</strong></div><div className="site-mobile-quantity"><button aria-label="Diminuir participantes" disabled={quantity<=1 || soldOut} onClick={()=>setQuantity(v=>Math.max(1,v-1))}>−</button><span>{quantity}</span><button aria-label="Aumentar participantes" disabled={quantity>=remaining || soldOut} onClick={()=>setQuantity(v=>Math.min(remaining,v+1))}>+</button></div><button className="site-button" disabled={soldOut} onClick={buy}>{soldOut ? "Esgotada" : "Reservar"}</button></div>
+    <div className="site-mobile-reserve"><div><small>{quantity} {quantity === 1 ? "participante" : "participantes"}</small><strong>{currency(Number(agenda.price)*quantity)}</strong>{showInstallments && <small style={{display:"block"}}>{installments}x de {currency(cardPrice*quantity/installments)} sem juros</small>}</div><div className="site-mobile-quantity"><button aria-label="Diminuir participantes" disabled={quantity<=1 || soldOut} onClick={()=>setQuantity(v=>Math.max(1,v-1))}>−</button><span>{quantity}</span><button aria-label="Aumentar participantes" disabled={quantity>=remaining || soldOut} onClick={()=>setQuantity(v=>Math.min(remaining,v+1))}>+</button></div><button className="site-button" disabled={soldOut} onClick={buy}>{soldOut ? "Esgotada" : "Reservar"}</button></div>
     {lightbox !== null && <div className="site-lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada" onClick={() => setLightbox(null)}><button aria-label="Fechar" onClick={() => setLightbox(null)}><X /></button><Image src={images[lightbox]} alt={`Foto da aventura ${lightbox + 1}`} fill sizes="100vw" onClick={(event) => event.stopPropagation()} /></div>}
   </main>;
 }
