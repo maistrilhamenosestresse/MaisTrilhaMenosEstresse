@@ -8,7 +8,7 @@ import {getCorridaRanking} from "@/lib/server/corrida-ranking";
 import {Suspense} from "react";
 import Image from "next/image";
 import {redirect} from "next/navigation";
-import {Mountain,Trophy,Users,CalendarDays,UserRound,Wallet,ChevronRight,Link2} from "lucide-react";
+import {Mountain,Trophy,Users,CalendarDays,UserRound,Wallet,ChevronRight,Link2,UserCheck,MessageCircle,ShoppingBag} from "lucide-react";
 import {requireAuthenticatedUser,resolveAuthenticatedClient} from "@/lib/server/auth";
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 export const dynamic="force-dynamic";
@@ -39,19 +39,25 @@ export default async function Profile(){
  loadBookings(db,client.id)]);
  const [scores,invites]=race.data?await Promise.all([
  db.from("corrida_score_events").select("points,event_kind",{count:"exact"}).eq("competitor_id",race.data.id).limit(1000),
- db.from("corrida_invites").select("id",{head:true,count:"exact"}).eq("competitor_id",race.data.id)
+ db.from("corrida_invites").select("id,status,joined_at,invitee_competitor_id",{count:"exact"}).eq("competitor_id",race.data.id).limit(1000)
  ]):[null,null];
  const scoresUnavailable=Boolean(race.error||scores?.error||(scores?.count??0)>(scores?.data?.length??0));
  const points=scoresUnavailable?null:(scores?.data||[]).reduce((n,s)=>n+Number(s.points),0);
  const trips=scoresUnavailable?null:(scores?.data||[]).filter(s=>s.event_kind==="trip_completed").length;
  const messages=scoresUnavailable?null:(scores?.data||[]).filter(s=>s.event_kind==="message").length;
- const referred=race.error||invites?.error?null:invites?.count??0;
+ const referralsUnavailable=Boolean(race.error||invites?.error||(invites?.count??0)>(invites?.data?.length??0));
+ const referred=referralsUnavailable?null:invites?.count??0;
+ const joined=referralsUnavailable?null:(invites?.data||[]).filter(i=>i.status==="confirmed"&&i.joined_at).length;
+ const referralPurchases=race.data?await db.from("corrida_score_events").select("details",{count:"exact"}).eq("competitor_id",race.data.id).eq("event_kind","referral_purchase").limit(1000):null;
+ const purchaseUnavailable=Boolean(race.error||referralPurchases?.error||(referralPurchases?.count??0)>(referralPurchases?.data?.length??0));
+ const purchasedIds=new Set((referralPurchases?.data||[]).map(s=>s.details?.invite_id).filter(Boolean));
+ const purchased=referralsUnavailable||purchaseUnavailable?null:(invites?.data||[]).filter(i=>purchasedIds.has(i.id)).length;
  const accepted=Boolean(race.data?.terms_accepted_at);
  const profilePhoto=safeImage(client.photo_url);
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const next=(bookings.data||[]).map(row=>({row,agenda:Array.isArray(row.agendas)?row.agendas[0]:row.agendas})).filter(({row,agenda})=>row.status_pagamento==="pago"&&agenda?.date&&agenda.date.slice(0,10)>=today).sort((a,b)=>String(a.agenda?.date).localeCompare(String(b.agenda?.date)))[0];
  const rank=accepted&&race.data?await getCorridaRanking(race.data.id).catch(()=>null):null;
- const stats=[{label:"Indicações",value:referred,icon:Users}];
+ const stats=[{label:"Cadastros indicados",value:referred,icon:UserCheck},{label:"Entraram no grupo",value:joined,icon:MessageCircle},{label:"Compraram trilhas",value:purchased,icon:ShoppingBag}];
  return (
  <main className="min-h-screen bg-[#f3f5f7] px-3 pb-12 pt-24 text-[#152637] sm:px-8 sm:pt-28">
  <div className="mx-auto max-w-4xl space-y-5 sm:space-y-7">
@@ -63,8 +69,8 @@ export default async function Profile(){
  </div>
  <div className="min-w-0 flex-1"><h1 className="break-words text-xl font-bold leading-tight sm:text-3xl">{client.full_name||"Aventureiro"}</h1><p className="mt-1 text-xs text-white/75 sm:text-sm">Aventureiro Mais Trilha</p></div>
  </div>
- <div className="mt-5 rounded-xl bg-white/5 py-3">
- {stats.map(({label,value,icon:Icon})=><div key={label} className="flex min-w-0 items-center justify-center gap-2 px-2"><Icon size={21} className="shrink-0 text-orange-300"/><div className="min-w-0"><span className="block text-[11px] leading-tight text-white/75 sm:text-xs">{label}</span><strong className="block text-xl leading-tight tabular-nums">{number(value)}</strong></div></div>)}
+ <div className="mt-5 grid grid-cols-3 divide-x divide-white/20 rounded-xl bg-white/5 py-3">
+ {stats.map(({label,value,icon:Icon})=><div key={label} className="flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-center sm:flex-row sm:gap-2 sm:px-2 sm:text-left"><Icon size={21} className="shrink-0 text-orange-300"/><div className="min-w-0"><span className="block text-[10px] leading-tight text-white/80 sm:text-xs">{label}</span><strong className="block text-xl leading-tight tabular-nums">{number(value)}</strong></div></div>)}
  </div>
  <div className="mt-4 grid grid-cols-2 gap-2">
  <ProfileSettings name={String(client.full_name||"")} email={String(client.email||auth.user.email||"")} phone={String(client.phone||"")} photo={profilePhoto} emergencyName={String(client.emergency_contact_name||"")} emergencyPhone={String(client.emergency_contact_phone||"")} accepted={accepted} termsUnavailable={Boolean(race.error)}/>
