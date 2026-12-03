@@ -39,7 +39,7 @@ export default async function Profile(){
  loadBookings(db,client.id)]);
  const [scores,invites]=race.data?await Promise.all([
  db.from("corrida_score_events").select("points,event_kind",{count:"exact"}).eq("competitor_id",race.data.id).limit(1000),
- db.from("corrida_invites").select("id",{head:true,count:"exact"}).eq("competitor_id",race.data.id).eq("status","confirmed")
+ db.from("corrida_invites").select("id",{head:true,count:"exact"}).eq("competitor_id",race.data.id)
  ]):[null,null];
  const scoresUnavailable=Boolean(race.error||scores?.error||(scores?.count??0)>(scores?.data?.length??0));
  const points=scoresUnavailable?null:(scores?.data||[]).reduce((n,s)=>n+Number(s.points),0);
@@ -84,7 +84,7 @@ export default async function Profile(){
  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">Painel aventureiro</h2>{rank?.ownPosition!=null&&<span className="flex items-center gap-1 rounded-full border border-orange-300/40 bg-orange-300/10 px-3 py-1 text-xs font-semibold text-orange-200"><Trophy size={14}/>{rank.ownPosition}º lugar</span>}</div>
  <div className="mt-4 flex items-center gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/10 text-orange-300"><Mountain size={27}/></span><div><strong className="block text-2xl tabular-nums">{number(points)} <span className="text-sm font-medium text-white/80">pontos da Corrida</span></strong><p className="text-xs text-white/70">{accepted?"Competição Mais Trilha":"Inscrição disponível"}</p></div></div>
  <div className="mt-4 [&>button]:w-full"><ProfileRaceAction kind="campaign" registered={accepted}/></div>
- <details className="mt-3 border-t border-white/15 pt-3 text-sm"><summary className="cursor-pointer font-medium text-white/85">Minhas conquistas</summary><dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-white/80"><div><dt>Trilhas realizadas</dt><dd className="text-lg font-bold text-white">{number(trips)}</dd></div><div><dt>Interações pontuadas</dt><dd className="text-lg font-bold text-white">{number(messages)}</dd></div><div><dt>Reservas</dt><dd className="text-lg font-bold text-white">{number(bookings.error?null:bookings.count??0)}</dd></div><div><dt>Indicações confirmadas</dt><dd className="text-lg font-bold text-white">{number(referred)}</dd></div></dl><p className="mt-3 text-xs text-white/65">Reserva paga não significa presença confirmada.</p></details>
+ <details className="mt-3 border-t border-white/15 pt-3 text-sm"><summary className="cursor-pointer font-medium text-white/85">Minhas conquistas</summary><dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-white/80"><div><dt>Trilhas realizadas</dt><dd className="text-lg font-bold text-white">{number(trips)}</dd></div><div><dt>Interações pontuadas</dt><dd className="text-lg font-bold text-white">{number(messages)}</dd></div><div><dt>Reservas</dt><dd className="text-lg font-bold text-white">{number(bookings.error?null:bookings.count??0)}</dd></div><div><dt>Cadastros indicados</dt><dd className="text-lg font-bold text-white">{number(referred)}</dd></div></dl><p className="mt-3 text-xs text-white/65">Reserva paga não significa presença confirmada.</p></details>
  </section>
  
  </div>

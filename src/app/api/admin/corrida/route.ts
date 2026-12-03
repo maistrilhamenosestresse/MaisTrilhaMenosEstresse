@@ -14,6 +14,6 @@ export async function GET(request:Request) {
  ]);
  if(competitors.error||invites.error||trips.error||logs.error||scores.error)return NextResponse.json({error:"Migrações da corrida não aplicadas ou consulta indisponível"},{status:503});
  const owners=new Map((invites.data||[]).map(i=>[i.id,i.competitor_id]));
- const participants=(competitors.data||[]).map(c=>({...c,indications:(invites.data||[]).filter(i=>i.competitor_id===c.id&&i.status==="confirmed").length,trips:(scores.data||[]).filter(t=>t.competitor_id===c.id&&t.event_kind==="trip_completed").reduce((n,t)=>n+t.points,0),messages:(scores.data||[]).filter(t=>t.competitor_id===c.id&&t.event_kind==="message").reduce((n,t)=>n+t.points,0),points:(scores.data||[]).filter(t=>t.competitor_id===c.id).reduce((n,t)=>n+t.points,0)}));
+ const participants=(competitors.data||[]).map(c=>({...c,indications:(invites.data||[]).filter(i=>i.competitor_id===c.id).length,trips:(scores.data||[]).filter(t=>t.competitor_id===c.id&&t.event_kind==="trip_completed").reduce((n,t)=>n+t.points,0),messages:(scores.data||[]).filter(t=>t.competitor_id===c.id&&t.event_kind==="message").reduce((n,t)=>n+t.points,0),points:(scores.data||[]).filter(t=>t.competitor_id===c.id).reduce((n,t)=>n+t.points,0)}));
  return NextResponse.json({participants,invites:invites.data,tripPoints:trips.data,logs:logs.data,limits:{participants:1000,invites:5000,logs:1000}});
 }
