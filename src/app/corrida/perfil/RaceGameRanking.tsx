@@ -10,21 +10,44 @@ const styles: RunnerStyle[] = ["masculine", "feminine", "neutral"];
 const styleLabels: Record<RunnerStyle, string> = { masculine: "Masculino", feminine: "Feminino", neutral: "Neutro" };
 
 function RunnerAvatar({variant="neutral",color="#6ab9b0",small=false}:{variant?:RunnerStyle;color?:string;small?:boolean}){
- return <svg className={"mt-game-runner-svg"+(small?" mt-game-runner-small":"")} viewBox="0 0 90 116" role="img" aria-label={"Avatar "+styleLabels[variant].toLowerCase()} style={{"--runner-color":color} as CSSProperties}>
-   <ellipse cx="45" cy="109" rx="29" ry="5" fill="#000" opacity=".24"/>
-   {variant==="feminine"&&<path d="M61 29c15-2 13 20 7 26-3-6-10-12-11-20z" fill="#3a2b2c"/>}
-   <g className="mt-game-runner-leg-a"><path d="M39 72 29 91 17 96" stroke="#273745" strokeWidth="12" fill="none" strokeLinecap="round" strokeLinejoin="round"/><path d="m17 96-7 2" stroke="#e5e9dc" strokeWidth="7" strokeLinecap="round"/></g>
-   <g className="mt-game-runner-leg-b"><path d="m50 72 11 17-2 13" stroke="#3e5260" strokeWidth="12" fill="none" strokeLinecap="round" strokeLinejoin="round"/><path d="m59 102 10 1" stroke="#e5e9dc" strokeWidth="7" strokeLinecap="round"/></g>
-   <g className="mt-game-runner-arm-a"><path d="M34 43 22 56 13 45" stroke="#a66a45" strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round"/><circle cx="13" cy="45" r="5" fill="#bd8056"/></g>
-   <path d="M33 39q12-5 24 1l4 30q-17 10-32 0z" fill="var(--runner-color)" stroke="#071a23" strokeWidth="1.8"/>
-   <path d="M36 41 33 70m21-30 3 29" stroke="#fff" strokeWidth="2.5" opacity=".23"/>
-   <rect x="38" y="51" width="16" height="13" rx="3" fill="#f2efe4"/><path d="m41 57 4-3 5 5" stroke="#253e45" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
-   <g className="mt-game-runner-arm-b"><path d="m57 44 13 11 9-11" stroke="#bd8056" strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round"/><circle cx="79" cy="44" r="5" fill="#bd8056"/></g>
-   <rect x="40" y="29" width="11" height="14" rx="5" fill="#bd8056"/>
-   <circle cx="45" cy="23" r="15" fill="#d49a70"/>
-   {variant==="masculine"?<path d="M30 22V17q1-13 16-13 14 1 15 14l-7-1-5-6-7 6-12 4" fill="#3a2b2c"/>:variant==="feminine"?<path d="M29 25q-5-20 15-21 19 0 16 20l-6-7-7-4q-9 10-18 12" fill="#3a2b2c"/>:<path d="M29 20q0-16 17-16 14 1 15 16z" fill="#243c46"/>}
-   <path d="M28 19h36l7 5H29z" fill="var(--runner-color)" stroke="#14303a" strokeWidth="1"/>
-   <circle cx="40" cy="25" r="1.4" fill="#332923"/><circle cx="51" cy="25" r="1.4" fill="#332923"/><path d="M41 31q4 3 8 0" stroke="#8b4738" strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+ return <svg className={"mt-game-runner-svg"+(small?" mt-game-runner-small":"")} viewBox="0 0 110 152" role="img" aria-label={"Aventureiro "+styleLabels[variant].toLowerCase()} style={{"--runner-color":color} as CSSProperties}>
+  <ellipse className="mt-hiker-shadow" cx="55" cy="145" rx="29" ry="4" fill="#000" opacity=".28"/>
+  <g className="mt-hiker-body">
+   <path d="M34 43Q23 41 23 55L25 79Q30 87 43 81L47 47Z" fill="#253c4c" stroke="#0b202b" strokeWidth="2"/><path d="M26 54 35 54M26 68 33 68" stroke="#ef9860" strokeWidth="2.5"/>
+   <g className="mt-hiker-leg mt-hiker-leg-far">
+    <path d="M60 89L59 112" stroke="#142d3e" strokeWidth="15" strokeLinecap="round"/>
+    <g className="mt-hiker-knee"><path d="M59 112L61 135" stroke="#253c4e" strokeWidth="12" strokeLinecap="round"/><path d="M55 132L65 132 73 139Q75 145 65 145H55Q51 143 55 132Z" fill="#17232b" stroke="#78909a" strokeWidth="1.3"/><path d="M55 143H71" stroke="#dcdfd6" strokeWidth="2.5"/></g>
+   </g>
+   <g className="mt-hiker-arm mt-hiker-arm-far">
+    <path d="M66 49L74 67" stroke="#164a76" strokeWidth="12" strokeLinecap="round"/>
+    <g className="mt-hiker-elbow"><path d="M74 67L65 82" stroke="#22649a" strokeWidth="10" strokeLinecap="round"/><path d="M67 79L64 84" stroke="#bc855e" strokeWidth="7" strokeLinecap="round"/><path d="M68 78L65 81" stroke="#ed9455" strokeWidth="2.6" strokeLinecap="round"/></g>
+   </g>
+   <g className="mt-hiker-torso">
+    <path d="M40 43Q55 37 69 45L74 82Q68 92 39 88L34 53Z" fill="#195e94" stroke="#0a2b43" strokeWidth="1.8"/>
+    <path d="M40 44L49 41 55 48 63 41 69 46" fill="#103b65"/><path d="M39 48L37 80M68 48L72 80" fill="none" stroke="#ef9657" strokeWidth="2.4"/>
+    <path d="M40 83Q55 88 72 82L72 88Q55 94 39 88Z" fill="#123c62"/>
+    <path d="M42 61L52 51 58 57 62 53 69 61Z" fill="#d6ecf7" opacity=".95"/><path d="M52 51 58 57 62 53" fill="none" stroke="#f5a365" strokeWidth="1.4"/>
+    <text x="55" y="68" fill="#fff" fontSize="6.8" fontWeight="900" textAnchor="middle" fontFamily="Arial,sans-serif">MAIS TRILHA</text><text x="55" y="74" fill="#ffe0c1" fontSize="4.4" fontWeight="700" textAnchor="middle" fontFamily="Arial,sans-serif">MENOS ESTRESSE</text>
+    <path d="M39 46L44 44 46 54 43 80 38 80 40 55Z" fill="#213544"/><path d="M65 44L69 46 69 55 72 79 67 80 64 55Z" fill="#213544"/><path d="M43 77H68" stroke="#253847" strokeWidth="4"/><rect x="53" y="75" width="7" height="5" rx="1" fill="#eaa46b"/>
+   </g>
+   <g className="mt-hiker-leg mt-hiker-leg-near">
+    <path d="M47 88L46 111" stroke="#354c60" strokeWidth="15" strokeLinecap="round"/>
+    <g className="mt-hiker-knee"><path d="M46 111L45 135" stroke="#435a6a" strokeWidth="12" strokeLinecap="round"/><path d="M39 133L50 132 58 139Q60 145 50 145H38Q35 142 39 133Z" fill="#202c34" stroke="#9ba6a5" strokeWidth="1.3"/><path d="M38 143H56" stroke="#f0e7d9" strokeWidth="2.5"/><path d="M46 136L51 138" stroke="#f39a5e" strokeWidth="2"/></g>
+   </g>
+   <g className="mt-hiker-arm mt-hiker-arm-near">
+    <path d="M40 49L32 68" stroke="#20669c" strokeWidth="13" strokeLinecap="round"/>
+    <g className="mt-hiker-elbow"><path d="M32 68L44 80" stroke="#2a76aa" strokeWidth="10" strokeLinecap="round"/><path d="M41 77L45 81" stroke="#ef9657" strokeWidth="3" strokeLinecap="round"/><path d="M45 81L49 84" stroke="#d4a078" strokeWidth="7" strokeLinecap="round"/></g>
+   </g>
+   <g className="mt-hiker-head">
+    {variant==="feminine"&&<path d="M67 21Q84 23 76 45L68 41 64 30Z" fill="#49372f"/>}
+    <path d="M50 34H62V45Q56 49 50 44Z" fill="#bc855e"/>
+    <path d="M42 19Q56 9 69 19L70 29Q69 39 58 41Q45 40 41 29Z" fill="#d8a27a" stroke="#754e3d" strokeWidth=".8"/>
+    <path d="M40 27Q36 13 49 9Q65 4 70 18L66 23 58 17 50 20Z" fill="#49392f"/>
+    {variant==="masculine"&&<path d="M45 33Q55 39 65 32L63 38Q55 44 47 37Z" fill="#684b3e"/>}
+    <path d="M40 18Q40 6 54 5Q69 5 72 18L68 21H41Z" fill="#d6d3c5" stroke="#3b5259" strokeWidth="1"/><path d="M42 17H70L81 23Q65 26 40 21Z" fill="#c2c4bb" stroke="#3b5259" strokeWidth="1"/><path d="M49 14 54 9 59 14" fill="none" stroke="#21618d" strokeWidth="1.6"/>
+    <circle cx="51" cy="27" r="1.4" fill="#28323a"/><circle cx="63" cy="27" r="1.4" fill="#28323a"/><path d="M54 34Q58 36 62 33" fill="none" stroke="#8b5143" strokeWidth="1.4" strokeLinecap="round"/>
+   </g>
+  </g>
  </svg>
 }
 function AnimatedPoints({points}:{points:number}){

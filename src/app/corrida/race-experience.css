@@ -164,3 +164,31 @@
 .mt-game-arena{padding:12px}.mt-game-heading h3{font-size:18px}.mt-game-own-position strong{font-size:21px}.mt-game-podium{gap:7px;padding:20px 2px 0;min-height:207px}.mt-game-character{width:68px;height:92px}.mt-game-character .mt-game-runner-svg{height:92px;width:68px}.mt-game-runner-name{font-size:10px}.mt-game-runner-points{font-size:17px}.mt-game-podium-base>span{font-size:21px}.mt-game-count-1{min-height:207px}.mt-game-list-row{grid-template-columns:29px 30px minmax(0,1fr) auto;padding:4px 8px;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){.mt-game-arena,.mt-game-podium-runner,.mt-game-runner-svg,.mt-game-runner-svg g,.mt-game-skeleton span,.mt-game-player-detail,.mt-game-copied,.mt-race-prize>strong,.mt-profile-race-dialog .mt-race-content{animation:none!important}.mt-game-character,.mt-game-podium-base,.mt-game-list-row,.mt-race-rule-grid article{transition:none!important}}
+/* Articulated Mais Trilha hikers: rank tone belongs to the podium, not the uniform. */
+.mt-game-podium{min-height:264px;padding-top:28px}
+.mt-game-count-1{min-height:264px}
+.mt-game-character{width:112px;height:151px;margin-top:12px}
+.mt-game-character .mt-game-runner-svg{width:110px;height:152px;animation:none}
+.mt-hiker-body{transform-origin:55px 140px;animation:mt-hiker-bounce 1.2s ease-in-out infinite;animation-delay:var(--runner-delay,0ms)}
+.mt-hiker-shadow{transform-origin:55px 145px;animation:mt-hiker-shadow 1.2s ease-in-out infinite;animation-delay:var(--runner-delay,0ms)}
+.mt-hiker-leg,.mt-hiker-arm,.mt-hiker-knee,.mt-hiker-elbow,.mt-hiker-head{transform-box:view-box}
+.mt-hiker-leg-near{transform-origin:47px 88px;animation:mt-hiker-leg 1.2s ease-in-out infinite}
+.mt-hiker-leg-far{transform-origin:60px 89px;animation:mt-hiker-leg 1.2s ease-in-out infinite;animation-delay:-.6s}
+.mt-hiker-leg-near .mt-hiker-knee{transform-origin:46px 111px;animation:mt-hiker-knee 1.2s ease-in-out infinite}
+.mt-hiker-leg-far .mt-hiker-knee{transform-origin:59px 112px;animation:mt-hiker-knee 1.2s ease-in-out infinite;animation-delay:-.6s}
+.mt-hiker-arm-near{transform-origin:40px 49px;animation:mt-hiker-arm 1.2s ease-in-out infinite;animation-delay:-.6s}
+.mt-hiker-arm-far{transform-origin:66px 49px;animation:mt-hiker-arm 1.2s ease-in-out infinite}
+.mt-hiker-arm-near .mt-hiker-elbow{transform-origin:32px 68px;animation:mt-hiker-elbow 1.2s ease-in-out infinite;animation-delay:-.6s}
+.mt-hiker-arm-far .mt-hiker-elbow{transform-origin:74px 67px;animation:mt-hiker-elbow 1.2s ease-in-out infinite}
+.mt-hiker-head{transform-origin:56px 40px;animation:mt-hiker-head 1.2s ease-in-out infinite}
+@keyframes mt-hiker-bounce{0%,50%,100%{transform:translateY(0)}25%,75%{transform:translateY(-2.5px)}}
+@keyframes mt-hiker-shadow{0%,50%,100%{transform:scaleX(1);opacity:.28}25%,75%{transform:scaleX(.88);opacity:.21}}
+@keyframes mt-hiker-leg{0%,100%{transform:rotate(-23deg)}50%{transform:rotate(23deg)}}
+@keyframes mt-hiker-knee{0%,100%{transform:rotate(4deg)}25%{transform:rotate(-27deg)}50%{transform:rotate(-12deg)}75%{transform:rotate(0deg)}}
+@keyframes mt-hiker-arm{0%,100%{transform:rotate(-21deg)}50%{transform:rotate(21deg)}}
+@keyframes mt-hiker-elbow{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(13deg)}}
+@keyframes mt-hiker-head{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(1.8deg)}75%{transform:rotate(-1.8deg)}}
+.mt-game-runner-small,.mt-game-runner-small *{animation:none!important}
+.mt-game-runner-small{height:43px;width:35px}
+@media(max-width:640px){.mt-game-podium,.mt-game-count-1{min-height:235px}.mt-game-character{width:84px;height:116px}.mt-game-character .mt-game-runner-svg{width:84px;height:116px}}
+@media(prefers-reduced-motion:reduce){.mt-game-runner-svg,.mt-game-runner-svg *{animation:none!important}}
