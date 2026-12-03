@@ -1,13 +1,14 @@
 import Link from "next/link";
 import AdventureCarousel from "./AdventureCarousel";
 import ProfileRaceAction from "./ProfileRaceAction";
+import ProfileSettings from "./ProfileSettings";
 import BillsList from "./BillsList";
 import {getProfileBills} from "@/lib/server/profile-bills";
 import {getCorridaRanking} from "@/lib/server/corrida-ranking";
 import {Suspense} from "react";
 import Image from "next/image";
 import {redirect} from "next/navigation";
-import {Mountain,Trophy,Users,FileCheck,CalendarDays,UserRound,Wallet,ChevronRight,Settings,Link2} from "lucide-react";
+import {Mountain,Trophy,Users,CalendarDays,UserRound,Wallet,ChevronRight,Link2} from "lucide-react";
 import {requireAuthenticatedUser,resolveAuthenticatedClient} from "@/lib/server/auth";
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 export const dynamic="force-dynamic";
@@ -66,7 +67,7 @@ export default async function Profile(){
  {stats.map(({label,value,icon:Icon})=><div key={label} className="flex min-w-0 items-center justify-center gap-2 px-2"><Icon size={21} className="shrink-0 text-orange-300"/><div className="min-w-0"><span className="block text-[11px] leading-tight text-white/75 sm:text-xs">{label}</span><strong className="block text-xl leading-tight tabular-nums">{number(value)}</strong></div></div>)}
  </div>
  <div className="mt-4 grid grid-cols-2 gap-2">
- <a href="#meus-dados" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-2 text-xs font-semibold text-white ring-1 ring-white/20 sm:text-sm"><Settings size={16}/> Meus dados</a>
+ <ProfileSettings name={String(client.full_name||"")} email={String(client.email||auth.user.email||"")} phone={String(client.phone||"")} photo={profilePhoto} emergencyName={String(client.emergency_contact_name||"")} emergencyPhone={String(client.emergency_contact_phone||"")} accepted={accepted} termsUnavailable={Boolean(race.error)}/>
  <Link href="/agenda" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f59a60] px-2 text-xs font-bold text-[#102431] sm:text-sm"><Mountain size={17}/> Explorar trilhas</Link>
  </div>
  </header>
@@ -85,7 +86,7 @@ export default async function Profile(){
  <div className="mt-4 [&>button]:w-full"><ProfileRaceAction kind="campaign" registered={accepted}/></div>
  <details className="mt-3 border-t border-white/15 pt-3 text-sm"><summary className="cursor-pointer font-medium text-white/85">Minhas conquistas</summary><dl className="mt-3 grid grid-cols-2 gap-3 text-xs text-white/80"><div><dt>Trilhas realizadas</dt><dd className="text-lg font-bold text-white">{number(trips)}</dd></div><div><dt>Interações pontuadas</dt><dd className="text-lg font-bold text-white">{number(messages)}</dd></div><div><dt>Reservas</dt><dd className="text-lg font-bold text-white">{number(bookings.error?null:bookings.count??0)}</dd></div><div><dt>Indicações confirmadas</dt><dd className="text-lg font-bold text-white">{number(referred)}</dd></div></dl><p className="mt-3 text-xs text-white/65">Reserva paga não significa presença confirmada.</p></details>
  </section>
- <details id="meus-dados" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><summary className="cursor-pointer font-semibold">Meus dados e termos</summary><dl className="mt-4 space-y-3">{[["Nome",client.full_name],["E-mail",client.email],["WhatsApp",client.phone]].map(([label,value])=><div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="break-words text-sm">{value||"Não informado"}</dd></div>)}</dl><p className="mt-4 flex gap-2 text-sm"><FileCheck size={18}/>{race.error?"Aceite indisponível":accepted?"Regras da corrida aceitas":"Aceite da corrida não registrado"}</p><Link href="/termos-de-uso" className="mt-3 inline-block text-sm underline">Consultar termos</Link></details>
+ 
  </div>
  </main>
  );

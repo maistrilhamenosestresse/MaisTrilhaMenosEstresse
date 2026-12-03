@@ -1,8 +1,21 @@
 import Link from "next/link";
+import {Users,MessageCircle,Mountain,ShoppingBag,ArrowRight} from "lucide-react";
 import "../corrida.css";
+const invite="https://chat.whatsapp.com/KNXbACKaKtN8CubdE62jrD?s=hd&p=i&iam=2";
 export default async function Grupo({searchParams}:{searchParams:Promise<{status?:string}>}){
  const {status}=await searchParams;
- const invite=(process.env.CORRIDA_GROUP_INVITE_URL||"").trim();
- const valid=/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(invite);
- return <main className="race-page"><div className="race-wrap" style={{maxWidth:750,paddingTop:60,paddingBottom:80}}><section className="race-panel" style={{padding:"clamp(24px,5vw,46px)"}}><span className="race-section-kicker">PRÓXIMA ETAPA</span><h1 style={{fontSize:"clamp(28px,5vw,40px)",fontWeight:900,margin:"15px 0"}}>Entre no grupo oficial</h1><p style={{lineHeight:1.8}}>Seu cadastro no Mais Trilha foi concluído. Para sua indicação contar pontos para quem convidou você, é obrigatório entrar no grupo oficial com <strong>o mesmo número de WhatsApp informado no cadastro</strong>.</p>{status==="pending_group_join"?<p style={{marginTop:18,color:"#18653b",fontWeight:800}}>Sua indicação está registrada e aguarda a confirmação de entrada no grupo.</p>:<p style={{marginTop:18,color:"#a34b1c",fontWeight:700}}>Sua indicação ainda não está validada para pontuação. A equipe poderá verificar o cadastro e a configuração do grupo.</p>}{valid?<a href={invite} target="_blank" rel="noopener noreferrer" className="race-primary" style={{display:"inline-flex",marginTop:26}}>Entrar no grupo do WhatsApp →</a>:<p className="race-form-error" style={{marginTop:24}}>O link oficial do grupo ainda precisa ser configurado pela administração. Não entre por links desconhecidos.</p>}<div style={{marginTop:24}}><Link href="/corrida/participar" style={{textDecoration:"underline"}}>Entrar na minha conta da corrida</Link></div></section></div></main>
+ return <main className="race-page"><div className="race-wrap" style={{maxWidth:720,paddingTop:24,paddingBottom:48}}><section className="race-panel" style={{padding:"clamp(20px,5vw,36px)"}}>
+ <span className="race-section-kicker">BEM-VINDO À COMUNIDADE</span>
+ <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">Sua próxima aventura começa aqui!</h1>
+ <p className="mt-4 leading-relaxed text-slate-700">Seu cadastro foi concluído. Venha fazer parte do nosso grupo, conhecer novos destinos, encontrar companhia para viajar e participar da Corrida Mais Trilha.</p>
+ {status==="pending_group_join"&&<p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Você chegou por uma indicação! Ao entrar no grupo com o mesmo WhatsApp do cadastro, você ajuda quem convidou você a pontuar.</p>}
+ <a href={invite} target="_blank" rel="noopener noreferrer" className="race-primary mt-5 w-full !bg-[#16854b] !text-white"><MessageCircle size={20}/> Entrar no grupo oficial <ArrowRight size={18}/></a>
+ <h2 className="mt-7 text-xl font-bold">Como conquistar pontos</h2>
+ <div className="mt-3 divide-y divide-slate-100">
+ {([{Icon:MessageCircle,pts:"+1",label:"Interaja com a comunidade",detail:"Mensagens e reações válidas no grupo."},{Icon:Users,pts:"+10",label:"Convide seus amigos",detail:"Novo cadastro pelo seu link e entrada confirmada no grupo."},{Icon:ShoppingBag,pts:"+10",label:"Indique novas aventuras",detail:"Compra confirmada de um amigo indicado, conforme as regras."},{Icon:Mountain,pts:"+30",label:"Viva a aventura",detail:"Trilha realizada com presença confirmada."}]).map(({Icon,pts,label,detail})=><div key={label} className="flex items-center gap-3 py-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-[#a84c17]"><Icon size={20}/></span><div className="min-w-0 flex-1"><h3 className="text-sm font-bold">{label}</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">{detail}</p></div><strong className="shrink-0 text-lg text-[#18653b]">{pts}</strong></div>)}
+ </div>
+ <p className="mt-4 text-sm leading-relaxed text-slate-700">Você também pode participar da Corrida e gerar seu próprio link de indicação. Inscreva-se, aceite as regras, compartilhe com seus amigos e acompanhe o ranking.</p>
+ <div className="mt-5 grid gap-3 sm:grid-cols-2"><Link href="/corrida/participar" className="race-primary">Minha Corrida / indicar amigos</Link><Link href="/agenda" className="flex items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold">Escolher minha aventura</Link></div>
+ <p className="mt-4 text-xs text-slate-500">Use o mesmo WhatsApp do cadastro para que suas interações sejam reconhecidas. Não pontuam interações duplicadas ou artificiais. <Link href="/termos-de-uso" className="underline">Consulte as regras.</Link></p>
+ </section></div></main>
 }
