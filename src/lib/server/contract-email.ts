@@ -141,7 +141,7 @@ export async function sendSignedContractsEmail(
   await createTransporter().sendMail({
     from: `Mais Trilha Menos Estresse <${requireServerEnv("GMAIL_USER")}>`,
     to: email,
-    subject: "Seus contratos assinados estão anexados | Mais Trilha",
+    subject: "Tudo certo! Seus contratos atualizados | Mais Trilha",
     text: [
       `Olá, ${client.full_name.split(/\s+/)[0] || "participante"}!`,
       "",
@@ -153,11 +153,11 @@ export async function sendSignedContractsEmail(
     html: emailDocument({
       preheader: "Assinatura registrada. Suas cópias em PDF estão anexadas a esta mensagem.",
       eyebrow: "Documentos concluídos",
-      title: "Assinatura registrada com sucesso",
+      title: "Tudo certo para a próxima aventura!",
       body: `
         <p style="margin:0 0 12px;font-size:16px;line-height:1.65;color:#263748">Olá, <strong>${firstName}</strong>!</p>
         <p style="margin:0;font-size:15px;line-height:1.65;color:#536577">
-          Seus documentos foram assinados eletronicamente e as cópias em PDF seguem anexadas a esta mensagem.
+          Obrigado por revisar e assinar seus documentos. Sua atualização foi registrada e as cópias em PDF seguem anexadas para você guardar.
         </p>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0">
           <tr>
@@ -176,7 +176,7 @@ export async function sendSignedContractsEmail(
         </table>
         ${emailNotice("Guarde esta mensagem", "Os anexos são sua cópia dos documentos assinados e podem ser consultados a qualquer momento.")}
       `,
-      footer: "Em caso de dúvida sobre os documentos, responda a este e-mail ou fale pelos canais oficiais da Mais Trilha.",
+      footer: "Conte com a Nivi e a equipe Mais Trilha para dúvidas sobre trilhas, viagens e documentos. Mais Trilha, Menos Estresse!",
     }),
     attachments,
   });

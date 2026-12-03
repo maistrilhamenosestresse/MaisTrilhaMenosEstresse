@@ -15,6 +15,11 @@ import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 
 type InviteSignBody = {
   signature_url?: string;
+  accepted_terms?: boolean;
+  marketing_version?: string;
+  whatsapp_marketing?: boolean;
+  email_marketing?: boolean;
+  personalized_ads?: boolean;
 };
 
 export async function GET(
@@ -83,7 +88,9 @@ export async function POST(
 
   const parsed = await readJsonBody<InviteSignBody>(request, 20_000);
   if (parsed.response) return parsed.response;
-  const signatureUrl = String(parsed.data.signature_url || "").trim();
+  const input = parsed.data;
+  if (!input || input.accepted_terms !== true || input.marketing_version !== "2026.12.03" || [input.whatsapp_marketing,input.email_marketing,input.personalized_ads].some(v=>typeof v!=="boolean")) return NextResponse.json({error:"Leia e confirme os documentos e suas preferências."},{status:400});
+  const signatureUrl = String(input.signature_url || "").trim();
 
   try {
     const contracts = await signClientContracts({
@@ -93,13 +100,15 @@ export async function POST(
       types: ["responsibility", "insurance"],
       source: "invite",
     });
+    const {error:consentError}=await resolved.supabase.rpc("save_marketing_preferences",{p_client:resolved.client.id,p_whatsapp:input.whatsapp_marketing===true,p_email:input.email_marketing===true,p_ads:input.personalized_ads===true,p_version:"2026.12.03",p_source:"profile"});
+    if(consentError) console.error("Preferências de marketing não registradas na renovação",consentError.code);
     await resolved.supabase
       .from("contract_signing_invites")
       .update({ used_at: new Date().toISOString() })
       .eq("id", resolved.invite.id)
       .is("used_at", null);
 
-    return NextResponse.json({ success: true, contracts });
+    return NextResponse.json({ success: true, contracts, marketingSaved: !consentError });
   } catch (error: any) {
     console.error("Falha ao registrar contratos pelo convite:", error);
     return NextResponse.json({

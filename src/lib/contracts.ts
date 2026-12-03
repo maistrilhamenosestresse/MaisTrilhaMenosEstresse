@@ -1,7 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 export const RESPONSIBILITY_CONTRACT_VERSION = "2026.12.03";
-export const INSURANCE_CONTRACT_VERSION = "2026.07.29";
+export const INSURANCE_CONTRACT_VERSION = "2026.12.03";
 
 export type ContractType = "responsibility" | "insurance";
 
@@ -128,7 +128,7 @@ const responsibilityContract: ContractDefinition = {
     },
   ],
   acceptance:
-    "Declaro que li integralmente este documento, compreendi seus efeitos, tive oportunidade de esclarecer dúvidas e recebi informação clara sobre riscos, cancelamento e tratamento de dados. Assino eletronicamente por livre manifestação de vontade, sem renunciar a direitos assegurados por lei.",
+    "Declaro que li integralmente este documento e os Termos de Uso e Privacidade versão 2026.12.03, compreendi seus efeitos, tive oportunidade de esclarecer dúvidas e recebi informação clara sobre riscos, cancelamento e tratamento de dados. Assino eletronicamente por livre manifestação de vontade, sem renunciar a direitos assegurados por lei.",
 };
 
 const insuranceContract: ContractDefinition = {

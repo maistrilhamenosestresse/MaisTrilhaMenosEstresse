@@ -27,6 +27,8 @@ export default function ContractInvitePage() {
   const [definitions, setDefinitions] = useState<ContractDefinition[]>([]);
   const [client, setClient] = useState<{ full_name: string; cpf_masked: string } | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [preferences,setPreferences]=useState({whatsapp_marketing:false,email_marketing:false,personalized_ads:false});
+  const [marketingSaved,setMarketingSaved]=useState(true);
   const [completed, setCompleted] = useState(false);
   const [current, setCurrent] = useState({ responsibility: false, insurance: false });
   const [error, setError] = useState("");
@@ -77,10 +79,11 @@ export default function ContractInvitePage() {
       const response = await fetch(`/api/contracts/invite/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ signature_url: upload.publicUrl }),
+        body: JSON.stringify({ signature_url: upload.publicUrl, accepted_terms: accepted, marketing_version:"2026.12.03", ...preferences }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Falha ao registrar a assinatura");
+      setMarketingSaved(result.marketingSaved!==false);
       setCurrent({ responsibility: true, insurance: true });
       setCompleted(true);
     } catch (signError: any) {
@@ -107,8 +110,9 @@ export default function ContractInvitePage() {
           <p className="mt-3 text-sm leading-relaxed text-gray-600">
             Obrigado, {client?.full_name?.split(" ")[0]}. O termo de responsabilidade e a
             autorização do seguro foram registrados com sucesso. Enviamos as cópias em PDF
-            para o e-mail do cadastro.
+            para o e-mail do cadastro, quando o envio estiver disponível.
           </p>
+          {!marketingSaved&&<p className="mt-3 text-xs text-amber-800">A assinatura foi registrada. Não foi possível salvar as preferências promocionais; revise-as no perfil.</p>}
           <ContractDownloadButtons token={token} />
         </div>
       </main>
@@ -183,6 +187,11 @@ export default function ContractInvitePage() {
               <Eraser className="h-4 w-4" /> Limpar assinatura
             </button>
 
+            <div className="mt-5 space-y-3 rounded-2xl border border-slate-200 p-4">
+              <h3 className="font-bold text-slate-900">Promoções e privacidade</h3>
+              <p className="text-xs text-slate-600">Escolhas independentes e opcionais para maiores de 18 anos. Recusar não impede a assinatura. Altere a qualquer momento no perfil.</p>
+              {([["whatsapp_marketing","Receber ofertas e descontos pelo WhatsApp"],["email_marketing","Receber ofertas e descontos por e-mail"],["personalized_ads","Autorizar publicidade personalizada na Meta e Google, conforme os termos"]] as const).map(([key,label])=><label key={key} className="flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" checked={preferences[key]} disabled={signing} onChange={e=>setPreferences({...preferences,[key]:e.target.checked})} className="mt-1 accent-emerald-600"/>{label}</label>)}
+            </div>
             <label className="mt-4 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
               <input
                 type="checkbox"
@@ -191,8 +200,7 @@ export default function ContractInvitePage() {
                 className="mt-0.5 h-5 w-5 accent-emerald-600"
               />
               <span className="text-xs leading-relaxed text-gray-700">
-                Li e compreendi o termo de responsabilidade e a autorização do seguro,
-                confirmo meus dados e aceito assinar eletronicamente.
+                Li e compreendi os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="underline font-bold">Termos de Uso e Privacidade atualizados</a>, o termo de responsabilidade e a autorização do seguro. Confirmo meus dados e aceito assinar eletronicamente.
               </span>
             </label>
 
