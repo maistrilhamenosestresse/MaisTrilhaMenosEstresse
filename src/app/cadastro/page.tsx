@@ -121,8 +121,10 @@ function CadastroContent() {
     allergies: "",
     medical_conditions: "",
     photo: null as File | null,
-    image_authorization: "sim",
+    image_authorization: "nao",
     whatsapp_marketing_consent: false,
+    email_marketing_consent: false,
+    personalized_ads_consent: false,
     signature_url: "" // will hold base64 temporarily before upload
   });
 
@@ -296,6 +298,9 @@ function CadastroContent() {
         photo_url: photoUrl,
         image_authorization: formData.image_authorization === "sim",
         whatsapp_marketing_consent: formData.whatsapp_marketing_consent === true,
+        email_marketing_consent: formData.email_marketing_consent === true,
+        personalized_ads_consent: formData.personalized_ads_consent === true,
+        marketing_version: "2026.12.03",
         signature_url: signatureUrl,
         accepted_terms: acceptedTerms,
         corrida_ref: searchParams.get("ref") || undefined,
@@ -777,10 +782,15 @@ function CadastroContent() {
                 <div>
                   <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-white/10 bg-white/5 p-4">
                     <input type="checkbox" checked={formData.whatsapp_marketing_consent === true} onChange={(event) => setFormData({...formData, whatsapp_marketing_consent: event.target.checked})} className="mt-1 h-5 w-5 accent-[#F17B37]" />
-                    <span className="text-sm text-gray-300"><strong className="text-white">Opcional:</strong> autorizo receber ofertas individuais da Mais Trilha pelo WhatsApp informado. Posso cancelar a qualquer momento respondendo <strong>PARAR</strong>. A recusa não impede meu cadastro nem minha participação.</span>
+                    <span className="text-sm text-gray-300"><strong className="text-white">Opcional:</strong> autorizo receber promoções, descontos, novidades e ofertas personalizadas da Mais Trilha pelo WhatsApp informado. Posso cancelar a qualquer momento respondendo <strong>PARAR</strong>. A recusa não impede meu cadastro nem minha participação.</span>
                   </label>
                 </div>
 
+                <div className="space-y-3">
+                  <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><input type="checkbox" checked={formData.email_marketing_consent} onChange={e=>setFormData({...formData,email_marketing_consent:e.target.checked})} className="mt-1 h-5 w-5 accent-[#F17B37]"/><span className="text-sm text-gray-300">Opcional: autorizo receber novidades, ofertas e descontos por e-mail, inclusive selecionados conforme meu histórico comercial.</span></label>
+                  <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><input type="checkbox" checked={formData.personalized_ads_consent} onChange={e=>setFormData({...formData,personalized_ads_consent:e.target.checked})} className="mt-1 h-5 w-5 accent-[#F17B37]"/><span className="text-sm text-gray-300">Opcional: autorizo o uso de dados mínimos de contato e histórico comercial para públicos e anúncios personalizados na Meta e Google, quando a integração estiver habilitada.</span></label>
+                  <p className="text-xs text-gray-300">Preferências facultativas para maiores de 18 anos. Revogue no perfil ou pelo e-mail oficial. <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="underline">Leia os Termos de Uso e Privacidade.</a></p>
+                </div>
                 <div>
                   <label className="flex items-center gap-3 cursor-pointer p-2">
                     <input 

@@ -1,6 +1,6 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
-export const RESPONSIBILITY_CONTRACT_VERSION = "2026.07.29";
+export const RESPONSIBILITY_CONTRACT_VERSION = "2026.12.03";
 export const INSURANCE_CONTRACT_VERSION = "2026.07.29";
 
 export type ContractType = "responsibility" | "insurance";
@@ -116,6 +116,7 @@ const responsibilityContract: ContractDefinition = {
         "Minha escolha sobre uso de imagem será respeitada conforme registrada no cadastro e poderá ser alterada para usos futuros pelos canais oficiais. A recusa de uso promocional de imagem não impedirá a participação.",
         "Dados pessoais serão tratados para cadastro, execução do serviço, pagamento, segurança, seguro, comunicação, cumprimento de obrigações e exercício regular de direitos. Dados de saúde terão acesso restrito e serão utilizados apenas quando necessários às finalidades legítimas informadas.",
         "O tratamento observará a Política de Privacidade e a legislação aplicável, incluindo direitos de confirmação, acesso, correção, informação, oposição, revogação de consentimento e eliminação quando cabível.",
+        "A assinatura deste contrato não autoriza publicidade. O participante poderá escolher separadamente receber ofertas por WhatsApp e e-mail e autorizar publicidade personalizada com dados mínimos de contato e histórico comercial, conforme o item 15 dos Termos de Uso. A recusa ou retirada não prejudica a contratação. Dados de saúde, biometria, documentos e contatos de emergência não serão usados para marketing. As escolhas podem ser revistas no perfil ou pelo canal oficial maistrilhamenosestresse@gmail.com.",
       ],
     },
     {

@@ -19,7 +19,7 @@ import {
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-const DOCUMENT_VERSION = "2026.07.29";
+const DOCUMENT_VERSION = "2026.12.03";
 const CONTACT_EMAIL = "maistrilhamenosestresse@gmail.com";
 
 const TERMS_SECTIONS = [
@@ -34,7 +34,7 @@ const TERMS_SECTIONS = [
     title: "2. Cadastro, elegibilidade e segurança da conta",
     paragraphs: [
       "O usuário deve fornecer dados verdadeiros, completos e atualizados, proteger o acesso ao e-mail cadastrado e comunicar uso não autorizado. A conta é pessoal; atos realizados após autenticação poderão ser associados ao respectivo cadastro, sem prejuízo da apuração de fraude ou erro.",
-      "O número informado no campo Número do WhatsApp deve corresponder ao número utilizado pelo participante no grupo. Em campanhas de indicação, a plataforma poderá comparar o número cadastrado com o número associado à entrada no grupo para confirmar indicações e calcular a classificação. Apenas entradas verificadas e não duplicadas geram pontos; identificações inconclusivas não serão pontuadas automaticamente. A participação na campanha e suas regras específicas devem ser informadas antes da adesão. O monitoramento de interações poderá gerar estatísticas mensais de participação, sem divulgação pública de números de telefone.",
+      "O número informado no campo Número do WhatsApp deve corresponder ao número utilizado pelo participante no grupo. Em campanhas de indicação, a plataforma poderá comparar o número cadastrado com o número associado à entrada no grupo para confirmar indicações e calcular a classificação. Cadastros indicados válidos, entradas verificadas e compras confirmadas pontuam separadamente; identificações inconclusivas não serão pontuadas automaticamente. A participação na campanha e suas regras específicas devem ser informadas antes da adesão. O monitoramento de interações poderá gerar estatísticas mensais de participação, sem divulgação pública de números de telefone.",
       "O cadastro de criança, adolescente ou dependente deverá ser realizado ou autorizado por responsável legal. A participação poderá exigir idade mínima, aptidão, documentos, equipamentos, autorizações e aceite de condições específicas informadas na oferta.",
     ],
   },
@@ -98,7 +98,7 @@ const TERMS_SECTIONS = [
   {
     title: "11. Comunicações e notificações",
     paragraphs: [
-      "E-mail, WhatsApp e notificações poderão ser usados para confirmações, segurança, alterações de atividade, documentos e comunicações operacionais. Mensagens promocionais dependerão da base legal aplicável e poderão ser desativadas, sem impedir avisos necessários à execução do serviço.",
+      "E-mail, WhatsApp e notificações poderão ser usados para confirmações, segurança, alterações de atividade, documentos e comunicações operacionais. Mensagens promocionais são opcionais e dependem de autorização específica, sem impedir avisos necessários à execução do serviço.",
     ],
   },
   {
@@ -120,6 +120,16 @@ const TERMS_SECTIONS = [
     paragraphs: [
       "Cookies e tecnologias equivalentes estritamente necessários podem ser usados para autenticação, segurança, carrinho e preferências. O armazenamento local é limitado às informações necessárias para essas finalidades e não substitui os registros oficiais do servidor.",
       "Medição de audiência e desempenho é opcional e somente será ativada após consentimento positivo. A implementação utiliza Google Consent Mode v2 no modo básico, mantém recursos de publicidade negados e respeita sinais Global Privacy Control. O usuário pode recusar sem perder acesso ao serviço e rever ou retirar a escolha a qualquer momento pelo botão Privacidade. Categorias, fornecedores, prazos e controles estão detalhados na Política de Cookies.",
+    ],
+  },
+  {
+    title: "15. Marketing, ofertas e publicidade personalizada",
+    paragraphs: [
+      "A Mais Trilha Menos Estresse, responsável pelo tratamento, oferece escolhas separadas e facultativas para receber novidades, promoções, descontos e convites por WhatsApp ou e-mail, e para participar de publicidade personalizada. A recusa não interfere no cadastro, na contratação, no preço regular ou na participação na Corrida.",
+      "Mediante a escolha correspondente, nome, contato, interesses informados, origem do cadastro, histórico de compras e interação comercial com a plataforma poderão ser utilizados para selecionar ofertas pertinentes, organizar relacionamento comercial e medir resultados. Não utilizaremos CPF, RG, saúde, biometria, assinatura ou contatos de emergência para publicidade.",
+      "Se houver autorização específica para publicidade personalizada, dados mínimos de contato, preferencialmente transformados em identificadores hash, e informações comerciais estritamente necessárias poderão ser compartilhados com Meta e Google para correspondência de públicos e mensuração de campanhas. Hash não torna necessariamente o dado anônimo. A operação depende de integração habilitada, políticas das plataformas e salvaguardas aplicáveis a transferências internacionais. Não vendemos listas de contatos. O consentimento de publicidade não habilita automaticamente cookies ou rastreadores, que permanecem sujeitos às escolhas da Política de Cookies.",
+      "O consentimento será registrado com finalidade, versão, data e origem. Pode ser retirado gratuitamente no perfil, pelo e-mail oficial ou, para WhatsApp, respondendo PARAR. A retirada interrompe novos tratamentos baseados nessa autorização e não invalida tratamentos anteriores lícitos. Serão mantidos apenas os registros necessários para demonstrar escolhas, respeitar a oposição e cumprir obrigações legais. As preferências comerciais serão utilizadas enquanto válidas e necessárias à finalidade, com revisão periódica e eliminação ou anonimização quando cabível.",
+      "Não direcionamos publicidade personalizada a menores de 18 anos. Uso promocional de imagem e voz depende de autorização independente, revogável para usos futuros. Comunicações contratuais, segurança e atendimento não dependem de consentimento promocional. O titular pode exercer os direitos da LGPD pelo canal oficial maistrilhamenosestresse@gmail.com.",
     ],
   },
 ] as const;
@@ -163,7 +173,7 @@ export default function TermosDeUso() {
           </div>
           <div className="mt-7 grid gap-3 sm:grid-cols-3">
             <InfoCard icon={FileText} label="Versão" value={DOCUMENT_VERSION} />
-            <InfoCard icon={CalendarClock} label="Vigência" value="29 de julho de 2026" />
+            <InfoCard icon={CalendarClock} label="Vigência" value="3 de dezembro de 2026" />
             <InfoCard icon={Mail} label="Canal oficial" value={CONTACT_EMAIL} />
           </div>
         </motion.header>

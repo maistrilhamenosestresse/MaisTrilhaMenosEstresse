@@ -27,6 +27,9 @@ type RegistrationBody = {
   signature_url?: string;
   accepted_terms?: boolean;
   whatsapp_marketing_consent?: boolean;
+  email_marketing_consent?: boolean;
+  personalized_ads_consent?: boolean;
+  marketing_version?: string;
 };
 
 export async function POST(request: Request) {
@@ -149,15 +152,10 @@ export async function POST(request: Request) {
     }, { status: 400 });
   }
 
-  await supabase.from('iva_commercial_consents').upsert({
-    client_id: client.id,
-    whatsapp_marketing: input.whatsapp_marketing_consent === true,
-    source: 'registration',
-    evidence_id: `registration:${client.id}:whatsapp-offers-v1`,
-    consented_at: input.whatsapp_marketing_consent === true ? new Date().toISOString() : null,
-    revoked_at: null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'client_id' });
+  if(input.marketing_version==="2026.12.03"){
+    const {error:consentError}=await supabase.rpc("save_marketing_preferences",{p_client:client.id,p_whatsapp:input.whatsapp_marketing_consent===true,p_email:input.email_marketing_consent===true,p_ads:input.personalized_ads_consent===true,p_version:"2026.12.03",p_source:"registration"});
+    if(consentError)console.error("Marketing preferences not recorded",consentError.code);
+  }
 
   let corridaReferral: {recorded:boolean;reason:string}|null=null;
   if (corridaRef && !existingDependentId) {

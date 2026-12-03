@@ -16,6 +16,7 @@ type CompletionBody = {
   phone?: string; emergency_contact_name?: string; emergency_contact_phone?: string;
   health_notes?: string; photo_url?: string; image_authorization?: boolean; signature_url?: string;
   accepted_terms?: boolean;
+  whatsapp_marketing_consent?: boolean; email_marketing_consent?: boolean; personalized_ads_consent?: boolean; marketing_version?: string;
 };
 
 export async function GET(request: Request) {
@@ -123,6 +124,10 @@ export async function POST(request: Request) {
     }, { status: 400 });
   }
 
+  if(input.marketing_version==="2026.12.03"){
+    const {error:consentError}=await supabase.rpc("save_marketing_preferences",{p_client:client.id,p_whatsapp:input.whatsapp_marketing_consent===true,p_email:input.email_marketing_consent===true,p_ads:input.personalized_ads_consent===true,p_version:"2026.12.03",p_source:"dependent_invite"});
+    if(consentError)console.error("Marketing preferences not recorded",consentError.code);
+  }
   await supabase.from('dependent_registration_invites').update({ used_at: new Date().toISOString() }).eq('id', invite.id).is('used_at', null);
   return NextResponse.json({ success: true, client, notificationToken: signRegistrationNotification(client.id) });
 }
