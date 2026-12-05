@@ -1,6 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from "next/server";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { requireAdminUser } from "@/lib/server/auth";
 import { hasAdminSensitiveUnlock } from "@/lib/server/admin-sensitive-session";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
@@ -61,7 +62,7 @@ export async function PATCH(
 
   const [{ data: cpfConflict }, { data: emailConflict }] = await Promise.all([
     supabase.from("clients").select("id").eq("cpf", normalized.cpf).neq("id", id).limit(1).maybeSingle(),
-    supabase.from("clients").select("id").ilike("email", normalized.email).neq("id", id).limit(1).maybeSingle(),
+    supabase.from("clients").select("id").ilike("email", emailLookupPattern(normalized.email) || "!").neq("id", id).limit(1).maybeSingle(),
   ]);
   if (cpfConflict) {
     return NextResponse.json({ error: "Este CPF já pertence a outro cadastro." }, { status: 409 });

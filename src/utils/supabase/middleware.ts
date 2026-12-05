@@ -52,7 +52,7 @@ export async function updateSession(request: NextRequest) {
   const isAdmin = !!user && (
     ownProfile?.role === 'admin' ||
     user.app_metadata?.role === 'admin' ||
-    (!!user.email && adminEmails.includes(user.email.toLowerCase()))
+    (!!user.email && !!user.email_confirmed_at && adminEmails.includes(user.email.toLowerCase()))
   )
   if (request.nextUrl.pathname.startsWith('/admin') && !isAdmin) {
     // no user, potentially respond by redirecting the user to the login page

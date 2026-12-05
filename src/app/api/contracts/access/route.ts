@@ -1,6 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { createHash, randomBytes } from "node:crypto";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { NextResponse } from "next/server";
 import {
   sendContractAccessEmail,
@@ -27,11 +28,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Informe um e-mail válido" }, { status: 400 });
   }
 
+  const pattern = emailLookupPattern(email);
+  if (!pattern) {
+    return NextResponse.json({ error: "Informe um e-mail válido" }, { status: 400 });
+  }
   const supabase = createSupabaseAdmin();
   const { data: client, error: clientError } = await supabase
     .from("clients")
     .select("id, full_name, email")
-    .ilike("email", email)
+    .ilike("email", pattern)
     .limit(1)
     .maybeSingle();
 

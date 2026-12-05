@@ -6,7 +6,7 @@ import {
   isContractType,
   type ContractType,
 } from "@/lib/contracts";
-import { requireAuthenticatedUser } from "@/lib/server/auth";
+import { requireAuthenticatedUser, resolveAuthenticatedClient } from "@/lib/server/auth";
 import { signClientContracts } from "@/lib/server/client-contracts";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
@@ -20,7 +20,7 @@ export async function GET() {
   const auth = await requireAuthenticatedUser();
   if (auth.response) return auth.response;
 
-  const client = await resolveClient(auth.user.id, auth.user.email);
+  const client = await resolveAuthenticatedClient(auth.user);
   if (!client) return NextResponse.json({ error: "Cadastro não encontrado" }, { status: 404 });
 
   const { data: contracts, error } = await createSupabaseAdmin()
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
   if (!isContractType(type)) {
     return NextResponse.json({ error: "Tipo de contrato inválido" }, { status: 400 });
   }
-  const client = await resolveClient(auth.user.id, auth.user.email);
+  const client = await resolveAuthenticatedClient(auth.user);
   if (!client) return NextResponse.json({ error: "Cadastro não encontrado" }, { status: 404 });
   try {
     const contracts = await signClientContracts({
@@ -86,15 +86,3 @@ export async function POST(request: Request) {
   }
 }
 
-async function resolveClient(userId: string, email?: string) {
-  const supabase = createSupabaseAdmin();
-  const { data: linked } = await supabase.from("clients").select("*").eq("auth_user_id", userId).maybeSingle();
-  if (linked) return linked;
-  if (!email) return null;
-  const { data } = await supabase.from("clients").select("*").ilike("email", email).limit(1).maybeSingle();
-  if (data && !data.auth_user_id) {
-    await supabase.from("clients").update({ auth_user_id: userId }).eq("id", data.id).is("auth_user_id", null);
-    data.auth_user_id = userId;
-  }
-  return data?.auth_user_id === userId ? data : null;
-}

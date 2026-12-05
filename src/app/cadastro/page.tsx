@@ -134,7 +134,8 @@ function CadastroContent() {
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Convite inválido');
-        setFormData((current) => ({ ...current, ...result.invite }));
+        // CPF e telefone chegam mascarados: a própria pessoa digita os dados completos.
+        setFormData((current) => ({ ...current, full_name: result.invite?.full_name || current.full_name }));
       })
       .catch((error) => {
         setDuplicateBlockMessage(error.message);

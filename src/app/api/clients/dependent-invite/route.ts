@@ -1,6 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { createHash } from 'node:crypto';
+import { samePhone } from "@/lib/phone-match";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { NextResponse } from 'next/server';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
@@ -33,7 +35,8 @@ export async function GET(request: Request) {
   }
   const client = invite.clients as any;
   return NextResponse.json({
-    invite: { full_name: client?.full_name || '', cpf: client?.cpf || '', phone: client?.phone || '' },
+    // Só o necessário para a pessoa reconhecer o convite; CPF e telefone ficam mascarados.
+    invite: { full_name: client?.full_name || '', cpf: maskCpf(client?.cpf), phone: maskPhone(client?.phone) },
   });
 }
 
@@ -62,7 +65,7 @@ export async function POST(request: Request) {
 
   const supabase = createSupabaseAdmin();
   const { data: invite } = await supabase.from('dependent_registration_invites')
-    .select('id, client_id, expires_at, used_at, clients!dependent_registration_invites_client_id_fkey(id, cpf, full_name, email, birth_date, phone, accepted_terms_at, signature_url)')
+    .select('id, client_id, expires_at, used_at, clients!dependent_registration_invites_client_id_fkey(id, cpf, full_name, email, auth_user_id, birth_date, phone, accepted_terms_at, signature_url)')
     .eq('token_hash', hashToken(token)).maybeSingle();
   if (!invite || new Date(invite.expires_at) <= new Date()) {
     return NextResponse.json({ error: 'Convite inválido ou expirado' }, { status: 410 });
@@ -88,7 +91,15 @@ export async function POST(request: Request) {
       client: { id: invitedClient.id },
     });
   }
-  const { data: emailOwner } = await supabase.from('clients').select('id').ilike('email', email).neq('id', invite.client_id).limit(1).maybeSingle();
+  // O convite só completa um cadastro de acompanhante: exige o mesmo telefone
+  // e nunca troca o e-mail/conta de quem já tem acesso próprio.
+  if (!samePhone(invitedClient?.phone, input.phone)) {
+    return NextResponse.json({ error: 'Use o mesmo WhatsApp informado na reserva.' }, { status: 403 });
+  }
+  if (invitedClient?.auth_user_id || (invitedClient?.email && String(invitedClient.email).trim().toLowerCase() !== email)) {
+    return NextResponse.json({ error: 'Este cadastro já tem acesso próprio. Entre com o e-mail cadastrado para atualizar os dados.' }, { status: 409 });
+  }
+  const { data: emailOwner } = await supabase.from('clients').select('id').ilike('email', emailLookupPattern(email) || "!").neq('id', invite.client_id).limit(1).maybeSingle();
   if (emailOwner) return NextResponse.json({ error: 'E-mail já usado em outro cadastro' }, { status: 409 });
   if (!validAwsUrls([input.photo_url, input.signature_url])) {
     return NextResponse.json({ error: 'URL de documento inválida' }, { status: 400 });
@@ -145,4 +156,15 @@ function validAwsUrls(values: Array<string | undefined>) {
 
 function hashToken(value: string) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+
+function maskCpf(value: unknown) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 11 ? `***.${digits.slice(3, 6)}.***-**` : '';
+}
+
+function maskPhone(value: unknown) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length >= 4 ? `(**) *****-${digits.slice(-4)}` : '';
 }

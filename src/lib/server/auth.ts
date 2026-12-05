@@ -8,6 +8,7 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
 import { getAdminEmails } from "@/lib/server/env";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { emailLookupPattern, sameEmail } from "@/lib/email-lookup";
 
 type AuthSuccess = { user: User; response?: never };
 type AuthFailure = { user?: never; response: NextResponse };
@@ -74,7 +75,8 @@ export async function requireAdminRequest(request: Request): Promise<AuthSuccess
 }
 
 export async function isAdminUser(user: User) {
-  const email = user.email?.toLowerCase();
+  // Um e-mail só conta como identidade depois de confirmado (OTP/link).
+  const email = user.email_confirmed_at ? user.email?.toLowerCase() : undefined;
   const metadataRole = user.app_metadata?.role;
   if (metadataRole === "admin" || (!!email && getAdminEmails().includes(email))) {
     return true;
@@ -126,15 +128,18 @@ export async function resolveAuthenticatedClient(user: User) {
     .eq("auth_user_id", user.id)
     .maybeSingle();
   if (linked) return linked;
-  if (!user.email) return null;
+  if (!user.email || !user.email_confirmed_at) return null;
+  const pattern = emailLookupPattern(user.email);
+  if (!pattern) return null;
 
-  const { data: byEmail } = await supabase
+  const { data: matches } = await supabase
     .from("clients")
     .select("*")
-    .ilike("email", user.email)
-    .limit(1)
-    .maybeSingle();
-  if (!byEmail) return null;
+    .ilike("email", pattern)
+    .limit(2);
+  // Exatamente um cadastro com exatamente o mesmo e-mail; nunca adivinhar.
+  if (!matches || matches.length !== 1 || !sameEmail(matches[0].email, user.email)) return null;
+  const byEmail = matches[0];
   if (byEmail.auth_user_id && byEmail.auth_user_id !== user.id) return null;
 
   if (!byEmail.auth_user_id) {

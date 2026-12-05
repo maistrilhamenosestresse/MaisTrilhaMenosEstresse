@@ -1,6 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from 'next/server';
+import { samePhone } from "@/lib/phone-match";
 import { checkoutMaintenanceEnabled, CHECKOUT_MAINTENANCE_MESSAGE } from "@/lib/checkout-maintenance";
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -123,13 +124,18 @@ async function resolveDependent(supabase: ReturnType<typeof createSupabaseAdmin>
   }
   const cpf = cpfDigits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
   const { data: existing } = await supabase.from('clients')
-    .select('id, full_name, rg, birth_date, emergency_contact_name, accepted_terms_at')
+    .select('id, phone, email, auth_user_id, rg, birth_date, emergency_contact_name, accepted_terms_at')
     .eq('cpf', cpf).maybeSingle();
   if (existing) {
+    // CPF sozinho não prova que quem reserva conhece a pessoa: exige o mesmo
+    // telefone do cadastro e nunca devolve dados armazenados (nome etc.).
+    if (!samePhone(existing.phone, phone)) throw new Error('Dados de acompanhante inválidos');
+    const hasOwnAccess = !!existing.email || !!existing.auth_user_id;
     return {
       id: existing.id,
-      name: existing.full_name || name,
-      needsCompletion: !existing.rg || !existing.birth_date || !existing.emergency_contact_name || !existing.accepted_terms_at,
+      name,
+      // Quem já tem e-mail/conta completa os dados pelo próprio perfil, nunca por convite de terceiros.
+      needsCompletion: !hasOwnAccess && (!existing.rg || !existing.birth_date || !existing.emergency_contact_name || !existing.accepted_terms_at),
     };
   }
   const { data, error } = await supabase.from('clients').insert({ full_name: name, cpf, phone }).select('id, full_name').single();
@@ -163,3 +169,4 @@ function safeReservationError(error: unknown) {
   ];
   return allowedMessages.find((allowed) => message.includes(allowed)) || 'Falha ao reservar vagas';
 }
+

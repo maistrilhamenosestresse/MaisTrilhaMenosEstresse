@@ -1,6 +1,8 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from 'next/server';
+import { samePhone } from "@/lib/phone-match";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { recordNewCorridaReferral,corridaPhone } from '@/lib/server/corrida-referral';
 import type { ContractType } from '@/lib/contracts';
 import { signClientContracts } from '@/lib/server/client-contracts';
@@ -73,8 +75,8 @@ export async function POST(request: Request) {
 
   const supabase = createSupabaseAdmin();
   const [{ data: cpfMatch }, { data: emailMatch }] = await Promise.all([
-    supabase.from('clients').select('id, email').in('cpf', [formatCpf(cpf), cpf]).limit(1).maybeSingle(),
-    supabase.from('clients').select('id').ilike('email', email).limit(1).maybeSingle(),
+    supabase.from('clients').select('id, email, phone, auth_user_id').in('cpf', [formatCpf(cpf), cpf]).limit(1).maybeSingle(),
+    supabase.from('clients').select('id').ilike('email', emailLookupPattern(email) || "!").limit(1).maybeSingle(),
   ]);
 
   // Referral points are reserved for genuinely new clients, never existing accounts.
@@ -94,9 +96,16 @@ export async function POST(request: Request) {
   }
   let existingDependentId: string | null = null;
 
-  if (cpfMatch && !cpfMatch.email) {
-    // É um dependente que foi adicionado em uma reserva, mas não tem e-mail.
-    // Vamos permitir que ele conclua o cadastro atualizando este registro.
+  if (cpfMatch && !cpfMatch.email && !cpfMatch.auth_user_id && !emailMatch) {
+    // É um dependente adicionado em uma reserva, ainda sem e-mail.
+    // Só o CPF não prova identidade (CPF é fácil de obter): exige também o
+    // mesmo WhatsApp que já está no cadastro antes de assumir o registro.
+    if (!samePhone(cpfMatch.phone, phone)) {
+      return NextResponse.json({
+        error: 'Este CPF já foi cadastrado como acompanhante. Use o mesmo WhatsApp informado na reserva ou o link de convite recebido.',
+        existing: true,
+      }, { status: 409 });
+    }
     existingDependentId = cpfMatch.id;
   } else if (cpfMatch || emailMatch) {
     return NextResponse.json({
@@ -179,3 +188,4 @@ function formatPhone(value: string) {
     ? value.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
     : value.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
 }
+

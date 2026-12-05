@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
 import { s3Client } from "@/lib/aws";
@@ -238,7 +239,7 @@ async function resolveClientId(cpf: string, email: string) {
   const supabase = createSupabaseAdmin();
   const byCpf = await supabase.from("clients").select("id").eq("cpf", cpf).limit(1).maybeSingle();
   if (byCpf.data?.id) return byCpf.data.id;
-  const byEmail = await supabase.from("clients").select("id").ilike("email", email).limit(1).maybeSingle();
+  const byEmail = await supabase.from("clients").select("id").ilike("email", emailLookupPattern(email) || "!").limit(1).maybeSingle();
   return byEmail.data?.id || null;
 }
 

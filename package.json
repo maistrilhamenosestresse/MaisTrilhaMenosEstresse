@@ -60,8 +60,8 @@
     "google-auth-library": "^11.0.0",
     "jszip": "^3.10.1",
     "lucide-react": "^1.21.0",
-    "next": "16.3.2",
-    "nodemailer": "^9.0.1",
+    "next": "16.5.0",
+    "nodemailer": "^10.6.3",
     "pdf-lib": "^1.17.1",
     "pg": "^8.22.0",
     "phaser": "^3.90.0",
@@ -73,7 +73,7 @@
     "recharts": "^3.9.0",
     "sonner": "^2.0.7",
     "three": "^0.186.0",
-    "zod": "^4.2.0",
+    "zod": "^4.6.7",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -85,7 +85,7 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
     "eslint": "^9",
-    "eslint-config-next": "16.3.2",
+    "eslint-config-next": "16.5.0",
     "obj2gltf": "^3.2.0",
     "tailwindcss": "^4",
     "typescript": "^5",
@@ -95,7 +95,7 @@
   "overrides": {
     "next": {
       "postcss": "8.5.23",
-      "sharp": "0.35.3"
+      "sharp": "0.35.6"
     },
     "nanoid": "3.3.18",
     "protobufjs": "7.6.5"

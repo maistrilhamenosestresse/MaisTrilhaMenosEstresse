@@ -1,6 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from "next/server";
+import { emailLookupPattern } from "@/lib/email-lookup";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -19,15 +20,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ registered: false });
   }
 
+  // Administradores entram pelo mesmo fluxo de código, sem revelar quais e-mails são admin.
   if (getAdminEmails().includes(email)) {
-    return NextResponse.json({ registered: true, administrativeAccess: true });
+    return NextResponse.json({ registered: true });
   }
+  const pattern = emailLookupPattern(email);
+  if (!pattern) return NextResponse.json({ registered: false });
 
   const supabase = createSupabaseAdmin();
   const { data: client, error } = await supabase
     .from("clients")
     .select("id")
-    .ilike("email", email)
+    .ilike("email", pattern)
     .limit(1)
     .maybeSingle();
 

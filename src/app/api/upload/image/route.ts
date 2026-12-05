@@ -84,7 +84,13 @@ export async function POST(request: Request) {
         ContentType: file.type,
         CacheControl: 'public, max-age=31536000, immutable',
         ServerSideEncryption: 'AES256',
+        // Nunca sobrescreve um arquivo existente: o uploadId vem do navegador e,
+        // sem isto, quem soubesse o nome trocaria documento ou assinatura alheia.
+        IfNoneMatch: '*',
       }), { abortSignal: uploadController.signal });
+    } catch (putError: any) {
+      // 412: o arquivo já existe (nova tentativa do mesmo envio). Mantém o original.
+      if (putError?.$metadata?.httpStatusCode !== 412 && putError?.name !== 'PreconditionFailed') throw putError;
     } finally {
       clearTimeout(uploadTimeout);
     }

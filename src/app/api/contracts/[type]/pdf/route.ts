@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { isContractType } from "@/lib/contracts";
-import { requireAuthenticatedUser } from "@/lib/server/auth";
+import { requireAuthenticatedUser, resolveAuthenticatedClient } from "@/lib/server/auth";
 import { generateContractPdf } from "@/lib/server/contract-pdf";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 
@@ -26,14 +26,9 @@ export async function GET(
     .select("id, full_name")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
-  if (!client && auth.user.email) {
-    const result = await supabase
-      .from("clients")
-      .select("id, full_name")
-      .ilike("email", auth.user.email)
-      .limit(1)
-      .maybeSingle();
-    client = result.data;
+  if (!client) {
+    const resolved = await resolveAuthenticatedClient(auth.user);
+    client = resolved ? { id: resolved.id, full_name: resolved.full_name } : null;
   }
   if (!client) return NextResponse.json({ error: "Cadastro não encontrado" }, { status: 404 });
 
