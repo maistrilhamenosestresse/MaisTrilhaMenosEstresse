@@ -29,6 +29,8 @@ export default function ContractInvitePage() {
   const [accepted, setAccepted] = useState(false);
   const [preferences,setPreferences]=useState({whatsapp_marketing:false,email_marketing:false,personalized_ads:false});
   const [marketingSaved,setMarketingSaved]=useState(true);
+  const [whatsappConfirmation,setWhatsappConfirmation]=useState(false);
+  const [whatsappResult,setWhatsappResult]=useState("skipped");
   const [completed, setCompleted] = useState(false);
   const [current, setCurrent] = useState({ responsibility: false, insurance: false });
   const [error, setError] = useState("");
@@ -79,11 +81,12 @@ export default function ContractInvitePage() {
       const response = await fetch(`/api/contracts/invite/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ signature_url: upload.publicUrl, accepted_terms: accepted, marketing_version:"2026.12.03", ...preferences }),
+        body: JSON.stringify({ signature_url: upload.publicUrl, accepted_terms: accepted, marketing_version:"2026.12.03", whatsapp_contract_confirmation:whatsappConfirmation, ...preferences }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Falha ao registrar a assinatura");
       setMarketingSaved(result.marketingSaved!==false);
+      setWhatsappResult(result.whatsappConfirmation||"skipped");
       setCurrent({ responsibility: true, insurance: true });
       setCompleted(true);
     } catch (signError: any) {
@@ -113,6 +116,9 @@ export default function ContractInvitePage() {
             para o e-mail do cadastro, quando o envio estiver disponível.
           </p>
           {!marketingSaved&&<p className="mt-3 text-xs text-amber-800">A assinatura foi registrada. Não foi possível salvar as preferências promocionais; revise-as no perfil.</p>}
+          {whatsappResult==="accepted"&&<p className="mt-3 text-xs text-emerald-800">Confirmação encaminhada pelo WhatsApp.</p>}
+          {whatsappResult==="retry"&&<p className="mt-3 text-xs text-amber-800">A confirmação pelo WhatsApp está pendente.</p>}
+          {whatsappConfirmation&&!["accepted","retry"].includes(whatsappResult)&&<p className="mt-3 text-xs text-amber-800">A confirmação pelo WhatsApp não foi confirmada. Os PDFs estão disponíveis abaixo.</p>}
           <ContractDownloadButtons token={token} />
         </div>
       </main>
@@ -192,6 +198,7 @@ export default function ContractInvitePage() {
               <p className="text-xs text-slate-600">Escolhas independentes e opcionais para maiores de 18 anos. Recusar não impede a assinatura. Altere a qualquer momento no perfil.</p>
               {([["whatsapp_marketing","Receber ofertas e descontos pelo WhatsApp"],["email_marketing","Receber ofertas e descontos por e-mail"],["personalized_ads","Autorizar publicidade personalizada na Meta e Google, conforme os termos"]] as const).map(([key,label])=><label key={key} className="flex items-start gap-3 text-sm text-slate-700"><input type="checkbox" checked={preferences[key]} disabled={signing} onChange={e=>setPreferences({...preferences,[key]:e.target.checked})} className="mt-1 accent-emerald-600"/>{label}</label>)}
             </div>
+            <label className="mt-4 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><input type="checkbox" checked={whatsappConfirmation} disabled={signing} onChange={e=>setWhatsappConfirmation(e.target.checked)} className="mt-1 accent-emerald-600"/>Quero receber a confirmação e o acesso às cópias assinadas no WhatsApp cadastrado. Esta escolha não autoriza promoções.</label>
             <label className="mt-4 flex items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
               <input
                 type="checkbox"

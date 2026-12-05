@@ -10,6 +10,7 @@ import {
   ContractInviteError,
   resolveContractInvite,
 } from "@/lib/server/contract-invites";
+import { queueContractConfirmation } from "@/lib/server/contract-whatsapp";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 
@@ -20,6 +21,7 @@ type InviteSignBody = {
   whatsapp_marketing?: boolean;
   email_marketing?: boolean;
   personalized_ads?: boolean;
+  whatsapp_contract_confirmation?: boolean;
 };
 
 export async function GET(
@@ -102,13 +104,21 @@ export async function POST(
     });
     const {error:consentError}=await resolved.supabase.rpc("save_marketing_preferences",{p_client:resolved.client.id,p_whatsapp:input.whatsapp_marketing===true,p_email:input.email_marketing===true,p_ads:input.personalized_ads===true,p_version:"2026.12.03",p_source:"profile"});
     if(consentError) console.error("Preferências de marketing não registradas na renovação",consentError.code);
-    await resolved.supabase
+    const {data:consumed,error:consumeError} = await resolved.supabase
       .from("contract_signing_invites")
       .update({ used_at: new Date().toISOString() })
       .eq("id", resolved.invite.id)
-      .is("used_at", null);
+      .is("used_at", null)
+      .select("id")
+      .maybeSingle();
 
-    return NextResponse.json({ success: true, contracts, marketingSaved: !consentError });
+    let whatsappConfirmation = "skipped";
+    if (consumeError) console.error("Falha ao marcar convite utilizado",consumeError.code);
+    if (!consumeError && consumed && input.whatsapp_contract_confirmation === true && contracts.length === 2) {
+      try { whatsappConfirmation = await queueContractConfirmation(resolved.invite.id,resolved.client.phone,contracts[0].signed_at); }
+      catch { whatsappConfirmation = "unavailable"; console.error("Falha ao registrar confirmação WhatsApp"); }
+    }
+    return NextResponse.json({ success: true, contracts, marketingSaved: !consentError, whatsappConfirmation });
   } catch (error: any) {
     console.error("Falha ao registrar contratos pelo convite:", error);
     return NextResponse.json({
