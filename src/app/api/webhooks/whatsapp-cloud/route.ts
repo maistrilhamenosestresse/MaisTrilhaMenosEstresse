@@ -3,6 +3,7 @@ import { verifyMetaSignature } from "@/lib/server/iva/commerce/whatsapp-contract
 
 import { after } from "next/server";
 import { storeCloudMessages, drainCloudInbox } from "@/lib/server/iva/cloud-runtime";
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -46,6 +47,7 @@ export async function POST(request:Request) {
   try {
     await storeCloudMessages(payload,phoneId);
     after(async()=>{try{await drainCloudInbox(4);}catch{console.error("[Nivi Cloud] inbox processing failed");}});
+    kickNiviTemplates();
     return plain("EVENT_RECEIVED",200);
   } catch {
     return plain("Inbox unavailable",503);

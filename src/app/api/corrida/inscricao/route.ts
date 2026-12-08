@@ -4,12 +4,14 @@ import {requireAuthenticatedUser,resolveAuthenticatedClient} from "@/lib/server/
 import {assertSameOrigin,readJsonBody} from "@/lib/server/request";
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 import {corridaPhone} from "@/lib/server/corrida-referral";
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 function databaseUnavailable(error:{code?:string;message?:string}|null){
  const msg=String(error?.message||"");
  return ["42P01","42703","PGRST205","PGRST204"].includes(String(error?.code||""))||/schema cache|does not exist|could not find/i.test(msg);
 }
 export async function POST(request:Request){
+  kickNiviTemplates();
  const origin=assertSameOrigin(request);if(origin)return origin;
  const auth=await requireAuthenticatedUser();if(auth.response)return auth.response;
  const parsed=await readJsonBody<{acceptRules?:boolean;ref?:string}>(request,1000);if(parsed.response)return parsed.response;

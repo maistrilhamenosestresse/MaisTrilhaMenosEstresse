@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { readJsonBody } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { verifyAndProcessInfinitePayPayment } from "@/lib/server/infinitepay-payment-processing";
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ type InfinitePayWebhook = {
 };
 
 export async function POST(request: Request) {
+  kickNiviTemplates();
   const parsed = await readJsonBody<InfinitePayWebhook>(request, 100_000);
   if (parsed.response) return parsed.response;
 

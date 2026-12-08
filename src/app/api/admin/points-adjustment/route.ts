@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/server/auth";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 type AdjustmentInput = {
   clientId?: string;
@@ -13,6 +14,7 @@ type AdjustmentInput = {
 };
 
 export async function POST(request: Request) {
+  kickNiviTemplates();
   const originError = assertSameOrigin(request);
   if (originError) return originError;
   const auth = await requireAdminUser();

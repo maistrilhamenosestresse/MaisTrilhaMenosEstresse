@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser, resolveAuthenticatedClient } from '@/lib/server/auth';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 export async function GET() {
   const auth = await requireAuthenticatedUser();
@@ -26,6 +27,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  kickNiviTemplates();
   const originError = assertSameOrigin(request);
   if (originError) return originError;
   const auth = await requireAuthenticatedUser();

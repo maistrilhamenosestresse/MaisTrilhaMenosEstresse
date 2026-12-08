@@ -28,6 +28,7 @@ import {handleRecurring, clearRecurringSession} from "./cloud-recurring";
 const table="nivi_meta_inbox_test";
 const site="https://www.maistrilhasmenosestresse.com";
 import { isNiviFarewell, isNiviNoMoreHelp, niviFarewellText } from "./farewell";
+import { niviKeywordReply } from "@/lib/server/nivi-templates/keywords";
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 type Incoming={id:string;from:string;name:string;text:string;timestamp:number;kind:string};
 type Row={event_key:string;ciphertext:string;sender_key:string};
@@ -362,7 +363,7 @@ export async function drainCloudInbox(limit=4) {
           const ctx={...recovered,...current};
           await recordWhatsAppConversationMessage(conversation.id,"inbound",redactIvaSecret(m.text),m.kind);
           const closeRequested=isNiviFarewell(m.text)||(ctx.awaitingMoreHelp===true&&isNiviNoMoreHelp(m.text));
-          const reply:Reply=closeRequested?{text:niviFarewellText(conversationEvaluationUrl(conversation.evaluation_token,site),process.env.NIVI_GOOGLE_REVIEW_URL),restricted:true,closeReason:"cliente_encerrou",context:{awaitingMoreHelp:false,pendingAction:null,activeTrailId:null,activeTrailTitle:null,participantCount:null}}:await replyFor(m,ctx,settings);
+          const reply:Reply=closeRequested?{text:niviFarewellText(conversationEvaluationUrl(conversation.evaluation_token,site),process.env.NIVI_GOOGLE_REVIEW_URL),restricted:true,closeReason:"cliente_encerrou",context:{awaitingMoreHelp:false,pendingAction:null,activeTrailId:null,activeTrailTitle:null,participantCount:null}}:(await niviKeywordReply(m.from,m.text).catch(()=>null))??await replyFor(m,ctx,settings);
           if(!closeRequested&&ctx.awaitingMoreHelp===true)reply.context={awaitingMoreHelp:false,...reply.context};
           try{
             const base={id:m.id,from:m.from};

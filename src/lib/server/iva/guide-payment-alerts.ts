@@ -2,6 +2,7 @@ import "server-only";
 import {createHash} from "node:crypto";
 import {createSupabaseAdmin} from "@/lib/server/supabase-admin";
 import {encryptAssistantContent,decryptAssistantContent} from "@/lib/server/assistant-crypto";
+import {cleanParam} from "@/lib/server/nivi-templates/catalog";
 
 const recipients=["5531972479895","5531998793939"] as const;
 const table="nivi_guide_payment_alerts_test";
@@ -10,6 +11,8 @@ const normalize=(x:string)=>{const d=x.replace(/\D/g,"");return /^55\d{10}$/.tes
 const money=(c:number)=>(c/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 type Alert={kind:"trail"|"recurring";id:string;client:string;description:string;quantity:string;baseCents:number;chargedCents:number;method:string;paidAt:string;installments?:number};
 function fields(p:Alert){return [p.client.slice(0,100),new Date(p.paidAt).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}),(p.kind==="trail"?"Compra de trilha: ":"Pagamento de boleto: ")+p.description.slice(0,150),p.quantity,money(p.chargedCents),p.method,p.installments&&p.installments>1?p.installments+"x":"À vista"];}
+const GUIDE_TEMPLATE="nivi_guia_pagamento_confirmado";
+function guideFields(p:Alert){return ["Guia",cleanParam((p.kind==="trail"?"":"Boleto: ")+p.description,200)||"Mais Trilha"];}
 function message(p:Alert){const a=fields(p);return ["✅ *"+(p.kind==="trail"?"Compra de trilha confirmada":"Pagamento de boleto confirmado")+"*","👤 Cliente: "+a[0],"📅 Data/hora: "+a[1],"🎒 "+a[2],"Quantidade: "+a[3],"💰 Valor da venda/parcela: "+money(p.baseCents),"💳 Total pago: "+a[4],"Forma: "+a[5]+" · "+a[6],"Nivi — Mais Trilha Menos Estresse"].join("\n");}
 export async function enqueueGuidePaymentAlert(p:Alert){
  if(!p.id||!p.client||!Number.isSafeInteger(p.baseCents)||!Number.isSafeInteger(p.chargedCents)||p.baseCents<0||p.chargedCents<p.baseCents)throw Error("invalid guide payment");
@@ -29,7 +32,8 @@ export async function drainGuidePaymentAlerts(phone?:string){
   if(ie)throw ie;
   let windowOpen=false;
   if(inbound){try{const m=JSON.parse(decryptAssistantContent(inbound.ciphertext)) as {from?:string;timestamp?:number};windowOpen=!!m.from&&normalize(m.from)===target&&typeof m.timestamp==="number"&&m.timestamp>Date.now()-86400000;}catch{}}
-  const template=process.env.NIVI_META_GUIDE_SALE_TEMPLATE?.trim();
+  // Sem modelo próprio configurado, usa o aprovado nivi_guia_pagamento_confirmado (2 campos).
+  const template=process.env.NIVI_META_GUIDE_SALE_TEMPLATE?.trim()||(process.env.NIVI_TEMPLATES_ENABLED==="true"?GUIDE_TEMPLATE:undefined);
   if(!windowOpen&&(!template||! /^[a-z0-9_]+$/.test(template)))continue;
   const {data:rows,error:re}=await db.from(table).select("event_key,ciphertext").eq("recipient_key",hash(target)).eq("state","pending").order("created_at").limit(5);if(re)throw re;
   for(const row of rows||[]){
@@ -37,7 +41,7 @@ export async function drainGuidePaymentAlerts(phone?:string){
    let state="uncertain",providerId:string|null=null;
    try{
     const {phone,p}=JSON.parse(decryptAssistantContent(row.ciphertext)) as {phone:string;p:Alert};if(phone!==target)throw Error("recipient mismatch");
-    const body=windowOpen?{type:"text",text:{preview_url:false,body:message(p)}}:{type:"template",template:{name:template,language:{code:"pt_BR"},components:[{type:"body",parameters:fields(p).map(text=>({type:"text",text}))}]}};
+    const body=windowOpen?{type:"text",text:{preview_url:false,body:message(p)}}:{type:"template",template:{name:template,language:{code:"pt_BR"},components:[{type:"body",parameters:(template===GUIDE_TEMPLATE?guideFields(p):fields(p)).map(text=>({type:"text",text}))}]}};
     const r=await fetch("https://graph.facebook.com/"+version+"/"+id+"/messages",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:target,...body}),signal:AbortSignal.timeout(10000),redirect:"error"});
     const j=await r.json().catch(()=>null);
     providerId=j?.messages?.[0]?.id||null;state=r.ok&&providerId?"accepted":r.ok||r.status>=500||r.status===429?"uncertain":"rejected";

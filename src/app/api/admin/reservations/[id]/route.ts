@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/server/auth';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 const ALLOWED_STATUSES = new Set([
   'pendente',
@@ -35,6 +36,7 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  kickNiviTemplates();
   const originError = assertSameOrigin(request);
   if (originError) return originError;
 

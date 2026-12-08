@@ -9,6 +9,7 @@ import { requireAuthenticatedUser, resolveAuthenticatedClient } from '@/lib/serv
 import { attributeReservationBatch } from "@/lib/server/iva/sale-attribution";
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ type ReservationBody = {
 };
 
 export async function POST(request: Request) {
+  kickNiviTemplates();
   if (checkoutMaintenanceEnabled()) return NextResponse.json({error:CHECKOUT_MAINTENANCE_MESSAGE},{status:503,headers:{"Cache-Control":"no-store"}});
   const originError = assertSameOrigin(request);
   if (originError) return originError;

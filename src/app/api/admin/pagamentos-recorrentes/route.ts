@@ -5,6 +5,8 @@ import {sendRecurringReminder} from "@/lib/server/iva/recurring-reminders";
 import {notifyRecurringGuidePayment} from "@/lib/server/iva/guide-payment-alerts";
 import {listPlans,uuid,providerLink,setRecurringCancellation,retryRecurringCharge} from "@/lib/server/recurring-payments";
 import {searchRecurringClients} from "@/lib/server/admin-recurring-client-search";
+import { kickNiviTemplates, enqueueNiviTemplate } from "@/lib/server/nivi-templates/outbox";
+import { brMoney } from "@/lib/server/nivi-templates/catalog";
 export const dynamic="force-dynamic";
 export async function GET(request:Request){
  const auth=await requireAdminUser();if(auth.response)return auth.response;
@@ -15,6 +17,7 @@ export async function GET(request:Request){
  }catch{return Response.json({error:"Não consegui consultar os pagamentos."},{status:503});}
 }
 export async function POST(request:Request){
+  kickNiviTemplates();
  const origin=assertSameOrigin(request);if(origin)return origin;
  const auth=await requireAdminUser();if(auth.response)return auth.response;
  const parsed=await readJsonBody<Record<string,unknown>>(request,20000);if(parsed.response)return parsed.response;
@@ -37,6 +40,7 @@ export async function POST(request:Request){
   if(d.action==="cancel_charge"||d.action==="resume_charge"){
    if(!uuid(d.id)||d.confirmed!==true)throw Error("Confirme a alteração da cobrança.");
    await setRecurringCancellation(d.id,d.action==="cancel_charge",{actorId:auth.user.id});
+   if(d.action==="cancel_charge")try{const {data:o}=await db.from("nivi_recurring_orders_test").select("id,plan_id,client_id,amount_cents").eq("id",d.id).maybeSingle();const {data:pl}=o?await db.from("nivi_recurring_plans_test").select("title").eq("id",o.plan_id).maybeSingle():{data:null};if(o&&pl)await enqueueNiviTemplate({key:"cobranca_cancelada:"+o.id,template:"nivi_cobranca_cancelada",clientId:o.client_id,vars:{referencia:pl.title,valor:brMoney(o.amount_cents)}});}catch{console.error("[Nivi templates] cobranca_cancelada enqueue failed");}
    return Response.json({ok:true});
   }
   if(d.action==="edit_installment"){

@@ -12,6 +12,7 @@ import { requireServerEnv } from '@/lib/server/env';
 import { signRegistrationNotification } from '@/lib/server/registration-notification';
 import { enforceRateLimit } from '@/lib/server/rate-limit';
 import { validateRegistrationInput } from '@/lib/registration-validation';
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 type RegistrationBody = {
   corrida_ref?: string;
@@ -35,6 +36,7 @@ type RegistrationBody = {
 };
 
 export async function POST(request: Request) {
+  kickNiviTemplates();
   const rateLimit = await enforceRateLimit(request, 'client-register', 5, 3600);
   if (rateLimit) return rateLimit;
   const originError = assertSameOrigin(request);

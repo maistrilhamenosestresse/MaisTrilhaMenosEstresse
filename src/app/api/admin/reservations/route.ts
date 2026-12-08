@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/server/auth';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
+import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
 
 type ManualReservationInput = {
   agenda_id?: string;
@@ -20,6 +21,7 @@ const ALLOWED_METHODS = new Set([
 ]);
 
 export async function POST(request: Request) {
+  kickNiviTemplates();
   const originError = assertSameOrigin(request);
   if (originError) return originError;
 

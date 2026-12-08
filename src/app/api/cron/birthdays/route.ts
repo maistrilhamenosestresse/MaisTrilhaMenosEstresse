@@ -83,8 +83,8 @@ export async function GET(request: Request) {
           emailsSentToClients++;
         }
 
-        // WhatsApp de Parabéns
-        if (client.phone) {
+        // WhatsApp de Parabéns (pelo número antigo, salvo quando o modelo oficial nivi_aniversario está ativo)
+        if (client.phone && process.env.NIVI_BIRTHDAY_VIA_TEMPLATE !== 'true') {
           const birthdayMessages = [
             `Feliz aniversário, *${client.full_name.split(' ')[0]}*! 🎉 Que hoje seja leve, bonito e cheio de carinho. A equipe Mais Trilha deseja um novo ciclo com saúde, boas companhias e muitas paisagens para guardar na memória. 🥾`,
             `Hoje é dia de celebrar você, *${client.full_name.split(' ')[0]}*! 🥳 Que não faltem motivos para sorrir, caminhos especiais e aquela vontade boa de viver novas aventuras. Receba nosso abraço da Mais Trilha. 💚`,
