@@ -55,7 +55,7 @@ const states: Record<string, { label: string; tone: string }> = {
   uncertain: { label: "Conferir", tone: "bg-orange-100 text-orange-800" },
 };
 const skipReasons: Record<string, string> = {
-  no_marketing_consent: "sem autorização de marketing", no_whatsapp: "sem WhatsApp", status_changed: "situação mudou",
+  no_marketing_consent: "sem autorização de marketing", refused_marketing: "recusou ofertas", no_whatsapp: "sem WhatsApp", status_changed: "situação mudou",
   stale: "ficou velha na fila", pausado_pelo_admin: "pausada", agenda_changed: "data da viagem mudou", client_missing: "cliente apagado",
 };
 const brDate = (d: string) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "");

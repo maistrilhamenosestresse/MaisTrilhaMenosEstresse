@@ -62,6 +62,17 @@ async function hasMarketingConsent(clientId: string) {
   return data?.whatsapp_marketing === true && !data.revoked_at;
 }
 
+/** Recusou ofertas por WhatsApp de forma expressa (desmarcou nos termos ou pediu para sair). */
+async function refusedMarketing(clientId: string) {
+  const db = createSupabaseAdmin();
+  const [{ data: c, error: ce }, { data: p, error: pe }] = await Promise.all([
+    db.from("iva_commercial_consents").select("whatsapp_marketing,revoked_at").eq("client_id", clientId).maybeSingle(),
+    db.from("marketing_preferences").select("whatsapp").eq("client_id", clientId).maybeSingle(),
+  ]);
+  if (ce || pe) throw ce || pe;
+  return Boolean(c?.revoked_at) || c?.whatsapp_marketing === false || p?.whatsapp === false;
+}
+
 /** Gera um link novo de assinatura e anula os pendentes: só o link mais recente vale. */
 async function newContractToken(clientId: string) {
   const token = randomBytes(32).toString("base64url");
@@ -130,7 +141,12 @@ async function processRow(row: Row): Promise<Outcome> {
   }
 
   if (template.category === "MARKETING") {
-    if (!row.client_id || !(await hasMarketingConsent(row.client_id))) return { state: "skipped", code: "no_marketing_consent" };
+    if (!row.client_id) return { state: "skipped", code: "no_marketing_consent" };
+    // Exceção pontual, só gravável direto no banco pelo responsável (não existe no painel):
+    // envia a quem não se manifestou, mas nunca a quem recusou ofertas.
+    if (row.vars?.consent_scope === "not_refused") {
+      if (await refusedMarketing(row.client_id)) return { state: "skipped", code: "refused_marketing" };
+    } else if (!(await hasMarketingConsent(row.client_id))) return { state: "skipped", code: "no_marketing_consent" };
   }
 
   const vars = await extraVars(row, template);
