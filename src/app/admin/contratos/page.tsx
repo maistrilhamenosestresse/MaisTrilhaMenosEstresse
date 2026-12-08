@@ -45,7 +45,12 @@ export default function ContratosAdminPage() {
         setClients(result.clients || []);
         const requestedClientId = new URLSearchParams(window.location.search).get("clientId");
         const requestedClient = (result.clients || []).find((client: any) => client.id === requestedClientId);
-        if (requestedClient) setSearchTerm(requestedClient.full_name);
+        if (requestedClient) {
+          setSearchTerm(requestedClient.full_name);
+          // Abre a aba onde o cliente pedido realmente está, senão a lista parece vazia.
+          const current = requestedClient.contract_current?.responsibility === true && requestedClient.contract_current?.insurance === true;
+          setActiveTab(current ? 'assinados' : 'pendentes');
+        }
       } catch (err) {
         console.error("Erro ao carregar clientes para contratos:", err);
         setClients([]);
@@ -206,6 +211,7 @@ export default function ContratosAdminPage() {
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
             <input 
               type="search" 
+              autoComplete="off"
               placeholder="Buscar Passageiro..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -231,7 +237,14 @@ export default function ContratosAdminPage() {
           <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm flex flex-col items-center justify-center">
             <XCircle className="w-16 h-16 text-gray-300 mb-4" />
             <h4 className="text-xl font-bold text-gray-800 mb-2">Nenhum passageiro encontrado</h4>
-            <p className="text-gray-500">Não há contratos nesta categoria ou a busca não encontrou resultados.</p>
+            {searchTerm ? (
+              <>
+                <p className="text-gray-500">A busca por <b>{searchTerm}</b> está filtrando a lista.</p>
+                <button type="button" onClick={() => setSearchTerm("")} className="mt-4 rounded-xl bg-gray-900 px-5 py-2 text-sm font-bold text-white">Limpar busca e ver todos</button>
+              </>
+            ) : (
+              <p className="text-gray-500">Não há contratos nesta categoria.</p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -242,7 +255,7 @@ export default function ContratosAdminPage() {
                   <img src={client.photo_url} alt={`Foto de ${client.full_name}`} className="w-14 h-14 rounded-full object-cover border-2 border-gray-100 shadow-sm" />
                 ) : (
                   <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center border-2 border-gray-200 shadow-sm text-gray-400 font-black text-xl">
-                    {client.full_name.charAt(0)}
+                    {(client.full_name || '?').charAt(0)}
                   </div>
                 )}
                 
