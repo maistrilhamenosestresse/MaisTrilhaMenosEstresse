@@ -97,10 +97,12 @@ export async function executeTrailCheckout(principal:{id:string;full_name:string
       paymentIds: activePaymentIds,
       isAppCheckout,
     });
-    if (resumed) {
+    if (resumed && "rotated" in resumed) {
+      // Stale provider link was retired; fall through and create a fresh checkout.
+    } else if (resumed) {
       if(expectedBaseCents!==undefined&&Math.round(Number(resumed.netAmount)*100)!==expectedBaseCents)return NextResponse.json({error:"Existe uma cobrança com valor diferente. Consulte a equipe."},{status:409});
       return NextResponse.json(resumed);
-    }
+    } else {
 
     return NextResponse.json(
       {
@@ -110,6 +112,7 @@ export async function executeTrailCheckout(principal:{id:string;full_name:string
       },
       { status: 409 },
     );
+    }
   }
 
   const batchIds = new Set(reservations.map((item) => item.checkout_batch_id).filter(Boolean));
@@ -387,10 +390,43 @@ async function resumeInfinitePayTrailCheckout(input: {
   const orderNsu = paymentId.slice(3);
   const { data: checkout, error: checkoutError } = await input.supabase
     .from("infinitepay_checkouts")
-    .select("order_nsu, reference, client_id, expected_amount_cents, status, checkout_url, transaction_nsu")
+    .select("order_nsu, reference, client_id, expected_amount_cents, status, checkout_url, transaction_nsu, created_at")
     .eq("order_nsu", orderNsu)
     .maybeSingle();
   if (checkoutError) throw checkoutError;
+  // InfinitePay links stop working after a while. Never hand an old link back to
+  // the customer: retire it (only if nothing was paid) and let the caller create a new one.
+  if (
+    checkout &&
+    checkout.client_id === input.principalId &&
+    ["creating", "pending"].includes(checkout.status) &&
+    !checkout.transaction_nsu &&
+    isStaleInfinitePayCheckout(checkout.created_at)
+  ) {
+    const { data: retired, error: retireError } = await input.supabase
+      .from("infinitepay_checkouts")
+      .update({ status: "expired", updated_at: new Date().toISOString() })
+      .eq("order_nsu", orderNsu)
+      .in("status", ["creating", "pending"])
+      .is("transaction_nsu", null)
+      .select("order_nsu");
+    if (retireError) throw retireError;
+    if (!retired?.length) return null;
+    const { error: releaseError } = await input.supabase
+      .from("reservas")
+      .update({ nsu_transacao: null, checkout_claimed_at: null })
+      .in("id", input.reservations.map((item) => item.id))
+      .eq("nsu_transacao", paymentId)
+      .eq("status_pagamento", "pendente");
+    if (releaseError) throw releaseError;
+    await input.supabase.from("audit_logs").insert({
+      action: "checkout.expired_rotated",
+      resource_type: "infinitepay_checkout",
+      resource_id: orderNsu,
+      metadata: { reservationIds: input.reservations.map((item) => item.id) },
+    });
+    return { rotated: true as const };
+  }
   if (
     !checkout ||
     checkout.client_id !== input.principalId ||
@@ -460,6 +496,12 @@ async function resumeInfinitePayTrailCheckout(input: {
     netAmount: Number(checkout.expected_amount_cents || 0) / 100,
     resumed: true,
   };
+}
+
+export const INFINITEPAY_LINK_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+export function isStaleInfinitePayCheckout(createdAt: unknown, now = Date.now()) {
+  const created = Date.parse(String(createdAt || ""));
+  return !Number.isFinite(created) || now - created > INFINITEPAY_LINK_MAX_AGE_MS;
 }
 
 function isTrustedInfinitePayCheckoutUrl(value: unknown) {

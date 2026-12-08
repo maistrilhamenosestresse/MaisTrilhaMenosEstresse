@@ -7,7 +7,7 @@ import { encryptAssistantContent, decryptAssistantContent } from "@/lib/server/a
 import { requireServerEnv } from "@/lib/server/env";
 import { validateRegistrationInput } from "@/lib/registration-validation";
 import { RESPONSIBILITY_CONTRACT_VERSION, INSURANCE_CONTRACT_VERSION } from "@/lib/contracts";
-import { executeTrailCheckout } from "@/lib/server/trail-checkout";
+import { executeTrailCheckout, isStaleInfinitePayCheckout } from "@/lib/server/trail-checkout";
 import { createRecurringCharge, today, uuid } from "@/lib/server/recurring-payments";
 import { sendCloudCheckoutCard, cloudPurchaseTarget } from "./cloud-purchase";
 import { normalizeCustomerText, resolveGuideContact, isPublicCatalogQuestion } from "./customer-entry";
@@ -262,9 +262,10 @@ export async function handleDirectBooking(from:string,text:string,messageId:stri
  if(s.stage==="paid_link"&&(t==="meta_book_link"||/^(?:reenviar cobranca|link de pagamento|abrir pagamento)$/.test(t))){
   if(s.monthlyPlanId&&s.monthlyFirstId){if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s))return {text:"Confirme sua identidade novamente e consulte Meus boletos.",restricted:true};return {text:"Consulte Meus boletos para retomar a cobrança e verificar seu estado atual.",restricted:true};}
   if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await accountById(s)||!s.orderNsu)return {text:"Sua autenticação expirou. Inicie a reserva novamente para consultar o pagamento.",restricted:true};
-  const {data,error}=await createSupabaseAdmin().from("infinitepay_checkouts").select("status,checkout_url").eq("order_nsu",s.orderNsu).eq("client_id",s.clientId!).maybeSingle();
+  const {data,error}=await createSupabaseAdmin().from("infinitepay_checkouts").select("status,checkout_url,created_at").eq("order_nsu",s.orderNsu).eq("client_id",s.clientId!).maybeSingle();
   if(error||!data)return {text:"Não consegui consultar a cobrança.",restricted:true};
   if(data.status==="paid")return {text:"Pagamento já confirmado no sistema! 🧡",restricted:true};
+  if(["pending","expired"].includes(data.status)&&isStaleInfinitePayCheckout(data.created_at))return checkout(s,messageId);
   if(data.status!=="pending"||data.checkout_url!==s.redirectUrl)return {text:"A cobrança não está mais disponível. Consulte a equipe.",restricted:true};
   return link("Aqui está a mesma cobrança, sem gerar outro pedido.","Pagar reserva",s.redirectUrl!);
  }
