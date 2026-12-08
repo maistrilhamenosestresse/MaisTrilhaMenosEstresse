@@ -42,3 +42,28 @@ describe("catálogo de modelos da Nivi", () => {
     expect(classifyMetaError(400, 131026).state).toBe("rejected");
   });
 });
+
+describe("endurecimento de segurança", () => {
+  it("não processa a fila mais de uma vez a cada 20 s por instância", async () => {
+    const { shouldKick } = await import("./outbox");
+    expect(shouldKick(100000, 0)).toBe(true);
+    expect(shouldKick(100000, 95000)).toBe(false);
+    expect(shouldKick(120000, 100000)).toBe(true);
+  });
+  it("não expõe custos internos das agendas na leitura pública", async () => {
+    const { AGENDA_PUBLIC_COLUMNS } = await import("@/lib/agenda-columns");
+    const cols = AGENDA_PUBLIC_COLUMNS.split(",");
+    expect(cols.some(c => c.startsWith("loyalty_"))).toBe(false);
+    expect(cols).toEqual(expect.arrayContaining(["id", "title", "date", "price", "max_capacity", "infinitepay_options"]));
+  });
+});
+
+describe("permissões de agendas", () => {
+  it("o código pede exatamente as colunas liberadas na migration", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { AGENDA_PUBLIC_COLUMNS } = await import("@/lib/agenda-columns");
+    const sql = readFileSync("supabase/migrations/202612080001_security_hardening.sql", "utf8");
+    const granted = /grant select \(([^)]+)\)\s+on public\.agendas/.exec(sql)![1].split(",").map(c => c.trim()).sort();
+    expect(AGENDA_PUBLIC_COLUMNS.split(",").sort()).toEqual(granted);
+  });
+});

@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useCartStore } from "@/store/cartStore";
 import { currency, siteAssets } from "@/components/site/site-data";
 import AdventureMap3D from "@/components/site/AdventureMap3D";
+import { AGENDA_PUBLIC_COLUMNS } from "@/lib/agenda-columns";
 
 type Tab = "roteiro" | "embarque" | "galeria";
 
@@ -33,7 +34,7 @@ export default function AgendaDetailsPage({initialAgenda=null}:{initialAgenda?:a
     async function load() {
       const [{ data: settings }, { data, error }] = await Promise.all([
         supabase.from("settings").select("maintenance_mode").single(),
-        supabase.from("agendas").select("*").eq("id", id).single(),
+        supabase.from("agendas").select(AGENDA_PUBLIC_COLUMNS).eq("id", id).single(),
       ]);
       if (!active) return;
       if (settings?.maintenance_mode) { setMaintenance(true); setLoading(false); return; }

@@ -32,6 +32,7 @@ import RecurringPayments from "@/components/admin/RecurringPayments";
 import { SaleCoupons } from "@/components/admin/SaleCoupons";
 import { InfinitePaySimulator } from "@/components/admin/InfinitePaySimulator";
 import { defaultSaleOptions, type SaleOptions } from "@/lib/infinitepay-sale-options";
+import { AGENDA_PUBLIC_COLUMNS } from "@/lib/agenda-columns";
 
 type AgendaForm = {
   title: string; location: string; date: string; price: string;
@@ -320,7 +321,7 @@ export default function AdminPage() {
   const fetchAgendasAndCleanup = async () => {
     setIsFetching(true);
       try {
-        const { data, error } = await supabase.from('agendas').select('*, reservas(status_pagamento)').order('date', { ascending: true });
+        const { data, error } = await supabase.from('agendas').select(`${AGENDA_PUBLIC_COLUMNS}, reservas(status_pagamento)`).order('date', { ascending: true });
         if (error) throw error;
         const orderedAgendas = [...(data || [])].sort((left, right) => {
           const leftArchived = isArchivedTrailDate(left.date);
@@ -460,7 +461,7 @@ export default function AdminPage() {
     try {
       const { data } = await supabase
         .from('reservas')
-        .select('*, clients!reservas_client_id_fkey(*), agendas(*)')
+        .select(`*, clients!reservas_client_id_fkey(*), agendas(${AGENDA_PUBLIC_COLUMNS})`)
         .eq('id', notif.reserva_id)
         .single();
         

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { AGENDA_PUBLIC_COLUMNS } from "@/lib/agenda-columns";
 
 export type Adventure = {
   id: string; title: string; date: string; price: number;
@@ -24,9 +25,9 @@ export function useAdventures(initial: Adventure[] = []) {
       if (!initial.length || attempt > 0) setLoading(true); setError('');
       try {
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-        const { data, error: queryError } = await supabase.from('agendas').select('*').gte('date', today).order('date', { ascending: true }).abortSignal(controller.signal);
+        const { data, error: queryError } = await supabase.from('agendas').select(AGENDA_PUBLIC_COLUMNS).gte('date', today).order('date', { ascending: true }).abortSignal(controller.signal);
         if (queryError) throw queryError;
-        const baseAdventures = (data || []).map((item) => ({ ...item, reserved_count: Number(item.reserved_count || 0) }));
+        const baseAdventures = (data || []).map((item) => ({ ...item, reserved_count: 0 }));
         if (active) {
           setAdventures(baseAdventures);
           setLoading(false);

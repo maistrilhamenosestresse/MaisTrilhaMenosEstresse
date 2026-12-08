@@ -23,6 +23,7 @@ import {
   dataUrlToBlob,
   uploadRegistrationImage,
 } from "@/lib/client/registration-image-upload";
+import { AGENDA_PUBLIC_COLUMNS } from "@/lib/agenda-columns";
 
 const REGISTRATION_CONTRACTS = [
   getContractDefinition("responsibility"),
@@ -95,7 +96,7 @@ function CadastroContent() {
 
   useEffect(() => {
     if (agendaId) {
-      supabase.from('agendas').select('*').eq('id', agendaId).single().then(({data}) => {
+      supabase.from('agendas').select(AGENDA_PUBLIC_COLUMNS).eq('id', agendaId).single().then(({data}) => {
         if (data) setAgenda(data);
       });
     }

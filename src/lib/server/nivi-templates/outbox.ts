@@ -62,10 +62,13 @@ async function hasMarketingConsent(clientId: string) {
   return data?.whatsapp_marketing === true && !data.revoked_at;
 }
 
-/** Gera um link novo de assinatura (o anterior continua valendo até expirar). */
+/** Gera um link novo de assinatura e anula os pendentes: só o link mais recente vale. */
 async function newContractToken(clientId: string) {
   const token = randomBytes(32).toString("base64url");
-  const { error } = await createSupabaseAdmin().from("contract_signing_invites").insert({
+  const db = createSupabaseAdmin();
+  const { error: re } = await db.from("contract_signing_invites").update({ used_at: new Date().toISOString() }).eq("client_id", clientId).is("used_at", null);
+  if (re) throw re;
+  const { error } = await db.from("contract_signing_invites").insert({
     client_id: clientId, token_hash: createHash("sha256").update(token).digest("hex"),
     expires_at: new Date(Date.now() + 14 * 86400000).toISOString(),
   });
@@ -235,6 +238,11 @@ export async function scheduleNiviTemplates() {
     .lte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).gte("created_at", new Date(Date.now() - 4 * 86400000).toISOString()).limit(500);
   if (ie) throw ie;
   for (const inv of invites || []) {
+    // O lembrete gera um link novo; sem esta trava ele se repetiria a cada 3 dias.
+    const { count: recent, error: le } = await db.from(TABLE).select("id", { count: "exact", head: true })
+      .eq("template", "nivi_lembrete_assinatura").eq("client_id", inv.client_id).gte("created_at", new Date(Date.now() - 30 * 86400000).toISOString());
+    if (le) throw le;
+    if (recent) continue;
     if (await enqueueNiviTemplate({ key: "lembrete_assinatura:" + inv.id, template: "nivi_lembrete_assinatura", clientId: inv.client_id, source: "schedule" })) counts.nivi_lembrete_assinatura = (counts.nivi_lembrete_assinatura || 0) + 1;
   }
   // Aniversário pelo modelo oficial (substitui o envio antigo quando ativado).
@@ -326,9 +334,20 @@ export async function recentOutbox(limit = 60) {
 
 export const niviSite = SITE;
 
-/** Processa a fila logo após a resposta da rota (usar dentro de route handlers). */
+// No máximo um processamento extra a cada 20 s por instância: rotas públicas
+// chamam isto e não podem virar um gatilho de custo para quem fica repetindo a chamada.
+const KICK_INTERVAL_MS = 20000;
+let lastKick = 0;
+export function shouldKick(now: number, last: number) {
+  return now - last >= KICK_INTERVAL_MS;
+}
+
+/** Processa a fila logo após a resposta da rota (usar dentro de route handlers, depois da validação). */
 export function kickNiviTemplates() {
   if (!niviTemplatesEnabled()) return;
+  const now = Date.now();
+  if (!shouldKick(now, lastKick)) return;
+  lastKick = now;
   try {
     after(async () => { try { await drainNiviTemplates({ budgetMs: 20000, max: 40 }); } catch { console.error("[Nivi templates] drain failed"); } });
   } catch { /* fora de uma requisição: o cron processa depois */ }

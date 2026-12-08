@@ -21,7 +21,6 @@ type InfinitePayWebhook = {
 };
 
 export async function POST(request: Request) {
-  kickNiviTemplates();
   const parsed = await readJsonBody<InfinitePayWebhook>(request, 100_000);
   if (parsed.response) return parsed.response;
 
@@ -44,6 +43,7 @@ export async function POST(request: Request) {
       receiptUrl: parsed.data.receipt_url,
       payload: parsed.data as Record<string, unknown>,
     });
+    if (result.paid) kickNiviTemplates();
     return NextResponse.json({
       success: true,
       message: result.paid ? null : "Pagamento ainda não confirmado",

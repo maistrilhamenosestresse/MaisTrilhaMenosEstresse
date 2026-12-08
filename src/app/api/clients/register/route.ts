@@ -36,7 +36,6 @@ type RegistrationBody = {
 };
 
 export async function POST(request: Request) {
-  kickNiviTemplates();
   const rateLimit = await enforceRateLimit(request, 'client-register', 5, 3600);
   if (rateLimit) return rateLimit;
   const originError = assertSameOrigin(request);
@@ -168,6 +167,7 @@ export async function POST(request: Request) {
     if(consentError)console.error("Marketing preferences not recorded",consentError.code);
   }
 
+  kickNiviTemplates();
   let corridaReferral: {recorded:boolean;reason:string}|null=null;
   if (corridaRef && !existingDependentId) {
     try { corridaReferral=await recordNewCorridaReferral({ref:corridaRef,clientId:client.id,name,phone}); }

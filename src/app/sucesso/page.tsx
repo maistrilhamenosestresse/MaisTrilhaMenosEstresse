@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { Suspense } from "react";
 import { useCartStore } from "@/store/cartStore";
 import type { Agenda } from "@/types";
+import { AGENDA_PUBLIC_COLUMNS } from "@/lib/agenda-columns";
 
 function SucessoContent() {
   const searchParams = useSearchParams();
@@ -23,7 +24,7 @@ function SucessoContent() {
     clearCart();
 
     if (agendaId) {
-      supabase.from('agendas').select('*').eq('id', agendaId).single().then(({data}) => {
+      supabase.from('agendas').select(AGENDA_PUBLIC_COLUMNS).eq('id', agendaId).single().then(({data}) => {
         if (data) setAgenda(data);
       });
     }
