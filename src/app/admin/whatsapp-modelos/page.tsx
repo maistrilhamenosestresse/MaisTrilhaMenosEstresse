@@ -164,8 +164,8 @@ export default function NiviTemplatesPage() {
       {error && <p role="alert" className="mb-4 flex items-start justify-between gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}<button type="button" onClick={() => setError("")} aria-label="Fechar"><X className="h-4 w-4" /></button></p>}
       {notice && <p role="status" className="mb-4 flex items-start justify-between gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900"><span className="flex gap-2"><Check className="h-5 w-5 shrink-0" />{notice}</span><button type="button" onClick={() => setNotice("")} aria-label="Fechar"><X className="h-4 w-4" /></button></p>}
 
-      {tab === "enviar" && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-5">
+      {tab === "enviar" && <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-5">
           <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
             <h2 className="mb-3 text-lg font-bold text-[#1B2B48]"><span className="mr-2 text-[#F17B37]">1</span>Escolha a mensagem</h2>
             <label className="relative block">
@@ -231,7 +231,7 @@ export default function NiviTemplatesPage() {
           </section>}
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <div className="overflow-hidden rounded-[28px] bg-[#1B2B48] p-2 shadow-xl">
             <div className="flex items-center gap-3 px-3 py-2.5 text-white">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F17B37] text-sm font-bold">N</span>
