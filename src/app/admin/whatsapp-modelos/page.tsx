@@ -59,7 +59,7 @@ const skipReasons: Record<string, string> = {
   stale: "ficou velha na fila", pausado_pelo_admin: "pausada", agenda_changed: "data da viagem mudou", client_missing: "cliente apagado",
 };
 const brDate = (d: string) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "");
-const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export default function NiviTemplatesPage() {
   const [data, setData] = useState<Data | null>(null);
@@ -122,7 +122,8 @@ export default function NiviTemplatesPage() {
     template.params.forEach((p, i) => {
       const [before, after = ""] = rest.split(`{{${i + 1}}}`);
       parts.push({ text: before });
-      const value = (vars[p.key] || "").trim() || auto(p) || "";
+      // Igual ao envio: a Meta não aceita quebra de linha dentro de um campo.
+      const value = String((vars[p.key] || "").trim() || auto(p) || "").replace(/[\r\n\t]+/g, " ").replace(/ {2,}/g, " ").trim();
       parts.push(value ? { text: value } : { text: p.label, missing: true });
       rest = after;
     });
@@ -130,7 +131,7 @@ export default function NiviTemplatesPage() {
     return parts;
   }, [template, vars, agenda, client]);
 
-  const missing = template ? template.params.filter(p => p.auto !== "first_name" && p.auto !== "today" && !(vars[p.key] || "").trim() && !(p.auto && agenda)).map(p => p.label) : [];
+  const missing = (preview || []).filter(s => s.missing).map(s => s.text);
   const needsAgendaPick = !!template && (target === "agenda" || template.params.some(p => p.auto && p.auto !== "first_name" && p.auto !== "today"));
   const ready = !!template && missing.length === 0 && (target !== "client" || !!client) && (target !== "agenda" || !!agendaId);
   const who = target === "client" ? client?.full_name : target === "agenda" ? `quem tem reserva ${includePending ? "paga ou pendente" : "paga"} em ${agenda?.title || "?"}` : "todos que autorizaram ofertas";
