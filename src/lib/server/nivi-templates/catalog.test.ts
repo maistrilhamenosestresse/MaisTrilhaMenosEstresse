@@ -6,9 +6,9 @@ import { NIVI_TEMPLATES, brDate, cleanParam, normalizeRecipient, resolveParams, 
 import { classifyMetaError } from "./outbox";
 
 describe("catálogo de modelos da Nivi", () => {
-  it("tem os 55 modelos aprovados, sem nomes repetidos", () => {
-    expect(NIVI_TEMPLATES).toHaveLength(55);
-    expect(new Set(NIVI_TEMPLATES.map(t => t.name)).size).toBe(55);
+  it("tem os 56 modelos da Nivi, sem nomes repetidos", () => {
+    expect(NIVI_TEMPLATES).toHaveLength(56);
+    expect(new Set(NIVI_TEMPLATES.map(t => t.name)).size).toBe(56);
   });
   it("cada {{n}} do corpo tem um parâmetro, na ordem", () => {
     for (const t of NIVI_TEMPLATES) {
