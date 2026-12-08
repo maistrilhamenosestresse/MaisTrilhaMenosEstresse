@@ -5,7 +5,9 @@ import { decryptAssistantContent, encryptAssistantContent } from "@/lib/server/a
 import { getAssistantSettings } from "@/lib/server/ai-operations";
 import { customerOptions, customerActionText, resolveCustomerAction, isCustomerGreeting, isSensitiveCustomerInput, isPublicCatalogQuestion, normalizeCustomerText, resolveGuideContact } from "@/lib/server/iva/customer-entry";
 import { shouldUsePrivateTrailSupervisor, matchShortAgendaTitle, matchMentionedAgendaTitle } from "@/lib/server/iva/private-supervisor";
-import { listUpcomingAgendas, agendaAvailability } from "@/lib/server/iva/tools/agendas";
+import { listUpcomingAgendas, agendaAvailability, findAgendaById } from "@/lib/server/iva/tools/agendas";
+import { askConcierge, conciergeTrails, pushHistory } from "./concierge";
+import { boardingMessage, nearestBoarding, nearestMessage, parseBoardingPoints, wantsBoarding, wantsToBrowse } from "./concierge-core";
 import { inferPublicCustomerIntent } from "@/lib/server/iva/customer-intent-ai";
 import { runIvaAgent, selectIvaAgent, type IvaConversationContext } from "@/lib/server/iva/supervisor";
 import { answerBot } from "@/lib/server/whatsapp-bot";
@@ -182,6 +184,31 @@ async function reservationSummary(id:string,quantity:number,from:string):Promise
 }
 const adminRows:Option[]=[{id:"meta_admin_sales",title:"Relatório financeiro"},{id:"meta_admin_van",title:"Lista de passageiros"},{id:"meta_admin_insurance",title:"Lista do seguro"},{id:"meta_admin_logout",title:"Encerrar acesso"},opts.menu];
 function adminMenu(text:string):Reply{return {text,ui:{kind:"list",button:"Gerenciamento",rows:adminRows},restricted:true};}
+async function conciergeReply(m:Incoming,text:string,context:Record<string,unknown>,focus?:string):Promise<Reply|null>{
+ const trails=(await conciergeTrails(12)).filter(isNiviCatalogAdventure);
+ const activeId=typeof context.activeTrailId==="string"?context.activeTrailId:undefined;
+ const r=await askConcierge({text:redactIvaSecret(text),trails,activeId,history:Array.isArray(context.niviHistory)?context.niviHistory:[],name:m.name,focus});
+ if(!r)return null;
+ const t=r.trail;
+ const asksRegion=Boolean(t)&&/\bregi[aã]o\b/i.test(r.text)&&parseBoardingPoints(t!.meeting_point).length>1;
+ const ctx:Record<string,unknown>={niviHistory:pushHistory(context.niviHistory,redactIvaSecret(text),r.text),customerGreeted:true,customerMenuUntil:0,...(t?{activeTrailId:t.id,activeTrailTitle:t.title,pendingAction:asksRegion?"boarding_region":"trail_details"}:{})};
+ const rows:Option[]=t?[...(t.available!=null&&t.available>0&&t.price!=null?[{id:"meta_buy:"+t.id,title:"Reservar vaga"}]:[]),{id:"meta_trail:"+t.id,title:"Ver detalhes"},opts.guides].slice(0,3):[];
+ return {text:r.text,context:ctx,...(t&&!asksRegion&&r.text.length<=1024?{ui:{kind:"buttons" as const,rows}}:{})};
+}
+async function boardingFor(id:string,text:string,context:Record<string,unknown>,m:Incoming):Promise<Reply|null>{
+ const a=await findAgendaById(id);
+ if(!a)return null;
+ const points=parseBoardingPoints(a.meeting_point);
+ const near=nearestBoarding(points,text);
+ const back={kind:"buttons" as const,rows:[{id:"meta_buy:"+a.id,title:"Reservar vaga"},{id:"meta_trail:"+a.id,title:"Voltar à aventura"},opts.guides]};
+ if(near){const msg=nearestMessage(a.title,near);return {text:msg,ui:back,context:{activeTrailId:a.id,activeTrailTitle:a.title,pendingAction:"trail_details",niviHistory:pushHistory(context.niviHistory,redactIvaSecret(text),msg)}};}
+ if(context.pendingAction==="boarding_region"&&!wantsBoarding(text)){
+  // Region we don't know by heart: let the model pick among the official points.
+  return conciergeReply(m,text,{...context,activeTrailId:a.id},"A pessoa está dizendo onde mora para saber o ponto de embarque mais perto da TRILHA ativa. Indique UM ponto da lista oficial dessa trilha e explique em uma frase. Se não conseguir saber onde fica o lugar, pergunte o bairro ou a cidade.");
+ }
+ const msg=boardingMessage(a.title,points);
+ return {text:msg,context:{activeTrailId:a.id,activeTrailTitle:a.title,pendingAction:points.length>1?"boarding_region":"trail_details",niviHistory:pushHistory(context.niviHistory,redactIvaSecret(text),msg)},...(points.length>1?{}:{ui:back})};
+}
 async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awaited<ReturnType<typeof getAssistantSettings>>):Promise<Reply> {
   if(!m.text)return {text:"Recebi sua mensagem! Por enquanto estou atendendo por texto. Pode me escrever o que você precisa? 🧡"};
   const explicitRecurring=/^(?:rec_|(?:meus|minhas)\s+(?:boletos|parcelas)|quitar\s|adiantar\s|antecipar\s)/i.test(m.text.trim());
@@ -261,6 +288,8 @@ async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awa
     if(kind==="count")return quoteQuestion(id);
     const a=(await catalogRows()).find(a=>a.id===id);
     if(!a)return {text:"Essa aventura não está mais disponível na agenda pública.",ui:{kind:"buttons",rows:[opts.catalog,opts.guides]}};
+    if(kind==="boarding"){const b=await boardingFor(a.id,"",{...context,pendingAction:""},m);if(b)return b;}
+    if(kind==="included"){const c=await conciergeReply(m,"O que está incluso nessa viagem?",{...context,activeTrailId:a.id},"A pessoa tocou no botão 'O que está incluso' da TRILHA ativa. Responda só sobre ela.");if(c)return c;}
     if(kind==="buy"){
       const v=await agendaAvailability(a.id,a.max_capacity);
       if(v.available==null||v.available<1||a.price==null)return {text:"Não consigo confirmar vagas e valor para esta reserva. Consulte outra aventura ou fale com um guia.",ui:{kind:"buttons",rows:[opts.catalog,opts.guides]}};
@@ -273,6 +302,7 @@ async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awa
     const id=context.offeredAgendaIds[Number(text)-1];
     if(typeof id==="string")return trailDetails(id);
   }
+  if(activeId&&!text.startsWith("meta_")&&(context.pendingAction==="boarding_region"||wantsBoarding(text))){const b=await boardingFor(activeId,text,context,m);if(b)return b;}
   const action=resolveCustomerAction(text,typeof context.customerMenuUntil==="number"&&context.customerMenuUntil>Date.now()&&!context.activeMenu);
   if(/^(?:menu|opcoes|inicio|ajuda)$/.test(command))return {text:"Claro! Como prefere seguir?",ui:mainMenu(m.from),context:{customerMenuUntil:Date.now()+300000,activeMenu:null}};
   if(isSocialGreeting(text)||isCustomerGreeting(text)){
@@ -286,6 +316,11 @@ async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awa
   }
   if(activeId&&affirmative(text)&&context.pendingAction==="trail_details")return {text:"Você quer reservar essa aventura ou saber mais detalhes?",ui:{kind:"buttons",rows:[{id:"meta_buy:"+activeId,title:"Reservar vaga"},{id:"meta_details:"+activeId,title:"Mais detalhes"}]}};
   if(action==="guide")return {text:"Claro! 🧡 Com qual dos nossos guias você prefere conversar?",ui:{kind:"buttons",rows:[{id:"meta_guide_nivia",title:"Nívea"},{id:"meta_guide_wellington",title:"Wellington"},opts.menu]},context:{customerMenuUntil:0,metaGuideMenu:true}};
+  if(!text.startsWith("meta_")&&wantsToBrowse(text))return catalogPage({...context,salesProfile:null},false);
+  if(!text.startsWith("meta_")&&!isSensitiveCustomerInput(text)&&!/\b(?:meu|minha|minhas|meus)\s+(?:cadastro|conta|reserva|reservas|pagamento|saldo|perfil|pontos|dados|compra)\b/i.test(text)){
+    const c=await conciergeReply(m,text,context);
+    if(c)return c;
+  }
   const profile=salesProfile(text);
   if(profile)return catalogPage({...context,salesProfile:profile},false);
   if(action==="trails"||action==="prices"||isPublicCatalogQuestion(text)&&!/\b(?:cachoeira|leve|dificil|facil|janeiro|dezembro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|familia|mais barata|mais cara)\b/.test(command))return catalogPage({...context,salesProfile:null},false);
