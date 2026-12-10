@@ -211,10 +211,12 @@ async function boardingFor(id:string,text:string,context:Record<string,unknown>,
 }
 async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awaited<ReturnType<typeof getAssistantSettings>>):Promise<Reply> {
   if(!m.text)return {text:"Recebi sua mensagem! Por enquanto estou atendendo por texto. Pode me escrever o que você precisa? 🧡"};
+  if(wantsRaceStanding(m.text))return {text:"Sua posição e seus pontos na Corrida ficam no seu perfil 🏃‍♀️🧡 Toque abaixo para ver o ranking atualizado e quanto falta para subir.",ui:{kind:"link",title:"Ver meu ranking",url:site+"/corrida/perfil"},context:{customerMenuUntil:0}};
   const explicitRecurring=/^(?:rec_|(?:meus|minhas)\s+(?:boletos|parcelas)|quitar\s|adiantar\s|antecipar\s)/i.test(m.text.trim());
   if(!explicitRecurring){const bookingReply=await handleDirectBooking(m.from,m.text,m.id,m.name);if(bookingReply)return bookingReply;}
   const recurringReply=await handleRecurring(m.from,m.text);
   if(recurringReply)return recurringReply;
+  if(/^\s*\d{6}\s*$/.test(m.text))return {text:"Esse código não está ligado a nenhuma consulta ativa agora. Me diga o que você quer fazer (reservar, ver boletos…) que eu te ajudo de novo. 🧡",restricted:true};
   const privateEnabled=process.env.NIVI_META_PRIVATE_ENABLED==="true"&&isOwner(m.from);
   const actor=m.from+"@s.whatsapp.net";
   let text=m.text;
@@ -243,7 +245,6 @@ async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awa
     const answer=await answerBot({actorId:adminActor,actorName:m.name,channel:"meta:"+adminActor,text,isAdmin:true,adminIdentityVerified:true,adminRole:"owner",siteUrl:site,memory:context});
     return {text:answer.text,restricted:true,context:answer.memory,...(answer.text.length<=900&&!answer.memory?.pendingAdminList?{ui:{kind:"buttons" as const,rows:[{id:"meta_admin_menu",title:"Menu administrativo"},{id:"meta_admin_logout",title:"Encerrar acesso"}]}}:{})};
   }
-  if(wantsRaceStanding(text))return {text:"Sua posição e seus pontos na Corrida ficam no seu perfil 🏃‍♀️🧡 Toque abaixo para ver o ranking atualizado e quanto falta para subir.",ui:{kind:"link",title:"Ver meu ranking",url:site+"/corrida/perfil"},context:{customerMenuUntil:0}};
   if(text==="meta_main_menu")return {text:greeting(m.name),ui:mainMenu(m.from),context:{customerMenuUntil:Date.now()+300000,activeMenu:null,metaCatalogSeen:[],pendingAction:"",pendingAdminList:null}};
   if(text==="meta_catalog_more"||/^(?:ver mais|mais trilhas|mais aventuras)$/.test(command))return catalogPage(context,true);
   if(text==="meta_catalog_start")return catalogPage({...context,salesProfile:null},false);

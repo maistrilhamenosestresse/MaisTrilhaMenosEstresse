@@ -228,7 +228,7 @@ export async function verifiedBookingGreetingClient(from:string){
 export async function handleDirectBooking(from:string,text:string,messageId:string,name=""):Promise<Reply|undefined>{
  if(!directBookingEnabled(from))return undefined;
  const s=await load(from),t=normalizeCustomerText(text).replace(/[.!?]+$/,"").trim();
- if(!s){if(/^\d{6}$/.test(t)||t.startsWith("meta_book_"))return {text:"Nenhuma autenticação de reserva está ativa. Escolha uma aventura novamente.",restricted:true};return undefined;}
+ if(!s){if(t.startsWith("meta_book_"))return {text:"Nenhuma autenticação de reserva está ativa. Escolha uma aventura novamente.",restricted:true};return undefined;}
  if(asksPreviousPurchase(text))return {text:"Estávamos preparando a reserva de *"+s.title+"*. "+(s.stage==="paid_link"?"Uma cobrança foi gerada; posso consultar o pagamento após confirmar sua identidade.":"Quer continuar de onde paramos?"),restricted:true,context:{lastPurchaseTrailId:s.agendaId,lastPurchaseAt:Date.now()}};
  if(isSocialGreeting(text)&&s.stage!=="paid_link"){
   const hello="Oi"+(firstName(name)?", "+firstName(name):"")+"! Que bom que voltou. 🧡 ";
