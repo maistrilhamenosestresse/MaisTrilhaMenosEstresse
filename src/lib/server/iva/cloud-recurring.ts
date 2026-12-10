@@ -6,10 +6,11 @@ import {encryptAssistantContent,decryptAssistantContent} from "@/lib/server/assi
 import {accountByPhone,accountByEmail,deliverBookingCode} from "./cloud-booking";
 import {cloudPurchaseTarget} from "./cloud-purchase";
 import {normalizeCustomerText,isPublicCatalogQuestion,resolveGuideContact} from "./customer-entry";
+import {raceLinkIntent,raceLinkMessage,raceJoinMessage} from "./concierge-core";
 import {listPlans,createRecurringCharge,setRecurringCancellation,retryRecurringCharge,uuid,currency,dueLabel,today,plansTable,installmentsTable} from "@/lib/server/recurring-payments";
 type Option={id:string;title:string;description?:string};
 type Reply={text:string;ui?:{kind:"list";rows:Option[];button?:string}|{kind:"buttons";rows:Option[]}|{kind:"link";title:string;url:string};restricted:true};
-type Session={id:string;from:string;stage:"email"|"otp"|"ready"|"confirm";clientId?:string;authId?:string;emailProof?:string;codeHash?:string;codeUntil?:number;verifiedUntil?:number;planId?:string;ids?:string[];view?:"paid"|"open";page?:number;purpose?:"race"|"payments"};
+type Session={id:string;from:string;stage:"email"|"otp"|"ready"|"confirm";clientId?:string;authId?:string;emailProof?:string;codeHash?:string;codeUntil?:number;verifiedUntil?:number;planId?:string;ids?:string[];view?:"paid"|"open";page?:number;purpose?:"race"|"payments"|"link"};
 const table="nivi_recurring_auth_test";
 const mac=(x:string)=>createHmac("sha256",requireServerEnv("RATE_LIMIT_SECRET")).update("nivi-recurring:v1:"+x).digest("hex");
 const key=(from:string)=>mac("sender:"+from);
@@ -39,11 +40,18 @@ async function issue(s:Session,c:Account,attemptEmail:string){
  s.stage="otp";s.clientId=c?.id;s.authId=c?.auth_user_id;s.emailProof=c?mac("email:"+c.email.trim().toLowerCase()):undefined;delete s.codeHash;delete s.codeUntil;delete s.verifiedUntil;await save(s);
  if(!c)return buttons("Não consegui confirmar o envio. Confira o e-mail do cadastro.",[retry,emailOption,cancel]);
  const code=String(randomInt(0,1000000)).padStart(6,"0");
- try{await deliverBookingCode(c.email,code,s.purpose==="race"?"consultar sua Corrida Mais Trilha":"consultar seus pagamentos recorrentes");}catch{return buttons("Não consegui enviar o código agora. Tente novamente.",[retry,emailOption,cancel]);}
+ try{await deliverBookingCode(c.email,code,s.purpose==="link"?"receber seu link da Corrida Mais Trilha":s.purpose==="race"?"consultar sua Corrida Mais Trilha":"consultar seus pagamentos recorrentes");}catch{return buttons("Não consegui enviar o código agora. Tente novamente.",[retry,emailOption,cancel]);}
  s.codeHash=mac("otp:"+s.id+":"+s.from+":"+code);s.codeUntil=Date.now()+300000;await save(s);
  return buttons("Enviei um código de 6 dígitos para o e-mail cadastrado. Digite somente o código para acessar sua consulta.",[retry,emailOption,cancel]);
 }
 function raceIntent(text:string){return /\b(?:corrida|ranking|classificacao|(?:minha|qual(?: e)? (?:a )?minha) posicao|quant[oa]s? (?:indicacoes|pontos|indicados|pessoas indiquei)|(?:meus|minhas) (?:pontos|indicacoes|indicados)|(?:estou|fiquei) em que lugar|pontuacao)\b/.test(normalizeCustomerText(text));}
+async function raceLink(s:Session):Promise<Reply>{
+ if(!s.clientId||!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await account(s))return reply("Confirme sua identidade novamente para receber seu link.");
+ const {data,error}=await createSupabaseAdmin().from("corrida_competitors").select("referral_code,terms_accepted_at").eq("client_id",s.clientId).maybeSingle();
+ if(error)return reply("Não consegui buscar seu link agora. Tente de novo em instantes.");
+ if(!data?.terms_accepted_at||!/^[A-Z0-9]{8,16}$/.test(String(data.referral_code||"")))return {text:raceJoinMessage(),ui:{kind:"link",title:"Entrar na Corrida",url:"https://www.maistrilhasmenosestresse.com/corrida/participar"},restricted:true};
+ return {text:raceLinkMessage("https://www.maistrilhasmenosestresse.com/cadastro?ref="+encodeURIComponent(String(data.referral_code))),restricted:true};
+}
 async function raceSummary(s:Session):Promise<Reply>{
  if(!s.clientId||!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await account(s))return reply("Confirme sua identidade novamente para consultar a Corrida.");
  const {data,error}=await createSupabaseAdmin().rpc("corrida_private_summary",{p_client:s.clientId});
@@ -90,12 +98,13 @@ async function prepare(s:Session,planId:string,ids:string[]){
 }
 export async function handleRecurring(from:string,text:string):Promise<Reply|undefined>{
  if(!enabled(from))return undefined;
- const t=normalizeCustomerText(text),race=raceIntent(text)||text==="rec_race",requested=intent(text)||race,action=text.startsWith("rec_");
+ const t=normalizeCustomerText(text),link=raceLinkIntent(text)||text==="rec_race_link",race=!link&&(raceIntent(text)||text==="rec_race"),requested=intent(text)||race||link,action=text.startsWith("rec_");
  let s=await load(from);
  if(!s&&!requested&&!action)return undefined;
  if(t==="rec_cancel"||/^(?:cancelar|sair|encerrar)$/.test(t)&&s){await clearRecurringSession(from);return reply("Consulta encerrada. Nenhuma cobrança existente foi cancelada.");}
  if(s&&(resolveGuideContact(text)||isPublicCatalogQuestion(text)||/^meta_(?:trail|buy|catalog|main_menu)/.test(text)||/^(?:quero (?:reservar|comprar) (?:uma |a )?(?:trilha|aventura|viagem)|explorar aventuras|ver outras trilhas|menu)$/.test(t))){await clearRecurringSession(from);return undefined;}
- if(!s){if(action&&!requested)return reply("Sua consulta expirou. Escreva meus boletos para entrar novamente.");s={id:randomUUID(),from,stage:"email",purpose:race?"race":"payments",view:wantsPaid(text)?"paid":"open",page:0};await save(s);const c=await accountByPhone(from);return c?issue(s,c,c.email.toLowerCase()):buttons("Para consultar seus dados, informe o e-mail cadastrado no Mais Trilha.",[cancel]);}
+ if(!s){if(action&&!requested)return reply("Sua consulta expirou. Escreva meus boletos para entrar novamente.");s={id:randomUUID(),from,stage:"email",purpose:link?"link":race?"race":"payments",view:wantsPaid(text)?"paid":"open",page:0};await save(s);const c=await accountByPhone(from);if(link&&!c){await clearRecurringSession(from);return {text:"Não achei este número de WhatsApp em nenhum cadastro do Mais Trilha. Na Corrida, o WhatsApp precisa ser o mesmo do cadastro, senão seus pontos e indicações não contam. Atualize o telefone no seu perfil e me chama de novo com *meu link da corrida*. 🧡",ui:{kind:"link",title:"Atualizar cadastro",url:"https://www.maistrilhasmenosestresse.com/perfil"},restricted:true};}return c?issue(s,c,c.email.toLowerCase()):buttons("Para consultar seus dados, informe o e-mail cadastrado no Mais Trilha.",[cancel]);}
+ if(link){s.purpose="link";await save(s);if(s.verifiedUntil&&s.verifiedUntil>Date.now()&&await account(s))return raceLink(s);const c=await accountByPhone(from);if(!c||c.id!==s.clientId&&s.clientId){await clearRecurringSession(from);return reply("Para mandar seu link com segurança, o WhatsApp precisa ser o mesmo do cadastro. Atualize o telefone no seu perfil e tente de novo.");}return issue(s,c,c.email.toLowerCase());}
  if(race){s.purpose="race";await save(s);if(s.verifiedUntil&&s.verifiedUntil>Date.now()&&await account(s))return raceSummary(s);if(s.stage==="email")return reply("Informe seu e-mail cadastrado para consultar a Corrida.");if(s.stage==="otp")return buttons("Digite o código de seis dígitos enviado ao e-mail cadastrado.",[retry,emailOption,cancel]);}
  if(t==="rec_email"){s.stage="email";delete s.clientId;delete s.authId;delete s.emailProof;delete s.codeHash;delete s.verifiedUntil;await save(s);return reply("Qual é o seu e-mail cadastrado?");}
  if(t==="rec_retry"||/^(?:reenviar codigo|novo codigo)$/.test(t)){
@@ -106,7 +115,7 @@ export async function handleRecurring(from:string,text:string):Promise<Reply|und
  const code=/^(?:codigo\s+)?(\d{6})$/.exec(t)?.[1];if(!code)return buttons("Digite o código de 6 dígitos que chegou ao seu e-mail.",[retry,emailOption,cancel]);
  if(!s.codeHash||!s.codeUntil||s.codeUntil<=Date.now()||!await limit("verify:"+from,5,900))return buttons("Código expirado ou limite de segurança atingido.",[retry,cancel]);
  const expected=Buffer.from(s.codeHash,"hex"),actual=Buffer.from(mac("otp:"+s.id+":"+from+":"+code),"hex");if(expected.length!==actual.length||!timingSafeEqual(expected,actual)||!await account(s))return reply("Código inválido. Confira e tente novamente.");
- delete s.codeHash;delete s.codeUntil;s.stage="ready";s.verifiedUntil=Date.now()+10*60000;await save(s);return s.purpose==="race"?raceSummary(s):show(s);
+ delete s.codeHash;delete s.codeUntil;s.stage="ready";s.verifiedUntil=Date.now()+10*60000;await save(s);return s.purpose==="link"?raceLink(s):s.purpose==="race"?raceSummary(s):show(s);
  }
  if(!s.verifiedUntil||s.verifiedUntil<=Date.now()||!await account(s)){await clearRecurringSession(from);return reply("Sua autenticação expirou. Escreva meus boletos para confirmar sua identidade novamente.");}
  if(t==="rec_paid"||wantsPaid(text)&&!action){s.view="paid";s.page=0;s.stage="ready";await save(s);return show(s);}

@@ -79,3 +79,15 @@ describe("Corrida standing intent", () => {
   it.each(["meus pontos", "meu rank", "minha colocação", "qual meu ranking?", "em que lugar eu to?", "to em qual posição", "quantos pontos eu tenho", "ver o placar", "como to na corrida", "qual minha posição na corrida", "Ranking", "kd meus pontos"])("detects %s", (t) => expect(wantsRaceStanding(t)).toBe(true));
   it.each(["qual o ponto de embarque", "quanto custa", "quero uma trilha difícil", "qual lugar vocês vão no sábado", "oi tudo bem"])("ignores %s", (t) => expect(wantsRaceStanding(t)).toBe(false));
 });
+
+import { raceLinkIntent, raceLinkMessage } from "./concierge-core";
+describe("Corrida link intent", () => {
+  it.each(["meu link da corrida", "me manda meu link de indicação", "quero indicar um amigo", "como indico alguém?", "link de indicação", "quero participar da corrida", "qual meu link pra indicar amigo", "como faço pra entrar na corrida", "manda o link da corrida pfv"])("detects %s", (t) => expect(raceLinkIntent(t)).toBe(true));
+  it.each(["meus pontos", "meu rank", "link de pagamento", "qual o link da agenda", "quero reservar"])("ignores %s", (t) => expect(raceLinkIntent(t)).toBe(false));
+  it("explains every way to score", () => {
+    const m = raceLinkMessage("https://x/cadastro?ref=ABC12345");
+    expect(m).toContain("cadastro?ref=ABC12345");
+    expect(m).toContain("+10 pontos");
+    expect(m).toContain("mesmo do cadastro");
+  });
+});

@@ -156,3 +156,15 @@ export function wantsRaceStanding(text: string) {
   if (/\b(minha corrida|como (estou|to|ta) na corrida|corrida (meus|minha))\b/.test(t)) return true;
   return false;
 }
+
+// "meu link da corrida", "quero indicar", "link de indicação", "como participo da corrida"...
+export function raceLinkIntent(text: string) {
+  const t = expandSlang(text);
+  return /\b(link|convite|codigo)\b.{0,30}\b(corrida|indica\w*|indicar)\b|\b(meu|o meu|manda\w*|envia\w*|quero|qual)\b.{0,12}\blink\b.{0,20}\b(corrida|indica\w*|amigo)|\b(quero|como|posso|vou)\s+(eu\s+)?(indicar|indico|participar da corrida|entrar na corrida|me inscrever na corrida)\b|\b(inscri\w*|participar|entrar)\b.{0,15}\bcorrida\b/.test(t);
+}
+export function raceLinkMessage(url: string) {
+  return "🏃‍♀️ *Seu link da Corrida Mais Trilha*\n" + url + "\n\n*Como funcionam as indicações:*\n1️⃣ Mande o link para um amigo. Ele faz o cadastro pelo link, aceita os termos e usa o WhatsApp dele.\n2️⃣ Cadastro concluído: *+10 pontos* pra você.\n3️⃣ Ele entra no grupo oficial com o mesmo número do cadastro: *+10 pontos*.\n4️⃣ Depois disso, cada viagem que ele pagar: *+10 pontos*.\n\n💬 Você também pontua: *+1* por mensagem ou reação no grupo e *+10* por cada viagem sua.\n\n⚠️ Só conta se o WhatsApp for o mesmo do cadastro. Não vale indicar a si mesmo nem quem já tem cadastro.\n\nPra ver sua posição, é só mandar *meu rank*. Boa corrida! 🧡";
+}
+export function raceJoinMessage() {
+  return "Você ainda não entrou na Corrida Mais Trilha, por isso ainda não tem link de indicação. 🏃‍♀️\n\nÉ rapidinho: toque abaixo, entre com sua conta e aceite as regras. Depois me chama com *meu link da corrida* que eu te mando o seu link e explico como ganhar pontos. 🧡";
+}

@@ -7,7 +7,7 @@ import { customerOptions, customerActionText, resolveCustomerAction, isCustomerG
 import { shouldUsePrivateTrailSupervisor, matchShortAgendaTitle, matchMentionedAgendaTitle } from "@/lib/server/iva/private-supervisor";
 import { listUpcomingAgendas, agendaAvailability, findAgendaById } from "@/lib/server/iva/tools/agendas";
 import { askConcierge, conciergeTrails, pushHistory } from "./concierge";
-import { boardingMessage, nearestBoarding, nearestMessage, parseBoardingPoints, wantsBoarding, wantsRaceStanding, wantsToBrowse } from "./concierge-core";
+import { boardingMessage, nearestBoarding, nearestMessage, parseBoardingPoints, raceLinkIntent, wantsBoarding, wantsRaceStanding, wantsToBrowse } from "./concierge-core";
 import { inferPublicCustomerIntent } from "@/lib/server/iva/customer-intent-ai";
 import { runIvaAgent, selectIvaAgent, type IvaConversationContext } from "@/lib/server/iva/supervisor";
 import { answerBot } from "@/lib/server/whatsapp-bot";
@@ -211,7 +211,7 @@ async function boardingFor(id:string,text:string,context:Record<string,unknown>,
 }
 async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awaited<ReturnType<typeof getAssistantSettings>>):Promise<Reply> {
   if(!m.text)return {text:"Recebi sua mensagem! Por enquanto estou atendendo por texto. Pode me escrever o que você precisa? 🧡"};
-  if(wantsRaceStanding(m.text))return {text:"Sua posição e seus pontos na Corrida ficam no seu perfil 🏃‍♀️🧡 Toque abaixo para ver o ranking atualizado e quanto falta para subir.",ui:{kind:"link",title:"Ver meu ranking",url:site+"/corrida/perfil"},context:{customerMenuUntil:0}};
+  if(wantsRaceStanding(m.text)&&!raceLinkIntent(m.text))return {text:"Sua posição e seus pontos na Corrida ficam no seu perfil 🏃‍♀️🧡 Toque abaixo para ver o ranking atualizado e quanto falta para subir.",ui:{kind:"link",title:"Ver meu ranking",url:site+"/corrida/perfil"},context:{customerMenuUntil:0}};
   const explicitRecurring=/^(?:rec_|(?:meus|minhas)\s+(?:boletos|parcelas)|quitar\s|adiantar\s|antecipar\s)/i.test(m.text.trim());
   if(!explicitRecurring){const bookingReply=await handleDirectBooking(m.from,m.text,m.id,m.name);if(bookingReply)return bookingReply;}
   const recurringReply=await handleRecurring(m.from,m.text);
