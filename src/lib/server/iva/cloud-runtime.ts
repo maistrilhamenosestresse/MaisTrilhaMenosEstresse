@@ -7,7 +7,7 @@ import { customerOptions, customerActionText, resolveCustomerAction, isCustomerG
 import { shouldUsePrivateTrailSupervisor, matchShortAgendaTitle, matchMentionedAgendaTitle } from "@/lib/server/iva/private-supervisor";
 import { listUpcomingAgendas, agendaAvailability, findAgendaById } from "@/lib/server/iva/tools/agendas";
 import { askConcierge, conciergeTrails, pushHistory } from "./concierge";
-import { boardingMessage, nearestBoarding, nearestMessage, parseBoardingPoints, wantsBoarding, wantsToBrowse } from "./concierge-core";
+import { boardingMessage, nearestBoarding, nearestMessage, parseBoardingPoints, wantsBoarding, wantsRaceStanding, wantsToBrowse } from "./concierge-core";
 import { inferPublicCustomerIntent } from "@/lib/server/iva/customer-intent-ai";
 import { runIvaAgent, selectIvaAgent, type IvaConversationContext } from "@/lib/server/iva/supervisor";
 import { answerBot } from "@/lib/server/whatsapp-bot";
@@ -243,6 +243,7 @@ async function replyFor(m:Incoming, context:Record<string,unknown>, settings:Awa
     const answer=await answerBot({actorId:adminActor,actorName:m.name,channel:"meta:"+adminActor,text,isAdmin:true,adminIdentityVerified:true,adminRole:"owner",siteUrl:site,memory:context});
     return {text:answer.text,restricted:true,context:answer.memory,...(answer.text.length<=900&&!answer.memory?.pendingAdminList?{ui:{kind:"buttons" as const,rows:[{id:"meta_admin_menu",title:"Menu administrativo"},{id:"meta_admin_logout",title:"Encerrar acesso"}]}}:{})};
   }
+  if(wantsRaceStanding(text))return {text:"Sua posição e seus pontos na Corrida ficam no seu perfil 🏃‍♀️🧡 Toque abaixo para ver o ranking atualizado e quanto falta para subir.",ui:{kind:"link",title:"Ver meu ranking",url:site+"/corrida/perfil"},context:{customerMenuUntil:0}};
   if(text==="meta_main_menu")return {text:greeting(m.name),ui:mainMenu(m.from),context:{customerMenuUntil:Date.now()+300000,activeMenu:null,metaCatalogSeen:[],pendingAction:"",pendingAdminList:null}};
   if(text==="meta_catalog_more"||/^(?:ver mais|mais trilhas|mais aventuras)$/.test(command))return catalogPage(context,true);
   if(text==="meta_catalog_start")return catalogPage({...context,salesProfile:null},false);

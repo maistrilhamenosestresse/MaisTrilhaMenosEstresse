@@ -144,3 +144,15 @@ export function extractTrailTag(reply: string, count: number) {
   const n = m ? Number(m[1]) : 0;
   return { text: reply.replace(/\[\[[^\]]*\]\]/g, "").replace(/\n{3,}/g, "\n\n").trim(), index: n >= 1 && n <= count ? n - 1 : null };
 }
+
+// "meus pontos", "meu rank", "em que lugar to?", "minha colocação"... → Corrida profile link.
+export function wantsRaceStanding(text: string) {
+  const t = expandSlang(text);
+  if (wantsBoarding(text)) return false;
+  if (/\b(rank\w*|rankin|colocacao|classificacao|placar|pontuacao|leaderboard|top ?10|top ?20)\b/.test(t)) return true;
+  if (/\b(meus?|minhas?|quantos|quantas|qual|ver|consultar|saber|conferir)\b.{0,25}\b(pontos|pontinhos|pts|posicao|xp)\b/.test(t)) return true;
+  if (/\b(pontos|posicao)\b.{0,20}\b(corrida|meus?|minha|eu)\b/.test(t)) return true;
+  if (/\b(em )?(que|qual) (lugar|posicao)\b.{0,15}\b(estou|eu|fiquei|tou|esta|to)\b|\b(estou|to|fiquei|tou) em (que|qual) (lugar|posicao)\b/.test(t)) return true;
+  if (/\b(minha corrida|como (estou|to|ta) na corrida|corrida (meus|minha))\b/.test(t)) return true;
+  return false;
+}

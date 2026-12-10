@@ -73,3 +73,9 @@ describe("model output guards", () => {
     expect(extractTrailTag("Oi [[TRILHA:9]]", 5).index).toBeNull();
   });
 });
+
+import { wantsRaceStanding } from "./concierge-core";
+describe("Corrida standing intent", () => {
+  it.each(["meus pontos", "meu rank", "minha colocação", "qual meu ranking?", "em que lugar eu to?", "to em qual posição", "quantos pontos eu tenho", "ver o placar", "como to na corrida", "qual minha posição na corrida", "Ranking", "kd meus pontos"])("detects %s", (t) => expect(wantsRaceStanding(t)).toBe(true));
+  it.each(["qual o ponto de embarque", "quanto custa", "quero uma trilha difícil", "qual lugar vocês vão no sábado", "oi tudo bem"])("ignores %s", (t) => expect(wantsRaceStanding(t)).toBe(false));
+});
