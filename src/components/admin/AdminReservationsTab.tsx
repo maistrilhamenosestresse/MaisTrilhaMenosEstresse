@@ -3,8 +3,8 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useMemo } from "react";
-import { CheckCircle2, DownloadCloud, Printer, Search, Trash2, Plus, Edit2, Copy, AlertCircle, User, Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CheckCircle2, DownloadCloud, Printer, Search, Trash2, Plus, Edit2, Copy, AlertCircle, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 // Utilizaremos props para injetar o estado gerenciado no componente pai (page.tsx)
@@ -41,6 +41,19 @@ interface AdminReservationsTabProps {
   setNovaReservaValorPago: (valor: string) => void;
   handleAddReserva: (e: React.FormEvent) => Promise<void>;
   setEditingReservationPayment: (reservation: any) => void;
+}
+
+function ClientAvatar({ name, photoUrl, size = 40 }: { name?: string | null; photoUrl?: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const initials = String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
+  const url = typeof photoUrl === "string" && /^https:\/\//i.test(photoUrl.trim()) ? photoUrl.trim() : "";
+  return (
+    <div className="rounded-full bg-[#1D2A3A] text-white flex items-center justify-center shrink-0 overflow-hidden font-black" style={{ width: size, height: size, fontSize: size * 0.36 }}>
+      {url && !broken
+        ? <img src={url} alt={name ? "Foto de " + name : "Foto do cliente"} className="h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+        : <span aria-hidden="true">{initials}</span>}
+    </div>
+  );
 }
 
 export function AdminReservationsTab({
@@ -219,9 +232,12 @@ export function AdminReservationsTab({
                               }}
                               className="w-full text-left p-3 hover:bg-gray-50 border-b border-gray-50 last:border-0 flex items-center justify-between group transition-colors"
                             >
-                              <div>
-                                <p className="font-bold text-gray-900 group-hover:text-[#F17B37] transition-colors">{client.full_name}</p>
-                                <p className="text-xs text-gray-500">{client.cpf || 'Sem CPF'}</p>
+                              <div className="flex items-center gap-3 min-w-0">
+                                <ClientAvatar name={client.full_name} photoUrl={client.photo_url} size={44} />
+                                <div className="min-w-0">
+                                  <p className="font-bold text-gray-900 group-hover:text-[#F17B37] transition-colors truncate">{client.full_name}</p>
+                                  <p className="text-xs text-gray-500">{client.cpf || 'Sem CPF'}</p>
+                                </div>
                               </div>
                               <CheckCircle2 className={`h-5 w-5 ${novaReservaClientId === client.id ? 'text-[#F17B37] opacity-100' : 'opacity-0'} transition-opacity`} />
                             </button>
@@ -268,9 +284,7 @@ export function AdminReservationsTab({
                 {filteredReservas.map(reserva => (
                   <div key={reserva.id} className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50 transition">
                     <div className="flex items-center gap-3 w-full md:w-auto">
-                      <div className="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center shrink-0">
-                        <User className="h-5 w-5 text-gray-500" />
-                      </div>
+                      <ClientAvatar name={reserva.clients?.full_name} photoUrl={reserva.clients?.photo_url} size={40} />
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-gray-900 truncate">
                           {reserva.clients?.full_name || 'Cliente deletado'}
