@@ -5,7 +5,7 @@ import 'server-only';
 import { createHash } from 'crypto';
 import { gzipSync } from 'zlib';
 import { CopyObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutBucketVersioningCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-import { s3Client, BUCKET_NAME } from '@/lib/aws';
+import { s3Client, BUCKET_NAME, backupBucketName, PRIVATE_BUCKET_NAME, STORAGE_PUT_EXTRAS } from '@/lib/aws';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { requireServerEnv } from '@/lib/server/env';
 
@@ -46,7 +46,7 @@ export async function runServerBackup(triggeredBy: string) {
   const supabase = createSupabaseAdmin();
   const startedAt = new Date();
   const backupId = crypto.randomUUID();
-  const backupBucket = requireServerEnv('AWS_BACKUP_BUCKET_NAME');
+  const backupBucket = backupBucketName();
   if (backupBucket === BUCKET_NAME) {
     throw new Error('AWS_BACKUP_BUCKET_NAME deve ser um bucket separado do bucket de mídia');
   }
@@ -100,7 +100,7 @@ export async function runServerBackup(triggeredBy: string) {
       Body: compressed,
       ContentType: 'application/json',
       ContentEncoding: 'gzip',
-      ServerSideEncryption: 'AES256',
+      ...STORAGE_PUT_EXTRAS,
       Metadata: { backupId, checksumSha256: checksum },
     }));
 
@@ -131,7 +131,7 @@ export async function runServerBackup(triggeredBy: string) {
       Key: manifestKey,
       Body: manifestBody,
       ContentType: 'application/json',
-      ServerSideEncryption: 'AES256',
+      ...STORAGE_PUT_EXTRAS,
       Metadata: { backupId, checksumSha256: manifestChecksum },
     }));
 
@@ -252,13 +252,14 @@ async function exportAuthUsers(supabase: ReturnType<typeof createSupabaseAdmin>)
 }
 
 async function listMediaObjects() {
-  const objects: Array<{ key: string; size: number; lastModified?: string; etag?: string }> = [];
+  const objects: Array<{ key: string; size: number; lastModified?: string; etag?: string; bucket: string }> = [];
+  const buckets = [...new Set([BUCKET_NAME, PRIVATE_BUCKET_NAME])];
 
-  for (const prefix of MEDIA_PREFIXES) {
+  for (const bucket of buckets) for (const prefix of MEDIA_PREFIXES) {
     let continuationToken: string | undefined;
     do {
       const response = await s3Client.send(new ListObjectsV2Command({
-        Bucket: BUCKET_NAME,
+        Bucket: bucket,
         Prefix: prefix,
         ContinuationToken: continuationToken,
       }));
@@ -269,6 +270,7 @@ async function listMediaObjects() {
           size: item.Size || 0,
           lastModified: item.LastModified?.toISOString(),
           etag: item.ETag,
+          bucket,
         });
       }
       continuationToken = response.NextContinuationToken;
@@ -279,7 +281,7 @@ async function listMediaObjects() {
 }
 
 async function mirrorMediaObjects(
-  objects: Array<{ key: string; size: number; lastModified?: string; etag?: string }>,
+  objects: Array<{ key: string; size: number; lastModified?: string; etag?: string; bucket?: string }>,
   backupBucket: string,
   warnings: string[],
 ) {
@@ -309,14 +311,14 @@ async function mirrorMediaObjects(
       } catch (error: any) {
         if (error?.$metadata?.httpStatusCode !== 404 && error?.name !== 'NotFound') throw error;
       }
-      const copySource = encodeURIComponent(`${BUCKET_NAME}/${object.key}`).replaceAll('%2F', '/');
+      const copySource = encodeURIComponent(`${object.bucket || BUCKET_NAME}/${object.key}`).replaceAll('%2F', '/');
       await s3Client.send(new CopyObjectCommand({
         Bucket: backupBucket,
         Key: destinationKey,
         CopySource: copySource,
         MetadataDirective: 'REPLACE',
         Metadata: { sourceetag: sourceEtag },
-        ServerSideEncryption: 'AES256',
+        ...STORAGE_PUT_EXTRAS,
         CacheControl: 'private, max-age=31536000, immutable',
       }));
       copied++;

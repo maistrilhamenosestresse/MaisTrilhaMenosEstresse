@@ -2,7 +2,7 @@
 
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { NextResponse } from 'next/server';
-import { s3Client, BUCKET_NAME } from '@/lib/aws';
+import { s3Client, BUCKET_NAME, PRIVATE_BUCKET_NAME, STORAGE_PUT_EXTRAS, privateMediaRef, publicMediaUrl } from "@/lib/aws";
 import { requireAdminUser, requireAuthenticatedUser } from '@/lib/server/auth';
 import {
   ContractInviteError,
@@ -69,6 +69,8 @@ export async function POST(request: Request) {
     const extension = extensionFor(file.type);
     const objectId = uploadId || `${Date.now()}_${crypto.randomUUID()}`;
     const key = `${rule.prefix}/${objectId}.${extension}`;
+    // Documents, signatures and profile photos are personal data: private bucket, proxied URL.
+    const isPrivateFolder = folderValue !== 'media-images';
     const buffer = Buffer.from(await file.arrayBuffer());
     if (!hasExpectedImageSignature(buffer, file.type)) {
       return NextResponse.json({ error: 'O conteúdo do arquivo não corresponde a uma imagem válida' }, { status: 400 });
@@ -78,12 +80,12 @@ export async function POST(request: Request) {
     const uploadTimeout = setTimeout(() => uploadController.abort(), 30_000);
     try {
       await s3Client.send(new PutObjectCommand({
-        Bucket: BUCKET_NAME,
+        Bucket: isPrivateFolder ? PRIVATE_BUCKET_NAME : BUCKET_NAME,
         Key: key,
         Body: buffer,
         ContentType: file.type,
-        CacheControl: 'public, max-age=31536000, immutable',
-        ServerSideEncryption: 'AES256',
+        CacheControl: isPrivateFolder ? 'private, max-age=0, no-store' : 'public, max-age=31536000, immutable',
+        ...STORAGE_PUT_EXTRAS,
         // Nunca sobrescreve um arquivo existente: o uploadId vem do navegador e,
         // sem isto, quem soubesse o nome trocaria documento ou assinatura alheia.
         IfNoneMatch: '*',
@@ -95,8 +97,7 @@ export async function POST(request: Request) {
       clearTimeout(uploadTimeout);
     }
 
-    const region = process.env.AWS_REGION || 'us-east-1';
-    const publicUrl = `https://${BUCKET_NAME}.s3.${region}.amazonaws.com/${key}`;
+    const publicUrl = isPrivateFolder ? privateMediaRef(key) : publicMediaUrl(key);
 
     return NextResponse.json({
       publicUrl,

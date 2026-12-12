@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   DollarSign, FileText, Send, Image as ImageIcon, Video, Loader2, Trash2,
   CalendarDays, Edit2, Sparkles, CheckCircle2, FileUp, Mic, Square, Navigation, 
-  X, Plus, ShieldCheck, Users, Bell, LogOut, ExternalLink, Trophy, Gift, CreditCard, TrendingUp, Images, MessageCircle
+  X, Plus, ShieldCheck, Users, Bell, LogOut, ExternalLink, Trophy, Gift, CreditCard, TrendingUp, MessageCircle
 } from "lucide-react";
 import { PinModal } from "@/components/PinModal";
 import LojaDashboard from "@/components/admin/LojaDashboard";
@@ -1128,14 +1128,6 @@ export default function AdminPage() {
 
           <button type="button" onClick={() => router.push('/admin/pagamentos-recorrentes')} className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold transition-all ${mainTab === 'recorrentes' ? 'bg-[#FFF0E6] text-[#D96224]' : 'text-gray-500 hover:bg-orange-50 hover:text-orange-600'}`}><CreditCard className="h-5 w-5"/> Pagamentos recorrentes</button>
           <button type="button" onClick={() => router.push('/admin/whatsapp-modelos')} className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold text-gray-500 transition-all hover:bg-green-50 hover:text-green-700"><MessageCircle className="h-5 w-5"/> Modelos WhatsApp</button>
-          <button
-            type="button"
-            onClick={() => router.push('/admin/albuns')}
-            className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"
-          >
-            <Images className="h-5 w-5" />
-            Álbuns e fotos
-          </button>
 
           
           <button 
@@ -1619,7 +1611,6 @@ export default function AdminPage() {
                 <div className="flex-1 overflow-y-auto p-4 space-y-2">
                   <button onClick={() => { setMainTab('trilhas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'trilhas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CalendarDays className="h-5 w-5" /> Trilhas</button>
                   <button type="button" onClick={() => { setIsMobileMenuOpen(false); router.push('/admin/pagamentos-recorrentes'); }} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold transition-all ${mainTab === 'recorrentes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-orange-50 hover:text-orange-600'}`}><CreditCard className="h-5 w-5"/> Pagamentos recorrentes</button>
-                  <button type="button" onClick={() => router.push('/admin/albuns')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-purple-50 hover:text-purple-700"><Images className="h-5 w-5" /> Álbuns e fotos</button>
                   <button type="button" onClick={() => router.push('/admin/whatsapp-modelos')} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-bold text-gray-500 transition-all hover:bg-green-50 hover:text-green-700"><MessageCircle className="h-5 w-5" /> Modelos WhatsApp</button>
                   <button onClick={() => { setMainTab('clientes'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'clientes' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><FileText className="h-5 w-5" /> Clientes</button>
                   <button onClick={() => { setMainTab('reservas'); setIsMobileMenuOpen(false); }} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold transition-all ${mainTab === 'reservas' ? 'bg-orange-50 text-[#F17B37]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}><CheckCircle2 className="h-5 w-5" /> Reservas</button>
@@ -1867,11 +1858,8 @@ export default function AdminPage() {
                     <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                       <div>
                         <h3 className="font-black text-gray-800">Galeria comercial da trilha</h3>
-                        <p className="mt-1 text-xs text-gray-500">Estas imagens aparecem na página de venda antes da compra. Não são o álbum dos participantes.</p>
+                        <p className="mt-1 text-xs text-gray-500">Estas imagens aparecem na página de venda antes da compra. Fotos de divulgação da expedição.</p>
                       </div>
-                      <a href="/admin/albuns" className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-50 px-3 py-2 text-xs font-black text-purple-700">
-                        <Images className="h-4 w-4" /> Gerenciar álbum dos clientes
-                      </a>
                     </div>
                     {editingAgenda?.images && editingAgenda.images.length > 0 && (
                       <div className="grid grid-cols-3 gap-3 mb-4">

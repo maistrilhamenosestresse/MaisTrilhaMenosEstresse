@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Camera, Image as ImageIcon, MessageCircle, Map, Globe, PenSquare } from "lucide-react";
+import { Camera, MessageCircle, Map, Globe, PenSquare } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -138,18 +138,6 @@ export default function BioPage() {
             <div className="flex-1 py-2 text-left">
               <strong className="block text-[15px] font-semibold text-white">Cadastro de Aventureiro</strong>
               <small className="text-white/50 text-xs">Preencha sua ficha médica e termo</small>
-            </div>
-          </Link>
-
-          {/* Album */}
-          <Link href="/album" className="group flex items-center bg-white/5 border border-white/10 hover:bg-white/10 p-1 rounded-2xl transition-all hover:scale-[1.02] active:scale-95 relative overflow-hidden">
-            <div className="absolute top-2 right-2 bg-[#FFD700] text-black text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Novo</div>
-            <div className="bg-[#0F1722] p-3 rounded-xl mr-3 group-hover:bg-[#F17B37] transition-colors">
-              <ImageIcon className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 py-2 text-left">
-              <strong className="block text-[15px] font-semibold text-white">Álbum de Fotos</strong>
-              <small className="text-white/50 text-xs">Veja todas as fotos e vídeos</small>
             </div>
           </Link>
 

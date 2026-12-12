@@ -5,6 +5,7 @@ import { requireAuthenticatedUser, resolveAuthenticatedClient } from '@/lib/serv
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
 import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
+import { isOwnMediaUrl } from "@/lib/aws";
 
 export async function GET() {
   const auth = await requireAuthenticatedUser();
@@ -83,12 +84,5 @@ function sanitizeUpdates(body: Record<string, unknown>): Record<string, unknown>
 }
 
 function isAllowedMediaUrl(value: string) {
-  try {
-    const url = new URL(value);
-    const bucket = process.env.AWS_S3_BUCKET_NAME;
-    const region = process.env.AWS_REGION || 'us-east-1';
-    return !!bucket && url.protocol === 'https:' && url.hostname === `${bucket}.s3.${region}.amazonaws.com`;
-  } catch {
-    return false;
-  }
+  return isOwnMediaUrl(value);
 }

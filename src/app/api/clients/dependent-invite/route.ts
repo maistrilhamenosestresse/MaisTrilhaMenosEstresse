@@ -11,6 +11,7 @@ import { enforceRateLimit } from '@/lib/server/rate-limit';
 import { validateRegistrationInput } from '@/lib/registration-validation';
 import { signClientContracts } from '@/lib/server/client-contracts';
 import type { ContractType } from '@/lib/contracts';
+import { isOwnMediaUrl } from "@/lib/aws";
 
 type CompletionBody = {
   token?: string;
@@ -144,14 +145,7 @@ export async function POST(request: Request) {
 }
 
 function validAwsUrls(values: Array<string | undefined>) {
-  const bucket = process.env.AWS_S3_BUCKET_NAME;
-  const region = process.env.AWS_REGION || 'us-east-1';
-  return values.filter(Boolean).every((value) => {
-    try {
-      const url = new URL(value!);
-      return !!bucket && url.protocol === 'https:' && url.hostname === `${bucket}.s3.${region}.amazonaws.com`;
-    } catch { return false; }
-  });
+  return values.filter(Boolean).every((value) => isOwnMediaUrl(value));
 }
 
 function hashToken(value: string) {

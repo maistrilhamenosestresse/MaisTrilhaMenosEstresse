@@ -5,7 +5,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
-import { s3Client } from "@/lib/aws";
+import { s3Client, backupBucketName } from "@/lib/aws";
 import { requireServerEnv } from "@/lib/server/env";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 
@@ -36,7 +36,7 @@ const REQUIRED_TABLES = [
 
 export async function verifyLatestServerBackup(triggeredBy: string) {
   const supabase = createSupabaseAdmin();
-  const backupBucket = requireServerEnv("AWS_BACKUP_BUCKET_NAME");
+  const backupBucket = backupBucketName();
   const { data: run, error: runError } = await supabase
     .from("backup_runs")
     .select("id, database_key, manifest_key, checksum_sha256, manifest_checksum_sha256")

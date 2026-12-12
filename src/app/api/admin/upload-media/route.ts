@@ -3,7 +3,7 @@
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { NextResponse } from 'next/server';
-import { s3Client, BUCKET_NAME } from '@/lib/aws';
+import { s3Client, BUCKET_NAME, STORAGE_PUT_EXTRAS, publicMediaUrl } from "@/lib/aws";
 import { requireAdminUser } from '@/lib/server/auth';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
 
@@ -45,19 +45,18 @@ export async function POST(request: Request) {
     Key: key,
     ContentType: contentType,
     ContentLength: size,
-    ServerSideEncryption: 'AES256',
+    ...STORAGE_PUT_EXTRAS,
   });
   const signedUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
-  const region = process.env.AWS_REGION || 'us-east-1';
   return NextResponse.json({
     signedUrl,
-    url: `https://${BUCKET_NAME}.s3.${region}.amazonaws.com/${key}`,
+    url: publicMediaUrl(key),
     key,
     type: isImage ? 'image' : isVideo ? 'video' : 'audio',
     size,
     requiredHeaders: {
       'Content-Type': contentType,
-      'x-amz-server-side-encryption': 'AES256',
+      ...(STORAGE_PUT_EXTRAS.ServerSideEncryption ? { 'x-amz-server-side-encryption': 'AES256' } : {}),
     },
   });
 }

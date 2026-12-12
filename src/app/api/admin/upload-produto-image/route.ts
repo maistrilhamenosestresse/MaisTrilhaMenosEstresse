@@ -1,7 +1,7 @@
 /* Mais Trilha Menos Estresse — Idealização e desenvolvimento principal: Wellington Ferreira de Oliveira. */
 
 import { NextResponse } from 'next/server';
-import { s3Client, BUCKET_NAME } from '@/lib/aws';
+import { s3Client, BUCKET_NAME, STORAGE_PUT_EXTRAS, publicMediaUrl } from "@/lib/aws";
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { requireAdminUser } from '@/lib/server/auth';
 import { assertSameOrigin } from '@/lib/server/request';
@@ -47,11 +47,11 @@ export async function POST(request: Request) {
       Body: buffer,
       ContentType: file.type,
       CacheControl: 'public, max-age=31536000, immutable',
-      ServerSideEncryption: 'AES256',
+      ...STORAGE_PUT_EXTRAS,
       // ACL removido - bucket usa Block Public Access com bucket policy pública
     }));
 
-    const publicUrl = `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION || 'us-east-2'}.amazonaws.com/${uniqueKey}`;
+    const publicUrl = publicMediaUrl(uniqueKey);
     
     return NextResponse.json({ url: publicUrl });
   } catch (error: any) {

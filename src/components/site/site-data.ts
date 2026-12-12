@@ -19,7 +19,7 @@ export const siteAssets = {
 export const siteLinks = [
   { href: '/', label: 'Início' }, { href: '/agenda', label: 'Aventuras' },
   { href: '/sobre', label: 'Sobre' }, { href: '/avaliacoes', label: 'Avaliações' },
-  { href: '/contato', label: 'Contato' }, { href: '/album', label: 'Álbum' },
+  { href: '/contato', label: 'Contato' },
 ];
 export const whatsappUrl = 'https://wa.me/5531998793939';
 export const instagramUrl = 'https://www.instagram.com/maistrilhamenosestresse/';

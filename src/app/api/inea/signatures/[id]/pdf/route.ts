@@ -1,6 +1,6 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
-import { s3Client } from "@/lib/aws";
+import { s3Client, backupBucketName } from "@/lib/aws";
 import { hasAdminSensitiveUnlock } from "@/lib/server/admin-sensitive-session";
 import { requireAdminUser } from "@/lib/server/auth";
 import { requireServerEnv } from "@/lib/server/env";
@@ -45,7 +45,7 @@ export async function GET(
   }
 
   const object = await s3Client.send(new GetObjectCommand({
-    Bucket: requireServerEnv("AWS_BACKUP_BUCKET_NAME"),
+    Bucket: backupBucketName(),
     Key: signature.signed_pdf_key,
   }));
   if (!object.Body) return NextResponse.json({ error: "Arquivo indisponível" }, { status: 404 });

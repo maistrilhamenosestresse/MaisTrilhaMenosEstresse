@@ -2,7 +2,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { emailLookupPattern } from "@/lib/email-lookup";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
-import { s3Client } from "@/lib/aws";
+import { s3Client, backupBucketName, STORAGE_PUT_EXTRAS } from "@/lib/aws";
 import { isValidCpf } from "@/lib/registration-validation";
 import { requireServerEnv } from "@/lib/server/env";
 import { generateIneaSignedPdf, sourceIneaDocumentHash } from "@/lib/server/inea-pdf";
@@ -127,7 +127,7 @@ export async function POST(
     signaturePng: validation.signaturePng,
   });
   const signedPdfSha256 = createHash("sha256").update(pdf).digest("hex");
-  const privateBucket = requireServerEnv("AWS_BACKUP_BUCKET_NAME");
+  const privateBucket = backupBucketName();
   const objectPrefix = `legal/inea/${campaign.id}/${signatureId}`;
   const signatureKey = `${objectPrefix}/assinatura.png`;
   const signedPdfKey = `${objectPrefix}/termo-inea-assinado.pdf`;
@@ -140,7 +140,7 @@ export async function POST(
         Body: validation.signaturePng,
         ContentType: "image/png",
         CacheControl: "private, no-store",
-        ServerSideEncryption: "AES256",
+        ...STORAGE_PUT_EXTRAS,
         Metadata: { signatureId, documentHash },
       })),
       s3Client.send(new PutObjectCommand({
@@ -150,7 +150,7 @@ export async function POST(
         ContentType: "application/pdf",
         ContentDisposition: `attachment; filename="termo-inea-${signatureId}.pdf"`,
         CacheControl: "private, no-store",
-        ServerSideEncryption: "AES256",
+        ...STORAGE_PUT_EXTRAS,
         Metadata: { signatureId, documentHash, signedPdfSha256 },
       })),
     ]);

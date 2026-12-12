@@ -239,16 +239,7 @@ export async function scheduleNiviTemplates() {
       if (step.needs.includes("departure") && (!a.departure_time || !cleanParam(a.meeting_point))) continue;
       counts[step.template] = (counts[step.template] || 0) + await enqueueForParticipants(a.id, step.template, `${step.template}:${date}`, { agenda_date: String(a.date).slice(0, 10) }, "schedule");
     }
-  }
-  // Álbum: expedições dos últimos 60 dias que já têm fotos.
-  const { data: recent, error: re } = await db.from("agendas").select("id,date").gte("date", addDays(today, -60)).lt("date", today);
-  if (re) throw re;
-  for (const a of recent || []) {
-    const { count, error } = await db.from("fotos_trilhas").select("id", { count: "exact", head: true }).eq("agenda_id", a.id);
-    if (error) throw error;
-    if (count) counts.nivi_album_disponivel = (counts.nivi_album_disponivel || 0) + await enqueueForParticipants(a.id, "nivi_album_disponivel", "album", {}, "schedule");
-  }
-  // Assinatura pendente há 3 dias (uma vez por convite).
+  }  // Assinatura pendente há 3 dias (uma vez por convite).
   const { data: invites, error: ie } = await db.from("contract_signing_invites").select("id,client_id")
     .is("used_at", null).gt("expires_at", new Date().toISOString())
     .lte("created_at", new Date(Date.now() - 3 * 86400000).toISOString()).gte("created_at", new Date(Date.now() - 4 * 86400000).toISOString()).limit(500);

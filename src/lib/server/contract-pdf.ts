@@ -4,6 +4,7 @@ import "server-only";
 
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 import type { ContractSnapshot } from "@/lib/contracts";
+import { readMediaBytes } from "@/lib/aws";
 
 type ContractRecord = {
   signed_at: string;
@@ -220,10 +221,9 @@ function drawFooter(page: PDFPage, font: PDFFont, hash: string) {
 async function fetchSignature(url: string, pdf: PDFDocument) {
   if (!url || url.startsWith("ASSINATURA MANUAL")) return null;
   try {
-    const response = await fetch(url, { cache: "no-store" });
-    if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const contentType = response.headers.get("content-type") || "";
+    const media = await readMediaBytes(url);
+    if (!media) return null;
+    const { bytes, contentType } = media;
     if (contentType.includes("png") || url.toLowerCase().includes(".png")) {
       return await pdf.embedPng(bytes);
     }

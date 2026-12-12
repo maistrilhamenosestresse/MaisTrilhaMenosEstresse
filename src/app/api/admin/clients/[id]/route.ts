@@ -7,6 +7,7 @@ import { hasAdminSensitiveUnlock } from "@/lib/server/admin-sensitive-session";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { assertSameOrigin, readJsonBody } from "@/lib/server/request";
 import { isValidCpf, isValidPastDate } from "@/lib/registration-validation";
+import { isOwnMediaUrl } from "@/lib/aws";
 
 type ClientUpdateInput = {
   full_name?: unknown;
@@ -159,14 +160,7 @@ function normalizeClientUpdate(input: ClientUpdateInput) {
 }
 
 function isAllowedMediaUrl(value: string) {
-  try {
-    const url = new URL(value);
-    const bucket = process.env.AWS_S3_BUCKET_NAME;
-    const region = process.env.AWS_REGION || "us-east-1";
-    return !!bucket && url.protocol === "https:" && url.hostname === `${bucket}.s3.${region}.amazonaws.com`;
-  } catch {
-    return false;
-  }
+  return isOwnMediaUrl(value);
 }
 
 function formatCpf(value: string) {

@@ -13,6 +13,7 @@ import { signRegistrationNotification } from '@/lib/server/registration-notifica
 import { enforceRateLimit } from '@/lib/server/rate-limit';
 import { validateRegistrationInput } from '@/lib/registration-validation';
 import { kickNiviTemplates } from "@/lib/server/nivi-templates/outbox";
+import { isOwnMediaUrl } from "@/lib/aws";
 
 type RegistrationBody = {
   corrida_ref?: string;
@@ -59,17 +60,8 @@ export async function POST(request: Request) {
     }, { status: 400 });
   }
 
-  const bucket = requireServerEnv('AWS_S3_BUCKET_NAME');
-  const region = process.env.AWS_REGION || 'us-east-1';
-  const allowedAwsHost = `${bucket}.s3.${region}.amazonaws.com`;
   for (const value of [input.photo_url, input.signature_url].filter(Boolean) as string[]) {
-    let url: URL;
-    try {
-      url = new URL(value);
-    } catch {
-      return NextResponse.json({ error: 'URL de documento inválida' }, { status: 400 });
-    }
-    if (url.protocol !== 'https:' || url.hostname !== allowedAwsHost) {
+    if (!isOwnMediaUrl(value)) {
       return NextResponse.json({ error: 'URL de documento inválida' }, { status: 400 });
     }
   }

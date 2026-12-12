@@ -9,6 +9,7 @@ import { isArchivedTrailDate } from "@/lib/trails";
 import { normalizeTrailGeoJson } from "@/lib/trail-map";
 
 import { parseSaleOptions } from "@/lib/infinitepay-sale-options";
+import { parseMediaRef } from "@/lib/aws";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -52,12 +53,8 @@ function optionalAwsMediaUrl(value: unknown) {
   const normalized = String(value).trim();
   if (normalized.length > 2_048) throw new Error("URL de mídia inválida");
   const url = new URL(normalized);
-  const bucket = requireServerEnv("AWS_S3_BUCKET_NAME");
-  const region = process.env.AWS_REGION || "us-east-1";
-  if (url.hostname !== `${bucket}.s3.${region}.amazonaws.com`) {
-    throw new Error("A mídia deve estar armazenada no AWS S3 oficial");
-  }
-  if (url.protocol !== "https:") throw new Error("URL de mídia inválida");
+  const ref = parseMediaRef(url.toString());
+  if (!ref || ref.private) throw new Error("A mídia deve estar armazenada no armazenamento oficial do sistema");
   return url.toString();
 }
 

@@ -1,7 +1,7 @@
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import JSZip from "jszip";
 import { NextResponse } from "next/server";
-import { s3Client } from "@/lib/aws";
+import { s3Client, backupBucketName } from "@/lib/aws";
 import { hasAdminSensitiveUnlock } from "@/lib/server/admin-sensitive-session";
 import { requireAdminUser } from "@/lib/server/auth";
 import { requireServerEnv } from "@/lib/server/env";
@@ -32,7 +32,7 @@ export async function GET(
   if (!campaign) return NextResponse.json({ error: "Saída não encontrada" }, { status: 404 });
   if (error || !signatures?.length) return NextResponse.json({ error: "Nenhum termo assinado nesta saída" }, { status: 404 });
 
-  const bucket = requireServerEnv("AWS_BACKUP_BUCKET_NAME");
+  const bucket = backupBucketName();
   const zip = new JSZip();
   const manifest = ["nome,email,rg,cpf,telefone,assinado_em,protocolo,hash_documento,hash_pdf"];
   await Promise.all(signatures.map(async (signature, index) => {

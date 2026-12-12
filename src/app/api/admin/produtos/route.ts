@@ -5,6 +5,7 @@ import { requireAdminUser } from '@/lib/server/auth';
 import { requireServerEnv } from '@/lib/server/env';
 import { createSupabaseAdmin } from '@/lib/server/supabase-admin';
 import { assertSameOrigin, readJsonBody } from '@/lib/server/request';
+import { parseMediaRef } from "@/lib/aws";
 
 export const dynamic = 'force-dynamic';
 
@@ -102,13 +103,9 @@ function normalizeProductImage(value: unknown) {
   } catch {
     throw new ProductImageValidationError('URL de imagem inválida');
   }
-  const bucket = requireServerEnv('AWS_S3_BUCKET_NAME');
-  const region = process.env.AWS_REGION || 'us-east-1';
-  if (
-    url.protocol !== 'https:'
-    || url.hostname !== `${bucket}.s3.${region}.amazonaws.com`
-  ) {
-    throw new ProductImageValidationError('A imagem deve estar armazenada no AWS S3 oficial');
+  const ref = parseMediaRef(url.toString());
+  if (!ref || ref.private) {
+    throw new ProductImageValidationError('A imagem deve estar armazenada no armazenamento oficial do sistema');
   }
   return url.toString();
 }

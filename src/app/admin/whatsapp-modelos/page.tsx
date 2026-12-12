@@ -30,7 +30,6 @@ const automatic: Record<string, string> = {
   nivi_lembrete_embarque: "1 dia antes da viagem",
   nivi_agradecimento_viagem: "1 dia depois da viagem",
   nivi_avaliacao_experiencia: "3 dias depois da viagem",
-  nivi_album_disponivel: "quando a expedição ganha fotos",
   nivi_boas_vindas: "no cadastro",
   nivi_atualizacao_cadastral: "quando telefone ou e-mail mudam",
   nivi_lembrete_assinatura: "3 dias depois de um convite sem assinatura",

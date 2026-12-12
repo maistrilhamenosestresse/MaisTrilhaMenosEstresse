@@ -10,6 +10,7 @@ import {
 import { requireServerEnv } from "@/lib/server/env";
 import { sendSignedContractsEmail } from "@/lib/server/contract-email";
 import { createSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { isOwnMediaUrl } from "@/lib/aws";
 
 type SignClientContractsInput = {
   client: Record<string, any> & {
@@ -105,15 +106,5 @@ export async function signClientContracts({
 }
 
 export function isAllowedSignatureUrl(value: string) {
-  try {
-    const url = new URL(value);
-    const bucket = process.env.AWS_S3_BUCKET_NAME;
-    const region = process.env.AWS_REGION || "us-east-1";
-    return !!bucket &&
-      url.protocol === "https:" &&
-      url.hostname === `${bucket}.s3.${region}.amazonaws.com` &&
-      url.pathname.startsWith("/signatures/");
-  } catch {
-    return false;
-  }
+  return isOwnMediaUrl(value, { prefix: "signatures/" });
 }
