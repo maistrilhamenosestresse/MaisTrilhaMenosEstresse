@@ -71,7 +71,7 @@ export function Navigation() {
   const desktopLinks = isHome
     ? [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4]]
     : siteLinks;
-  const menuLinks = [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4], siteLinks[5]];
+  const menuLinks = [siteLinks[0], siteLinks[1], siteLinks[2], siteLinks[3], { href: '/#comunidade', label: 'Comunidade' }, siteLinks[4]];
   const quantity = mounted ? items.reduce((sum, item) => sum + item.quantity, 0) : 0;
   return <>
     <header className={`site-header ${isHome ? 'site-header-home' : ''} ${isAbout ? 'site-header-about' : ''} ${isRace ? 'site-header-corrida' : ''} ${isHome && scrolled ? 'is-scrolled' : ''}`}>
